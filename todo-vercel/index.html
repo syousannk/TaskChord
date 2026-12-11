@@ -1,0 +1,3342 @@
+<!DOCTYPE html>
+<html lang="ja" class="h-full">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Todo</title>
+    <!-- ファビコン: 画面左上のTodoアイコン（fa-list-check）と完全同一デザイン -->
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='20' fill='%23f59e0b'/%3E%3Cg transform='translate(14 14) scale(0.0703125)'%3E%3Cpath fill='%23ffffff' d='M152.1 38.2c9.9 8.9 10.7 24 1.8 33.9l-72 80c-4.4 4.9-10.6 7.8-17.2 7.9s-12.9-2.4-17.6-7L7 113C-2.3 103.6-2.3 88.4 7 79s24.6-9.4 33.9 0l22.1 22.1 55.1-61.2c8.9-9.9 24-10.7 33.9-1.8zm0 160c9.9 8.9 10.7 24 1.8 33.9l-72 80c-4.4 4.9-10.6 7.8-17.2 7.9s-12.9-2.4-17.6-7L7 273c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l22.1 22.1 55.1-61.2c8.9-9.9 24-10.7 33.9-1.8zM224 96c0-17.7 14.3-32 32-32l224 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L256 128c-17.7 0-32-14.3-32-32zm0 160c0-17.7 14.3-32 32-32l224 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-224 0c-17.7 0-32-14.3-32-32zM160 416c0-17.7 14.3-32 32-32l288 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-288 0c-17.7 0-32-14.3-32-32zM48 352c17.7 0 32 14.3 32 32l0 64c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-64c0-17.7 14.3-32 32-32z'/%3E%3C/g%3E%3C/svg%3E">
+    <!-- Tailwind CSS (CDN警告抑制付き) -->
+    <script>
+        const _origWarn = console.warn;
+        console.warn = (...args) => {
+            if (typeof args[0] === 'string' && args[0].includes('cdn.tailwindcss.com')) return;
+            _origWarn.apply(console, args);
+        };
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* スクロールバー装飾 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.4);
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(107, 114, 128, 0.7);
+        }
+
+        /* スマホのはみ出し防止＆PCでカレンダーアイコンを右端に配置 */
+        input[type="date"] {
+            display: block;
+            min-width: 0;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        @media (pointer: coarse) {
+            input[type="date"].modal-date-input {
+                display: flex;
+                align-items: center;
+            }
+        }
+
+        input[type="date"]::-webkit-date-and-time-value {
+            text-align: left;
+        }
+
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            margin-left: auto;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body class="h-full bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 flex flex-col font-sans overflow-hidden">
+
+    <!-- ============================
+       スマホ特化ヘッダーバー
+       ============================ -->
+    <header class="bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 px-3 py-2 flex items-center justify-between gap-2 shadow-2xs shrink-0 z-30 overflow-x-auto no-scrollbar">
+        <div class="flex items-center gap-2 shrink-0">
+            <div class="w-7 h-7 rounded-xl bg-amber-500 flex items-center justify-center text-white shadow-xs shrink-0">
+                <i class="fa-solid fa-list-check text-xs"></i>
+            </div>
+            <!-- JSON同期ステータスバッジ -->
+            <div id="file-sync-status"
+                class="inline-flex items-center h-7 px-2.5 rounded-full text-xs font-medium bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-900/50 transition-all duration-300 shrink-0 leading-none">
+                <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0 mr-1.5"></span>
+                <span id="sync-label" class="whitespace-nowrap flex items-center leading-none">
+                    <span>一時保存</span>
+                    <span id="sync-time-slot" class="font-mono text-[11px] ml-1 opacity-70">(--:--:--)</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- タスク検索バー -->
+        <div class="min-w-[110px] flex-1 max-w-xs mx-1 shrink-0">
+            <div class="relative flex items-center w-full">
+                <i class="fa-solid fa-magnifying-glass absolute left-2.5 text-slate-400 text-[11px] pointer-events-none"></i>
+                <input type="text" id="search-input" placeholder="タスクを検索..." class="w-full pl-7 pr-6 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-transparent focus:border-amber-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-hidden transition" />
+                <button id="search-clear-btn" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs">
+                    <i class="fa-solid fa-xmark text-[11px]"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 右側アクションボタン群 -->
+        <div class="flex items-center gap-1.5 shrink-0">
+            <!-- 元に戻す (Undo) / やり直す (Redo) -->
+            <div class="flex items-center h-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-hidden shadow-2xs shrink-0">
+                <button id="btn-undo" onclick="handleUndo()" disabled class="h-full px-2 flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-30 transition" title="元に戻す">
+                    <i class="fa-solid fa-rotate-left text-xs"></i>
+                </button>
+                <div class="w-px h-3.5 bg-slate-200 dark:bg-slate-700 shrink-0"></div>
+                <button id="btn-redo" onclick="handleRedo()" disabled class="h-full px-2 flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-30 transition" title="やり直す">
+                    <i class="fa-solid fa-rotate-right text-xs"></i>
+                </button>
+            </div>
+
+            <!-- ストレージ同期メニューボタン -->
+            <button id="btn-file-menu" type="button" onclick="toggleFileMenu(event)" class="h-7 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-300 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer shrink-0" title="データ同期設定">
+                <span id="header-storage-icon" class="inline-flex items-center justify-center shrink-0 pointer-events-none">
+                    <i class="fa-solid fa-cloud-arrow-up text-brand-500 text-xs"></i>
+                </span>
+                <span class="text-[11px] hidden sm:inline pointer-events-none" id="header-storage-mode-name">同期</span>
+                <i class="fa-solid fa-chevron-down text-[8px] opacity-70 pointer-events-none"></i>
+            </button>
+
+            <!-- アカウント（Firebase認証・同期）ボタン -->
+            <button id="btn-account-modal" type="button" onclick="window.TodoFirebase?.openModal()" class="h-7 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer shrink-0" title="Firebaseログイン・アカウント管理">
+                <i id="header-account-icon" class="fa-regular fa-circle-user text-slate-500 dark:text-slate-300 text-xs"></i>
+                <span id="header-account-label" class="text-[11px] max-w-[84px] truncate">ログイン</span>
+            </button>
+
+            <!-- ダークモード切り替え -->
+            <button onclick="toggleDarkMode()" class="w-7 h-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition shrink-0" title="ダーク/ライトモード切替">
+                <i class="fa-solid fa-moon dark:hidden text-xs"></i>
+                <i class="fa-solid fa-sun hidden dark:block text-amber-400 text-xs"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- ============================
+       メインTODOリスト表示エリア（スマホ1画面フル表示）
+       ============================ -->
+    <main id="canvas-container" class="flex-1 overflow-hidden relative bg-slate-100 dark:bg-slate-950 flex flex-col">
+        <div id="items-layer" class="w-full h-full flex flex-col max-w-2xl mx-auto">
+            <!-- JSで選択中のTodoリストをフルハイト描画 -->
+        </div>
+    </main>
+
+    <!-- ============================
+       画面下部：TODOリスト切り替えボトムタブバー
+       ============================ -->
+    <nav id="todo-bottom-tabs" class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex items-center gap-1.5 overflow-x-auto shrink-0 z-30 select-none shadow-lg">
+        <!-- JSで各Todoリストのタブを生成 -->
+    </nav>
+
+    <!-- タスク日付編集用ポップアップモーダル -->
+    <div id="modal-task-dates" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3" onclick="closeTaskDatePicker()">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 shadow-2xl border border-slate-200 dark:border-slate-800 w-[92vw] max-w-sm text-xs flex flex-col gap-3.5 box-border" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                <span class="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 text-sm">
+                    <i class="fa-regular fa-calendar text-amber-500"></i>
+                    <span>タスクの日程設定</span>
+                </span>
+                <button type="button" onclick="closeTaskDatePicker()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+            <div class="space-y-3 w-full box-border">
+                <div class="w-full box-border">
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block font-medium text-slate-600 dark:text-slate-400">開始日</label>
+                        <button type="button" onclick="clearSingleTaskDateInput('task-date-start')"
+                            class="text-[10px] px-1.5 py-0.5 rounded text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-medium transition">
+                            クリア
+                        </button>
+                    </div>
+                    <input type="date" id="task-date-start"
+                        oninput="updateCopyStartDateBtn('task-date-start', 'btn-copy-start-to-due')"
+                        onchange="updateCopyStartDateBtn('task-date-start', 'btn-copy-start-to-due')"
+                        class="modal-date-input w-full min-w-0 max-w-full h-9 box-border px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none text-xs appearance-none" />
+                    <div class="grid grid-cols-2 gap-1.5 mt-1.5 select-none">
+                        <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-lg px-1 py-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+                            <button type="button" onclick="adjustDateInput('task-date-start', 'month', -1)" class="w-7 h-6 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-700 transition font-bold" title="1ヶ月前">－</button>
+                            <span class="text-[11px] font-medium">月</span>
+                            <button type="button" onclick="adjustDateInput('task-date-start', 'month', 1)" class="w-7 h-6 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-700 transition font-bold" title="1ヶ月後">＋</button>
+                        </div>
+                        <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-lg px-1 py-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+                            <button type="button" onclick="adjustDateInput('task-date-start', 'day', -1)" class="w-7 h-6 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-700 transition font-bold" title="1日前">－</button>
+                            <span class="text-[11px] font-medium">日</span>
+                            <button type="button" onclick="adjustDateInput('task-date-start', 'day', 1)" class="w-7 h-6 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-700 transition font-bold" title="1日後">＋</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="w-full box-border">
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block font-medium text-slate-600 dark:text-slate-400">終了日</label>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="btn-copy-start-to-due"
+                                onclick="copyStartDateToDue('task-date-start', 'task-date-due')"
+                                class="hidden text-[10px] px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 hover:bg-brand-100 dark:hover:bg-brand-900/60 border border-brand-200 dark:border-brand-800 font-medium transition">
+                                開始日と同じ
+                            </button>
+                            <button type="button" onclick="clearSingleTaskDateInput('task-date-due')"
+                                class="text-[10px] px-1.5 py-0.5 rounded text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-medium transition">
+                                クリア
+                            </button>
+                        </div>
+                    </div>
+                    <input type="date" id="task-date-due" class="modal-date-input w-full min-w-0 max-w-full h-9 box-border px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none text-xs appearance-none" />
+                    <div class="grid grid-cols-2 gap-1.5 mt-1.5 select-none">
+                        <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-lg px-1 py-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+                            <button type="button" onclick="adjustDateInput('task-date-due', 'month', -1)" class="w-7 h-6 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-700 transition font-bold" title="1ヶ月前">－</button>
+                            <span class="text-[11px] font-medium">月</span>
+                            <button type="button" onclick="adjustDateInput('task-date-due', 'month', 1)" class="w-7 h-6 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-700 transition font-bold" title="1ヶ月後">＋</button>
+                        </div>
+                        <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-lg px-1 py-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+                            <button type="button" onclick="adjustDateInput('task-date-due', 'day', -1)" class="w-7 h-6 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-700 transition font-bold" title="1日前">－</button>
+                            <span class="text-[11px] font-medium">日</span>
+                            <button type="button" onclick="adjustDateInput('task-date-due', 'day', 1)" class="w-7 h-6 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-700 transition font-bold" title="1日後">＋</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button type="button" onclick="clearTaskDates()" class="text-rose-500 hover:underline text-xs font-medium">すべてクリア</button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeTaskDatePicker()" class="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium">キャンセル</button>
+                    <button type="button" onclick="saveTaskDates()" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-xs">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Todoリスト設定モーダル（タイトル・カラー） -->
+    <div id="modal-todo" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
+                <h3 id="modal-todo-title" class="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <i id="modal-todo-icon" class="fa-solid fa-list-check text-amber-500"></i>
+                    <span>Todoリスト設定</span>
+                </h3>
+                <button onclick="closeModals()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <form id="form-todo" onsubmit="handleTodoSubmit(event)" class="mt-4 flex flex-col flex-1 min-h-0 text-xs sm:text-sm">
+                <div id="form-todo-scroll" class="flex-1 overflow-y-auto pr-1 space-y-4 min-h-0">
+                    <input type="hidden" id="todo-id">
+
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">リストのタイトル <span class="text-rose-500">*</span></label>
+                        <input type="text" id="todo-title" required placeholder="例: 今日のタスク, 買い物リスト" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-hidden text-sm font-bold">
+                    </div>
+
+                    <!-- カラーテーマ選択 -->
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-2">アクセントカラー (全40色)</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 max-h-56 overflow-y-auto" id="todo-color-options">
+                            <!-- JSで動的レンダリング -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 shrink-0">
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeModals()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium text-xs">
+                            キャンセル
+                        </button>
+                        <button type="submit" id="btn-submit-todo" class="px-5 py-2 rounded-xl bg-amber-500 hover:opacity-90 text-white font-medium text-xs shadow-sm transition">
+                            保存する
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ストレージ同期メニュー（モーダル・オーバーレイ方式） -->
+    <div id="file-menu-dropdown" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center sm:items-start justify-center sm:justify-end p-4 sm:p-0" onclick="closeDropdowns()">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-xs sm:w-72 sm:mt-12 sm:mr-3 py-1.5 text-xs animate-in fade-in zoom-in duration-100" onclick="event.stopPropagation()">
+            <div class="px-3 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                    <p class="font-bold text-slate-900 dark:text-white">ストレージ同期モード</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">マスターJSONとTODOデータを同期</p>
+                </div>
+                <span id="menu-current-mode-badge" class="text-[10px] px-2 py-0.5 rounded-full font-mono bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">ローカル</span>
+            </div>
+
+            <!-- モード切り替えタブ風ボタン -->
+            <div class="p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40">
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/60 dark:bg-slate-800 rounded-xl">
+                    <button type="button" id="btn-mode-local" onclick="switchStorageMode('local')" class="py-1 px-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-300 shadow-2xs">
+                        <i class="fa-solid fa-hard-drive text-[11px]"></i>
+                        <span>ローカル</span>
+                    </button>
+                    <button type="button" id="btn-mode-gdrive" onclick="switchStorageMode('gdrive')" class="py-1 px-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition flex items-center justify-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg">
+                            <path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da" />
+                            <path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44c-.8 1.4-1.2 2.95-1.2 4.5h27.5z" fill="#00ac47" />
+                            <path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335" />
+                            <path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d" />
+                            <path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc" />
+                            <path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00" />
+                        </svg>
+                        <span>Googleドライブ</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Googleドライブ接続操作 -->
+            <div id="menu-gdrive-section" class="hidden">
+                <button onclick="openGDriveSettingsModal()" class="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
+                    <i class="fa-solid fa-gear text-sky-500 w-4"></i>
+                    <div>
+                        <p class="font-medium">Googleドライブ連携設定</p>
+                        <p class="text-[10px] text-slate-400">GASのWebアプリURL・接続設定</p>
+                    </div>
+                </button>
+                <button onclick="fetchFromGDrive(true)" class="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
+                    <i class="fa-solid fa-rotate text-blue-500 w-4"></i>
+                    <div>
+                        <p class="font-medium">Googleドライブから最新読込</p>
+                        <p class="text-[10px] text-slate-400">リモートのJSONから最新データを再取得</p>
+                    </div>
+                </button>
+                <button onclick="saveToGDrive(true)" class="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
+                    <i class="fa-solid fa-cloud-arrow-up text-sky-600 w-4"></i>
+                    <div>
+                        <p class="font-medium">今すぐGoogleドライブへ送信</p>
+                        <p class="text-[10px] text-slate-400">現在のデータを強制アップロード</p>
+                    </div>
+                </button>
+            </div>
+
+            <!-- ローカル同期操作 -->
+            <div id="menu-local-section">
+                <button onclick="connectExistingJsonFile()" class="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
+                    <i class="fa-solid fa-folder-open text-amber-500 w-4"></i>
+                    <div>
+                        <p class="font-medium">既存のローカルJSONを開いて同期</p>
+                        <p class="text-[10px] text-slate-400">ファイルを選択して自動連動</p>
+                    </div>
+                </button>
+                <button onclick="createNewJsonFileConnection()" class="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
+                    <i class="fa-solid fa-file-circle-plus text-emerald-500 w-4"></i>
+                    <div>
+                        <p class="font-medium">新しいローカルJSON保存先を作成</p>
+                        <p class="text-[10px] text-slate-400">新規ファイルを作成して自動保存</p>
+                    </div>
+                </button>
+                <button onclick="disconnectJsonFile()" class="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 text-rose-600 dark:text-rose-400">
+                    <i class="fa-solid fa-link-slash w-4"></i>
+                    <span>ローカルファイル同期を解除</span>
+                </button>
+            </div>
+
+            <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+            <button onclick="manualExportJson()" class="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
+                <i class="fa-solid fa-download text-sky-500 w-4"></i>
+                <span>JSONをダウンロード (手動保存)</span>
+            </button>
+            <label class="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 text-slate-700 dark:text-slate-300 cursor-pointer">
+                <i class="fa-solid fa-upload text-violet-500 w-4"></i>
+                <span>JSONをインポート (読込)</span>
+                <input type="file" id="legacy-file-input" accept=".json" class="hidden" onchange="manualImportJson(event)">
+            </label>
+        </div>
+    </div>
+
+    <!-- Googleドライブ同期設定モーダル -->
+    <div id="modal-gdrive-settings" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <h3 class="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 shrink-0" viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg">
+                        <path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da" />
+                        <path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44c-.8 1.4-1.2 2.95-1.2 4.5h27.5z" fill="#00ac47" />
+                        <path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335" />
+                        <path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d" />
+                        <path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc" />
+                        <path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00" />
+                    </svg>
+                    <span>Googleドライブ同期設定 (GAS連携)</span>
+                </h3>
+                <button onclick="closeGDriveSettingsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <div class="mt-4 space-y-4 text-xs sm:text-sm">
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed text-xs">
+                    マスターのBookmark Canvasと同じフォルダにある <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-brand-600 dark:text-brand-400 font-bold">bookmarks_canvas.json</code> を共有して読み書きします。
+                </p>
+
+                <div>
+                    <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">GAS ウェブアプリ URL <span class="text-rose-500">*</span></label>
+                    <input type="url" id="gdrive-api-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-hidden focus:border-sky-500 text-xs font-mono">
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" id="gdrive-auto-sync" class="rounded text-sky-600 focus:ring-0" checked>
+                    <label for="gdrive-auto-sync" class="text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                        タスク編集時に自動同期する
+                    </label>
+                </div>
+
+                <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <button type="button" onclick="testGDriveConnection()" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-plug text-[11px] text-sky-500"></i>
+                        <span>接続テスト</span>
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeGDriveSettingsModal()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium text-xs">
+                            閉じる
+                        </button>
+                        <button type="button" onclick="saveGDriveSettings()" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-medium text-xs shadow-sm">
+                            設定を保存して接続
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- トースト通知コンテナ -->
+    <div id="toast-container" class="fixed bottom-16 right-4 left-4 sm:bottom-16 sm:right-6 sm:left-auto sm:w-80 flex flex-col gap-2 z-50 pointer-events-none"></div>
+
+    <!-- ============================
+       アプリケーション スクリプト
+       ============================ -->
+    <script>
+        const LOCAL_STORAGE_KEY = 'canvas_bookmarks_data_v2';
+        const SETTINGS_KEY = 'canvas_bookmarks_settings_v2';
+        const GDRIVE_CONFIG_KEY = 'canvas_bookmarks_gdrive_v1';
+        const ACTIVE_TODO_TAB_KEY = 'canvas_todo_active_tab_v1';
+
+        const GDRIVE_ICON_SVG = `
+      <svg class="w-3.5 h-3.5 inline-block shrink-0 align-sub" viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg">
+        <path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
+        <path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44c-.8 1.4-1.2 2.95-1.2 4.5h27.5z" fill="#00ac47"/>
+        <path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/>
+        <path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/>
+        <path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/>
+        <path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
+      </svg>
+    `;
+
+        let gdriveConfig = {
+            enabled: false,
+            apiUrl: '',
+            autoSync: true
+        };
+        let storageMode = 'local';
+
+        const LABEL_PALETTES = {
+            indigo: { name: 'インディゴ', hex: '#6366f1', bg: 'bg-indigo-50/90 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800/60 text-indigo-900 dark:text-indigo-200' },
+            blue: { name: 'ブルー', hex: '#3b82f6', bg: 'bg-blue-50/90 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800/60 text-blue-900 dark:text-blue-200' },
+            navy: { name: 'ネイビー', hex: '#1d4ed8', bg: 'bg-blue-100/80 dark:bg-blue-950/60 border-blue-300 dark:border-blue-800 text-blue-950 dark:text-blue-100' },
+            cyan: { name: 'シアン', hex: '#06b6d4', bg: 'bg-cyan-50/90 dark:bg-cyan-950/40 border-cyan-200 dark:border-cyan-800/60 text-cyan-900 dark:text-cyan-200' },
+            sky: { name: 'スカイ', hex: '#0ea5e9', bg: 'bg-sky-50/90 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800/60 text-sky-900 dark:text-sky-200' },
+            azure: { name: 'アズール', hex: '#38bdf8', bg: 'bg-sky-100/70 dark:bg-sky-950/50 border-sky-300 dark:border-sky-700 text-sky-950 dark:text-sky-100' },
+            ice: { name: 'アイスブルー', hex: '#7dd3fc', bg: 'bg-cyan-50/70 dark:bg-cyan-950/30 border-cyan-300 dark:border-cyan-800 text-cyan-950 dark:text-cyan-100' },
+            teal: { name: 'ティール', hex: '#14b8a6', bg: 'bg-teal-50/90 dark:bg-teal-950/40 border-teal-200 dark:border-teal-800/60 text-teal-900 dark:text-teal-200' },
+            darkteal: { name: 'ディープティール', hex: '#0f766e', bg: 'bg-teal-100/80 dark:bg-teal-950/60 border-teal-300 dark:border-teal-800 text-teal-950 dark:text-teal-100' },
+            turquoise: { name: 'ターコイズ', hex: '#2dd4bf', bg: 'bg-teal-50/70 dark:bg-teal-950/40 border-teal-300 dark:border-teal-700 text-teal-950 dark:text-teal-100' },
+            aqua: { name: 'アクア', hex: '#0891b2', bg: 'bg-cyan-100/80 dark:bg-cyan-950/60 border-cyan-300 dark:border-cyan-800 text-cyan-950 dark:text-cyan-100' },
+            emerald: { name: 'エメラルド', hex: '#10b981', bg: 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200' },
+            green: { name: 'グリーン', hex: '#22c55e', bg: 'bg-green-50/90 dark:bg-green-950/40 border-green-200 dark:border-green-800/60 text-green-900 dark:text-green-200' },
+            forest: { name: 'フォレスト', hex: '#15803d', bg: 'bg-green-100/80 dark:bg-green-950/60 border-green-300 dark:border-green-800 text-green-950 dark:text-green-100' },
+            mint: { name: 'ミント', hex: '#6ee7b7', bg: 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700 text-emerald-950 dark:text-emerald-100' },
+            sage: { name: 'セージ', hex: '#84cc16', bg: 'bg-lime-50/80 dark:bg-lime-950/40 border-lime-200 dark:border-lime-800 text-lime-950 dark:text-lime-200' },
+            lime: { name: 'ライム', hex: '#a3e635', bg: 'bg-lime-50/90 dark:bg-lime-950/40 border-lime-200 dark:border-lime-800/60 text-lime-900 dark:text-lime-200' },
+            olive: { name: 'オリーブ', hex: '#4d7c0f', bg: 'bg-lime-100/80 dark:bg-lime-950/60 border-lime-300 dark:border-lime-800 text-lime-950 dark:text-lime-100' },
+            moss: { name: 'モスグリーン', hex: '#3f6212', bg: 'bg-green-100/70 dark:bg-green-950/50 border-green-400 dark:border-green-800 text-green-950 dark:text-green-100' },
+            amber: { name: 'アンバー', hex: '#f59e0b', bg: 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200' },
+            yellow: { name: 'イエロー', hex: '#eab308', bg: 'bg-yellow-50/90 dark:bg-yellow-950/40 border-yellow-200 dark:border-yellow-800/60 text-yellow-900 dark:text-yellow-200' },
+            gold: { name: 'ゴールド', hex: '#d97706', bg: 'bg-amber-100/80 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-100' },
+            mustard: { name: 'マスタード', hex: '#ca8a04', bg: 'bg-yellow-100/80 dark:bg-yellow-950/60 border-yellow-300 dark:border-yellow-700 text-yellow-950 dark:text-yellow-100' },
+            orange: { name: 'オレンジ', hex: '#f97316', bg: 'bg-orange-50/90 dark:bg-orange-950/40 border-orange-200 dark:border-orange-800/60 text-orange-900 dark:text-orange-200' },
+            tangerine: { name: 'タンジェリン', hex: '#ea580c', bg: 'bg-orange-100/80 dark:bg-orange-950/60 border-orange-300 dark:border-orange-700 text-orange-950 dark:text-orange-100' },
+            peach: { name: 'ピーチ', hex: '#fb923c', bg: 'bg-orange-50/70 dark:bg-orange-950/40 border-orange-200 dark:border-orange-800 text-orange-950 dark:text-orange-200' },
+            rose: { name: 'ローズ', hex: '#f43f5e', bg: 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/60 text-rose-900 dark:text-rose-200' },
+            red: { name: 'レッド', hex: '#ef4444', bg: 'bg-red-50/90 dark:bg-red-950/40 border-red-200 dark:border-red-800/60 text-red-900 dark:text-red-200' },
+            crimson: { name: 'クリムゾン', hex: '#dc2626', bg: 'bg-red-100/80 dark:bg-red-950/60 border-red-300 dark:border-red-800 text-red-950 dark:text-red-100' },
+            wine: { name: 'ワイン', hex: '#881337', bg: 'bg-rose-100/80 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-rose-950 dark:text-rose-100' },
+            fuchsia: { name: 'フクシャ', hex: '#d946ef', bg: 'bg-fuchsia-50/90 dark:bg-fuchsia-950/40 border-fuchsia-200 dark:border-fuchsia-800/60 text-fuchsia-900 dark:text-fuchsia-200' },
+            pink: { name: 'ピンク', hex: '#ec4899', bg: 'bg-pink-50/90 dark:bg-pink-950/40 border-pink-200 dark:border-pink-800/60 text-pink-900 dark:text-pink-200' },
+            magenta: { name: 'マゼンタ', hex: '#c026d3', bg: 'bg-fuchsia-100/80 dark:bg-fuchsia-950/60 border-fuchsia-300 dark:border-fuchsia-800 text-fuchsia-950 dark:text-fuchsia-100' },
+            violet: { name: 'バイオレット', hex: '#8b5cf6', bg: 'bg-violet-50/90 dark:bg-violet-950/40 border-violet-200 dark:border-violet-800/60 text-violet-900 dark:text-violet-200' },
+            purple: { name: 'パープル', hex: '#a855f7', bg: 'bg-purple-50/90 dark:bg-purple-950/40 border-purple-200 dark:border-purple-800/60 text-purple-900 dark:text-purple-200' },
+            plum: { name: 'プラム', hex: '#6b21a8', bg: 'bg-purple-100/80 dark:bg-purple-950/60 border-purple-300 dark:border-purple-800 text-purple-950 dark:text-purple-100' },
+            slate: { name: 'スレート', hex: '#64748b', bg: 'bg-slate-100/90 dark:bg-slate-800/60 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200' },
+            charcoal: { name: 'チャコール', hex: '#334155', bg: 'bg-slate-200/80 dark:bg-slate-800/90 border-slate-400 dark:border-slate-600 text-slate-900 dark:text-slate-100' }
+        };
+
+        const DEFAULT_DATA = {
+            version: 2,
+            lastModified: new Date().toISOString(),
+            items: [
+                {
+                    id: 'todo-1',
+                    type: 'todo',
+                    title: '今日のタスク',
+                    color: 'amber',
+                    x: 1, y: 1, w: 8, h: 6,
+                    tasks: [
+                        { id: 'task-1', text: 'マスターJSONと同期設定を行う', done: false, subtasks: [] }
+                    ]
+                }
+            ]
+        };
+
+        let state = {
+            items: [],
+            customTags: [],
+            selectedIds: new Set(),
+            searchQuery: '',
+            activeTodoId: null
+        };
+
+        // 定期同期（1分ごと）タイマー管理変数
+        let autoPollingTimer = null;
+        const POLLING_INTERVAL_MS = 60000; // 1分 (60,000ms)
+
+        const MAX_HISTORY = 40;
+        let undoStack = [];
+        let redoStack = [];
+
+        function pushHistoryState() {
+            undoStack.push(JSON.stringify(state.items));
+            if (undoStack.length > MAX_HISTORY) undoStack.shift();
+            redoStack = [];
+            updateUndoRedoButtonState();
+        }
+
+        function updateUndoRedoButtonState() {
+            const undoBtn = document.getElementById('btn-undo');
+            const redoBtn = document.getElementById('btn-redo');
+            if (undoBtn) undoBtn.disabled = (undoStack.length === 0);
+            if (redoBtn) redoBtn.disabled = (redoStack.length === 0);
+        }
+
+        async function handleUndo() {
+            if (undoStack.length === 0) return;
+            showToast('操作を元に戻しました', 'info'); // ボタン押下時に即時表示
+            redoStack.push(JSON.stringify(state.items));
+            const prev = undoStack.pop();
+            state.items = JSON.parse(prev);
+            renderCanvasItems();
+            updateUndoRedoButtonState();
+            await persistData(false);
+        }
+
+        async function handleRedo() {
+            if (redoStack.length === 0) return;
+            showToast('操作をやり直しました', 'info'); // ボタン押下時に即時表示
+            undoStack.push(JSON.stringify(state.items));
+            const next = redoStack.pop();
+            state.items = JSON.parse(next);
+            renderCanvasItems();
+            updateUndoRedoButtonState();
+            await persistData(false);
+        }
+
+        let fileHandle = null;
+        let currentEditingItemId = null;
+
+        const canvasContainer = document.getElementById('canvas-container');
+        const itemsLayer = document.getElementById('items-layer');
+        const searchInput = document.getElementById('search-input');
+        const searchClearBtn = document.getElementById('search-clear-btn');
+        const syncStatusLabel = document.getElementById('sync-label');
+        const fileSyncStatusBox = document.getElementById('file-sync-status');
+
+        const IDB_NAME = 'BookmarkCanvasDB';
+        const IDB_VERSION = 1;
+        const IDB_STORE = 'file_handles';
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(IDB_STORE)) {
+                        db.createObjectStore(IDB_STORE);
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function saveFileHandleToDB(handle) {
+            try {
+                const db = await openDB();
+                const tx = db.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).put(handle, 'active_json_handle');
+            } catch (e) {}
+        }
+
+        async function getSavedFileHandleFromDB() {
+            try {
+                const db = await openDB();
+                const tx = db.transaction(IDB_STORE, 'readonly');
+                const req = tx.objectStore(IDB_STORE).get('active_json_handle');
+                return new Promise((res) => {
+                    req.onsuccess = () => res(req.result);
+                    req.onerror = () => res(null);
+                });
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function removeFileHandleFromDB() {
+            try {
+                const db = await openDB();
+                const tx = db.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).delete('active_json_handle');
+            } catch (e) {}
+        }
+
+        window.onload = async function () {
+            loadSettings();
+            loadGDriveConfig();
+            loadSavedData();
+            setupEventListeners();
+            updateStorageModeUI();
+            renderCanvasItems();
+            updateUndoRedoButtonState();
+
+            // GAS環境で開いている場合、または保存済みの同期設定をサーバーから引き継ぐ
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run
+                    .withSuccessHandler(async function(serverState) {
+                        if (serverState) {
+                            if (serverState.savedConfig && serverState.savedConfig.apiUrl) {
+                                gdriveConfig = { ...gdriveConfig, ...serverState.savedConfig, enabled: true };
+                            } else if (serverState.webAppUrl) {
+                                gdriveConfig.apiUrl = serverState.webAppUrl;
+                                gdriveConfig.enabled = true;
+                            }
+                            storageMode = (serverState.savedConfig && serverState.savedConfig.storageMode) ? serverState.savedConfig.storageMode : 'gdrive';
+                            saveGDriveConfig();
+                            updateStorageModeUI();
+                            if (storageMode === 'gdrive') {
+                                await fetchFromGDrive(false);
+                            }
+                        }
+                    })
+                    .getServerSyncConfig();
+            } else if (storageMode === 'gdrive' && gdriveConfig.apiUrl) {
+                await fetchFromGDrive(false);
+            } else {
+                await restoreFileConnectionOnLoad();
+            }
+
+            // 1分ごとの定期同期タイマーを開始
+            startAutoPolling();
+        };
+
+        function startAutoPolling() {
+            if (autoPollingTimer) clearInterval(autoPollingTimer);
+            autoPollingTimer = setInterval(async () => {
+                // 入力フォームにフォーカス中（文字入力中）やモーダル表示中は操作の邪魔をしないようスキップ
+                const isUserTyping = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+                const isModalOpen = !document.getElementById('modal-task-dates')?.classList.contains('hidden') ||
+                                    !document.getElementById('modal-todo')?.classList.contains('hidden');
+
+                if (isUserTyping || isModalOpen) return;
+
+                if (storageMode === 'gdrive' && gdriveConfig.apiUrl) {
+                    await fetchFromGDrive(false); // バックグラウンドで静かに差分取得
+                }
+            }, POLLING_INTERVAL_MS);
+        }
+
+        function loadGDriveConfig() {
+            try {
+                const raw = localStorage.getItem(GDRIVE_CONFIG_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    gdriveConfig = { ...gdriveConfig, ...parsed };
+                }
+
+                const savedMode = localStorage.getItem('canvas_storage_mode');
+                if (savedMode === 'gdrive' || savedMode === 'local') {
+                    storageMode = savedMode;
+                } else if (gdriveConfig.apiUrl) {
+                    storageMode = 'gdrive';
+                    localStorage.setItem('canvas_storage_mode', 'gdrive');
+                }
+            } catch (e) {}
+        }
+
+        function saveGDriveConfig() {
+            try {
+                localStorage.setItem(GDRIVE_CONFIG_KEY, JSON.stringify(gdriveConfig));
+                localStorage.setItem('canvas_storage_mode', storageMode);
+            } catch (e) {}
+        }
+
+        async function switchStorageMode(newMode) {
+            if (storageMode === newMode) return;
+            storageMode = newMode;
+            saveGDriveConfig();
+            updateStorageModeUI();
+
+            if (storageMode === 'gdrive') {
+                if (!gdriveConfig.apiUrl) {
+                    openGDriveSettingsModal();
+                } else {
+                    await fetchFromGDrive(true);
+                }
+            } else {
+                showToast('ストレージをローカルモードに切り替えました', 'info');
+                updateSyncStatusBadge(!!fileHandle, fileHandle ? fileHandle.name : null);
+            }
+        }
+
+        function updateStorageModeUI() {
+            const isGDrive = (storageMode === 'gdrive');
+            const btnLocal = document.getElementById('btn-mode-local');
+            const btnGDrive = document.getElementById('btn-mode-gdrive');
+            const secLocal = document.getElementById('menu-local-section');
+            const secGDrive = document.getElementById('menu-gdrive-section');
+            const currentModeBadge = document.getElementById('menu-current-mode-badge');
+            const headerIcon = document.getElementById('header-storage-icon');
+            const headerName = document.getElementById('header-storage-mode-name');
+
+            if (isGDrive) {
+                if (btnGDrive) btnGDrive.className = 'py-1 px-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 bg-white dark:bg-slate-700 text-sky-600 dark:text-sky-400 shadow-2xs';
+                if (btnLocal) btnLocal.className = 'py-1 px-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition flex items-center justify-center gap-1.5';
+                if (secGDrive) secGDrive.classList.remove('hidden');
+                if (secLocal) secLocal.classList.add('hidden');
+                if (currentModeBadge) {
+                    currentModeBadge.textContent = 'Googleドライブ';
+                    currentModeBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-mono bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800';
+                }
+                if (headerIcon) {
+                    headerIcon.outerHTML = `<span id="header-storage-icon" class="inline-flex items-center justify-center">${GDRIVE_ICON_SVG}</span>`;
+                }
+                if (headerName) headerName.textContent = 'Googleドライブ';
+                updateSyncStatusBadgeGDrive(null);
+            } else {
+                if (btnLocal) btnLocal.className = 'py-1 px-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-300 shadow-2xs';
+                if (btnGDrive) btnGDrive.className = 'py-1 px-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition flex items-center justify-center gap-1.5';
+                if (secLocal) secLocal.classList.remove('hidden');
+                if (secGDrive) secGDrive.classList.add('hidden');
+                if (currentModeBadge) {
+                    currentModeBadge.textContent = 'ローカル';
+                    currentModeBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-mono bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+                }
+                const curIconEl = document.getElementById('header-storage-icon');
+                if (curIconEl) {
+                    curIconEl.outerHTML = `<i class="fa-solid fa-cloud-arrow-up text-brand-500 text-xs" id="header-storage-icon"></i>`;
+                }
+                if (headerName) headerName.textContent = fileHandle ? fileHandle.name : 'ローカル同期';
+                updateSyncStatusBadge(!!fileHandle, fileHandle ? fileHandle.name : null);
+            }
+        }
+
+        function openGDriveSettingsModal() {
+            closeDropdowns();
+            const input = document.getElementById('gdrive-api-url');
+            const chk = document.getElementById('gdrive-auto-sync');
+            if (input) input.value = gdriveConfig.apiUrl || '';
+            if (chk) chk.checked = !!gdriveConfig.autoSync;
+            document.getElementById('modal-gdrive-settings').classList.remove('hidden');
+        }
+
+        function closeGDriveSettingsModal() {
+            document.getElementById('modal-gdrive-settings').classList.add('hidden');
+        }
+
+        async function saveGDriveSettings() {
+            const urlInput = document.getElementById('gdrive-api-url');
+            const autoSyncChk = document.getElementById('gdrive-auto-sync');
+            const url = urlInput ? urlInput.value.trim() : '';
+
+            if (!url) {
+                showToast('GASのURLを入力してください', 'warning');
+                return;
+            }
+
+            gdriveConfig.apiUrl = url;
+            gdriveConfig.autoSync = autoSyncChk ? autoSyncChk.checked : true;
+            gdriveConfig.enabled = true;
+            storageMode = 'gdrive';
+
+            saveGDriveConfig();
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run.saveServerSyncConfig({ ...gdriveConfig, storageMode });
+            }
+            closeGDriveSettingsModal();
+            updateStorageModeUI();
+            showToast('Googleドライブ設定を保存しました', 'success');
+
+            const loaded = await fetchFromGDrive(true);
+            if (loaded) {
+                await saveToGDrive(false);
+            }
+        }
+
+        async function testGDriveConnection() {
+            const urlInput = document.getElementById('gdrive-api-url');
+            const url = urlInput ? urlInput.value.trim() : '';
+            if (!url) {
+                showToast('URLを入力してください', 'warning');
+                return;
+            }
+
+            showToast('接続テスト中...', 'info');
+            try {
+                const fetchUrl = url + (url.includes('?') ? '&' : '?') + 'action=get';
+                const res = await fetch(fetchUrl, {
+                    method: 'GET',
+                    redirect: 'follow'
+                });
+                if (!res.ok) throw new Error('HTTP Status: ' + res.status);
+                const data = await res.json();
+                if (data && data.error) throw new Error(data.error);
+
+                if (data && Array.isArray(data.items)) {
+                    showToast(`接続成功: ${data.items.length}件のアイテムを確認`, 'success');
+                } else {
+                    showToast('接続成功（有効なJSONが確認されました）', 'success');
+                }
+            } catch (err) {
+                showToast('接続失敗: アクセス権限が「全員」になっているか確認してください', 'error');
+            }
+        }
+
+        async function fetchFromGDrive(showFeedback = true) {
+            if (showFeedback) showToast('Googleドライブから取得中...', 'info');
+
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                return new Promise((resolve) => {
+                    google.script.run
+                        .withSuccessHandler((parsed) => {
+                            if (parsed && !parsed.error && Array.isArray(parsed.items)) {
+                                state.items = parsed.items;
+                                if (Array.isArray(parsed.customTags)) state.customTags = parsed.customTags;
+                                if (parsed.settings) applyLoadedSettings(parsed.settings);
+
+                                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(parsed));
+                                renderCanvasItems();
+
+                                const now = new Date();
+                                const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+                                updateSyncStatusBadgeGDrive(timeStr);
+                                if (showFeedback) showToast('Googleドライブから最新データを同期しました', 'success');
+                                resolve(parsed);
+                            } else {
+                                if (showFeedback) showToast('データの読込に失敗しました', 'error');
+                                resolve(null);
+                            }
+                        })
+                        .withFailureHandler(() => {
+                            if (showFeedback) showToast('同期通信に失敗しました', 'error');
+                            resolve(null);
+                        })
+                        .loadDriveDataDirectly();
+                });
+            }
+
+            if (!gdriveConfig.apiUrl) return null;
+            try {
+                const fetchUrl = gdriveConfig.apiUrl + (gdriveConfig.apiUrl.includes('?') ? '&' : '?') + 'action=get';
+                const res = await fetch(fetchUrl, { method: 'GET', redirect: 'follow' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const parsed = await res.json();
+                if (parsed && Array.isArray(parsed.items)) {
+                    state.items = parsed.items;
+                    if (Array.isArray(parsed.customTags)) state.customTags = parsed.customTags;
+                    if (parsed.settings) applyLoadedSettings(parsed.settings);
+                    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(parsed));
+                    renderCanvasItems();
+                    const now = new Date();
+                    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+                    updateSyncStatusBadgeGDrive(timeStr);
+                    if (showFeedback) showToast('Googleドライブから最新データを同期しました', 'success');
+                    return parsed;
+                }
+            } catch (err) {
+                if (showFeedback) showToast('Googleドライブからの取得に失敗しました', 'error');
+                return null;
+            }
+            return null;
+        }
+
+        async function saveToGDrive(showFeedback = true) {
+            let remoteNonTodoItems = state.items.filter(i => i.type !== 'todo');
+            let latestSettings = {};
+            let latestTags = state.customTags || [];
+
+            if (gdriveConfig.apiUrl && !(typeof google !== 'undefined' && google.script && google.script.run)) {
+                try {
+                    const fetchUrl = gdriveConfig.apiUrl + (gdriveConfig.apiUrl.includes('?') ? '&' : '?') + 'action=get';
+                    const res = await fetch(fetchUrl, { method: 'GET', redirect: 'follow' });
+                    if (res.ok) {
+                        const remoteJson = await res.json();
+                        if (remoteJson && Array.isArray(remoteJson.items)) {
+                            remoteNonTodoItems = remoteJson.items.filter(i => i.type !== 'todo');
+                            if (remoteJson.settings) latestSettings = remoteJson.settings;
+                            if (Array.isArray(remoteJson.customTags)) latestTags = remoteJson.customTags;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            const currentTodoItems = state.items.filter(i => i.type === 'todo');
+            const mergedItems = [...remoteNonTodoItems, ...currentTodoItems];
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const payload = {
+                version: 2,
+                lastModified: new Date().toISOString(),
+                settings: {
+                    ...latestSettings,
+                    darkMode: isDark,
+                    activeTodoId: state.activeTodoId,
+                    gdriveConfig: {
+                        enabled: gdriveConfig.enabled,
+                        apiUrl: gdriveConfig.apiUrl,
+                        autoSync: gdriveConfig.autoSync,
+                        storageMode: storageMode
+                    }
+                },
+                customTags: latestTags,
+                items: mergedItems
+            };
+
+            state.items = mergedItems;
+
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                return new Promise((resolve) => {
+                    google.script.run
+                        .withSuccessHandler(() => {
+                            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
+                            const now = new Date();
+                            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+                            updateSyncStatusBadgeGDrive(timeStr);
+                            if (showFeedback) showToast('Googleドライブへ保存しました', 'success');
+                            resolve(true);
+                        })
+                        .withFailureHandler(() => {
+                            if (showFeedback) showToast('保存に失敗しました', 'error');
+                            resolve(false);
+                        })
+                        .saveDriveDataDirectly(JSON.stringify(payload));
+                });
+            }
+
+            if (!gdriveConfig.apiUrl) {
+                if (showFeedback) showToast('Googleドライブの接続URLが未設定です', 'warning');
+                return false;
+            }
+
+            try {
+                await fetch(gdriveConfig.apiUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
+
+                const now = new Date();
+                const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+                updateSyncStatusBadgeGDrive(timeStr);
+                if (showFeedback) showToast('Googleドライブへ保存しました', 'success');
+                return true;
+            } catch (err) {
+                if (showFeedback) showToast('Googleドライブへの送信に失敗しました', 'error');
+                return false;
+            }
+        }
+
+        function updateSyncStatusBadgeGDrive(timeStr = null) {
+            const dotEl = fileSyncStatusBox.querySelector('#sync-dot');
+            fileSyncStatusBox.className = 'inline-flex items-center h-7 px-2.5 rounded-full text-xs font-medium bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition-all duration-300 shrink-0 leading-none';
+            if (dotEl) dotEl.className = 'w-2 h-2 rounded-full bg-sky-500 shrink-0 mr-1.5';
+            const displayTime = timeStr ? `(${timeStr})` : '(--:--:--)';
+            syncStatusLabel.innerHTML = `
+                <span class="inline-flex items-center whitespace-nowrap leading-none">
+                    <span class="inline-flex items-center mr-1 shrink-0">${GDRIVE_ICON_SVG}</span>
+                    <span>Gドライブ</span>
+                    <span id="sync-time-slot" class="font-mono text-[11px] ml-1 opacity-80">${displayTime}</span>
+                </span>
+            `;
+        }
+
+        async function restoreFileConnectionOnLoad() {
+            try {
+                const savedHandle = await getSavedFileHandleFromDB();
+                if (!savedHandle) {
+                    updateSyncStatusBadge(false, null);
+                    return;
+                }
+                fileHandle = savedHandle;
+                const opts = { mode: 'readwrite' };
+                if ((await fileHandle.queryPermission(opts)) === 'granted') {
+                    await reloadDataFromFileHandle(fileHandle);
+                    updateSyncStatusBadge(true, fileHandle.name);
+                } else {
+                    showPermissionPromptBadge(fileHandle.name);
+                }
+            } catch (e) {}
+        }
+
+        async function reloadDataFromFileHandle(handle) {
+            try {
+                const file = await handle.getFile();
+                const text = await file.text();
+                const parsed = JSON.parse(text);
+                if (parsed && Array.isArray(parsed.items)) {
+                    state.items = parsed.items;
+                    if (Array.isArray(parsed.customTags)) {
+                        state.customTags = parsed.customTags;
+                    }
+                    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(parsed));
+                    renderCanvasItems();
+                }
+            } catch (e) {}
+        }
+
+        function showPermissionPromptBadge(fileName) {
+            fileSyncStatusBox.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 cursor-pointer hover:bg-indigo-100 transition shadow-xs';
+            fileSyncStatusBox.onclick = resumeFilePermission;
+            fileSyncStatusBox.title = 'クリックしてファイル同期を再開';
+            const dot = fileSyncStatusBox.querySelector('#sync-dot');
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-indigo-500 animate-pulse';
+            syncStatusLabel.innerHTML = `再接続: <span class="underline">${escapeHtml(fileName)}</span>`;
+        }
+
+        async function resumeFilePermission() {
+            if (!fileHandle) return;
+            try {
+                const status = await fileHandle.requestPermission({ mode: 'readwrite' });
+                if (status === 'granted') {
+                    fileSyncStatusBox.onclick = null;
+                    fileSyncStatusBox.title = '';
+                    await reloadDataFromFileHandle(fileHandle);
+                    updateSyncStatusBadge(true, fileHandle.name);
+                    showToast(`「${fileHandle.name}」との自動同期を再開しました`, 'success');
+                } else {
+                    showToast('同期の書き込み権限が許可されませんでした', 'warning');
+                }
+            } catch (e) {
+                showToast('同期の再開に失敗しました', 'error');
+            }
+        }
+
+        async function disconnectJsonFile() {
+            closeDropdowns();
+            fileHandle = null;
+            await removeFileHandleFromDB();
+            fileSyncStatusBox.onclick = null;
+            fileSyncStatusBox.title = '';
+            updateSyncStatusBadge(false, null);
+            showToast('ファイル自動同期を解除しました', 'info');
+        }
+
+        function loadSettings() {
+            try {
+                const saved = localStorage.getItem(SETTINGS_KEY);
+                if (saved) {
+                    const s = JSON.parse(saved);
+                    if (s.darkMode) document.documentElement.classList.add('dark');
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch (e) {}
+        }
+
+        function saveSettings() {
+            try {
+                const isDark = document.documentElement.classList.contains('dark');
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify({ darkMode: isDark }));
+            } catch (e) {}
+        }
+
+        async function persistData(showVisualFeedback = true) {
+            const isDark = document.documentElement.classList.contains('dark');
+            const payload = {
+                version: 2,
+                lastModified: new Date().toISOString(),
+                settings: { darkMode: isDark },
+                customTags: state.customTags || [],
+                items: state.items
+            };
+
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {}
+
+            let savedToFile = false;
+
+            if (window.TodoFirebase && window.TodoFirebase.isSignedIn()) {
+                window.TodoFirebase.pushPayload(payload);
+            } else if (storageMode === 'gdrive' && gdriveConfig.autoSync && gdriveConfig.apiUrl) {
+                await saveToGDrive(false);
+            } else if (fileHandle) {
+                try {
+                    const writable = await fileHandle.createWritable();
+                    await writable.write(JSON.stringify(payload, null, 2));
+                    await writable.close();
+                    savedToFile = true;
+                } catch (err) {}
+            }
+
+            if (showVisualFeedback) {
+                const now = new Date();
+                const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+                if (storageMode === 'gdrive') {
+                    updateSyncStatusBadgeGDrive(timeStr);
+                } else {
+                    setSavedVisualSuccess(savedToFile, timeStr);
+                }
+            }
+        }
+
+        function setSavedVisualSuccess(savedToFile, timeStr) {
+            fileSyncStatusBox.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500 text-white shadow-sm border border-emerald-400 transition-all duration-200';
+            const dot = fileSyncStatusBox.querySelector('#sync-dot');
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-white animate-ping';
+            syncStatusLabel.textContent = savedToFile ? `保存済 (${timeStr})` : `保存済 (${timeStr})`;
+
+            setTimeout(() => {
+                updateSyncStatusBadge(!!fileHandle, fileHandle ? fileHandle.name : null, timeStr);
+            }, 1500);
+        }
+
+        function updateSyncStatusBadge(connected, name, timeStr = null) {
+            const dotEl = fileSyncStatusBox.querySelector('#sync-dot');
+            const displayTime = timeStr ? `(${timeStr})` : '(--:--:--)';
+            if (connected) {
+                fileSyncStatusBox.className = 'inline-flex items-center h-7 px-2.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 transition-all duration-300 shrink-0 leading-none';
+                if (dotEl) dotEl.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0 mr-1.5';
+                syncStatusLabel.innerHTML = `
+                    <span class="inline-flex items-center whitespace-nowrap leading-none">
+                        <span>同期: ${escapeHtml(name)}</span>
+                        <span id="sync-time-slot" class="font-mono text-[11px] ml-1 opacity-80">${displayTime}</span>
+                    </span>
+                `;
+            } else {
+                fileSyncStatusBox.className = 'inline-flex items-center h-7 px-2.5 rounded-full text-xs font-medium bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-900/50 transition-all duration-300 shrink-0 leading-none';
+                if (dotEl) dotEl.className = 'w-2 h-2 rounded-full bg-amber-500 shrink-0 mr-1.5';
+                syncStatusLabel.innerHTML = `
+                    <span class="inline-flex items-center whitespace-nowrap leading-none">
+                        <span>${escapeHtml(name || '一時保存')}</span>
+                        <span id="sync-time-slot" class="font-mono text-[11px] ml-1 opacity-70">${displayTime}</span>
+                    </span>
+                `;
+            }
+        }
+
+        function loadSavedData() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state.items = parsed.items || DEFAULT_DATA.items;
+                    if (Array.isArray(parsed.customTags)) {
+                        state.customTags = parsed.customTags;
+                    }
+                } else {
+                    state.items = [...DEFAULT_DATA.items];
+                    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(DEFAULT_DATA));
+                }
+            } catch (e) {
+                state.items = [...DEFAULT_DATA.items];
+            }
+        }
+
+        async function connectExistingJsonFile() {
+            closeDropdowns();
+            if (!window.showOpenFilePicker) {
+                showToast('直接ファイル同期に対応していないブラウザです', 'warning');
+                return;
+            }
+            try {
+                const [handle] = await window.showOpenFilePicker({
+                    types: [{ description: 'JSON Files', accept: { 'application/json': ['.json'] } }],
+                    multiple: false
+                });
+                fileHandle = handle;
+                await saveFileHandleToDB(fileHandle);
+                const file = await fileHandle.getFile();
+                const text = await file.text();
+                const parsed = JSON.parse(text);
+                if (parsed && Array.isArray(parsed.items)) state.items = parsed.items;
+                if (parsed && Array.isArray(parsed.customTags)) state.customTags = parsed.customTags;
+                await persistData();
+                renderCanvasItems();
+                fileSyncStatusBox.onclick = null;
+                fileSyncStatusBox.title = '';
+                updateSyncStatusBadge(true, fileHandle.name);
+                showToast(`「${fileHandle.name}」と接続しました`, 'success');
+            } catch (err) {
+                if (err.name !== 'AbortError') showToast('ファイル読み込みに失敗しました', 'error');
+            }
+        }
+
+        async function createNewJsonFileConnection() {
+            closeDropdowns();
+            if (!window.showSaveFilePicker) {
+                showToast('直接ファイル同期に対応していないブラウザです', 'warning');
+                return;
+            }
+            try {
+                const handle = await window.showSaveFilePicker({
+                    suggestedName: 'bookmarks_canvas.json',
+                    types: [{ description: 'JSON Files', accept: { 'application/json': ['.json'] } }]
+                });
+                fileHandle = handle;
+                await saveFileHandleToDB(fileHandle);
+                await persistData();
+                fileSyncStatusBox.onclick = null;
+                fileSyncStatusBox.title = '';
+                updateSyncStatusBadge(true, fileHandle.name);
+                showToast(`新規ファイル「${fileHandle.name}」を作成し同期を開始しました`, 'success');
+            } catch (err) {
+                if (err.name !== 'AbortError') showToast('ファイルの作成に失敗しました', 'error');
+            }
+        }
+
+        function manualExportJson() {
+            closeDropdowns();
+            const isDark = document.documentElement.classList.contains('dark');
+            const payload = {
+                version: 2,
+                exportDate: new Date().toISOString(),
+                settings: { darkMode: isDark },
+                customTags: state.customTags || [],
+                items: state.items
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `bookmarks_canvas_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('JSONファイルをダウンロードしました', 'success');
+        }
+
+        function manualImportJson(event) {
+            closeDropdowns();
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && Array.isArray(parsed.items)) {
+                        pushHistoryState();
+                        state.items = parsed.items;
+                        if (Array.isArray(parsed.customTags)) {
+                            state.customTags = parsed.customTags;
+                        }
+                        await persistData();
+                        renderCanvasItems();
+                        showToast(`「${file.name}」を取り込みました`, 'success');
+                    }
+                } catch (err) {
+                    showToast('有効なJSONファイルではありません', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function selectTodoTab(todoId) {
+            if (state.activeTodoId === todoId) return;
+            state.activeTodoId = todoId;
+            renderCanvasItems();
+            persistData(false);
+        }
+
+        function renderBottomTabs(todoItems) {
+            const nav = document.getElementById('todo-bottom-tabs');
+            if (!nav) return;
+
+            if (todoItems.length === 0) {
+                nav.innerHTML = `
+                    <div class="w-full py-2 text-center text-xs text-slate-400">
+                        TODOリストがありません
+                    </div>
+                `;
+                return;
+            }
+
+            nav.innerHTML = todoItems.map(item => {
+                const isActive = item.id === state.activeTodoId;
+                const palette = LABEL_PALETTES[item.color] || LABEL_PALETTES.amber;
+                const tasks = item.tasks || [];
+                const completedCount = tasks.filter(t => t.done).length;
+
+                return `
+                    <button
+                        type="button"
+                        onclick="selectTodoTab('${item.id}')"
+                        class="flex-1 min-w-[80px] max-w-[150px] py-1 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-0.5 transition shrink-0 ${isActive ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-transparent shadow-sm' : 'bg-slate-100/80 dark:bg-slate-800/70 text-slate-600 dark:text-slate-400 border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-200/70'}"
+                    >
+                        <div class="flex items-center gap-1 w-full justify-center min-w-0">
+                            <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${palette.hex};"></span>
+                            <span class="truncate text-[11px] leading-tight">${escapeHtml(item.title)}</span>
+                        </div>
+                        <span class="text-[9.5px] font-mono leading-tight px-1.5 py-0.2 rounded-full ${isActive ? 'bg-white/20 dark:bg-slate-900/15 text-white dark:text-slate-900' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300'}">${completedCount}/${tasks.length}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderCanvasItems() {
+            const todoItems = state.items.filter(item => item.type === 'todo');
+
+            if (todoItems.length > 0 && !todoItems.some(t => t.id === state.activeTodoId)) {
+                state.activeTodoId = todoItems[0].id;
+                try {
+                    localStorage.setItem(ACTIVE_TODO_TAB_KEY, state.activeTodoId);
+                } catch (e) {}
+            }
+
+            renderBottomTabs(todoItems);
+
+            const savedTodoScrolls = {};
+            const savedDensityBars = {};
+            todoItems.forEach(item => {
+                const tc = document.getElementById(`todo-task-container-${item.id}`);
+                if (tc) savedTodoScrolls[item.id] = tc.scrollTop;
+                const db = document.getElementById(`todo-density-bar-${item.id}`);
+                if (db && !db.classList.contains('hidden')) savedDensityBars[item.id] = true;
+            });
+
+            if (todoItems.length === 0) {
+                itemsLayer.innerHTML = `
+                    <div class="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-400">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center mb-3 text-slate-400">
+                            <i class="fa-solid fa-list-check text-xl"></i>
+                        </div>
+                        <p class="text-sm font-bold text-slate-600 dark:text-slate-300">TODOデータが見つかりません</p>
+                        <p class="text-xs mt-1 leading-relaxed">右上の「同期」からマスターのJSONまたはGoogleドライブ（GAS）を接続してください。</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const item = todoItems.find(t => t.id === state.activeTodoId) || todoItems[0];
+            const palette = LABEL_PALETTES[item.color] || LABEL_PALETTES.amber;
+            const tasks = item.tasks || [];
+            const completedCount = tasks.filter(t => t.done).length;
+            const hideCompleted = !!item.hideCompleted;
+            const q = (state.searchQuery || '').toLowerCase();
+
+            const displayTasks = tasks.filter(t => {
+                if (hideCompleted && t.done) return false;
+                if (!q) return true;
+                const mParent = t.text && t.text.toLowerCase().includes(q);
+                const mSub = Array.isArray(t.subtasks) && t.subtasks.some(st => st.text && st.text.toLowerCase().includes(q));
+                return mParent || mSub;
+            });
+
+            const density = Number.isFinite(item.taskDensity) ? Math.max(0, Math.min(100, item.taskDensity)) : 65;
+            const ratio = density / 100;
+
+            const fontSizePx = (11 + ratio * 6).toFixed(1);
+            const paddingYPx = (4 + ratio * 6).toFixed(1);
+            const checkboxSizePx = Math.round(15 + ratio * 5);
+            const iconSizePx = (11 + ratio * 4).toFixed(1);
+
+            const todayIso = new Date().toISOString().slice(0, 10);
+
+            const formatTaskDate = (dStr) => {
+                if (!dStr) return '';
+                const parts = dStr.split('-');
+                if (parts.length < 3) return dStr;
+                return `${parseInt(parts[1], 10)}/${parseInt(parts[2], 10)}`;
+            };
+
+            const taskListHtml = displayTasks.map((task, idx) => {
+                const hasDates = task.startDate || task.dueDate;
+                const isOverdue = !task.done && task.dueDate && task.dueDate < todayIso;
+
+                const sFmt = formatTaskDate(task.startDate);
+                const dFmt = formatTaskDate(task.dueDate);
+
+                const subtasks = Array.isArray(task.subtasks) ? task.subtasks : [];
+                const subCompletedCount = subtasks.filter(st => st.done).length;
+                const hasSubtasks = subtasks.length > 0;
+                const isSubtasksCollapsed = !!task.subtasksCollapsed;
+                const displaySubtasks = hideCompleted ? subtasks.filter(st => !st.done) : subtasks;
+
+                let dateBadgeInner = '';
+                if (sFmt && dFmt) {
+                    dateBadgeInner = `<span class="whitespace-nowrap">${sFmt}-${dFmt}</span>`;
+                } else if (sFmt) {
+                    dateBadgeInner = `<span class="whitespace-nowrap">${sFmt}~</span>`;
+                } else if (dFmt) {
+                    dateBadgeInner = `<span class="whitespace-nowrap">~${dFmt}</span>`;
+                }
+
+                const subtaskListHtml = displaySubtasks.map(st => {
+                    const stHasDates = st.startDate || st.dueDate;
+                    const stIsOverdue = !st.done && st.dueDate && st.dueDate < todayIso;
+                    const stSFmt = formatTaskDate(st.startDate);
+                    const stDFmt = formatTaskDate(st.dueDate);
+                    let stDateBadgeInner = '';
+                    if (stSFmt && stDFmt) {
+                        stDateBadgeInner = `${stSFmt}-${stDFmt}`;
+                    } else if (stSFmt) {
+                        stDateBadgeInner = `${stSFmt}~`;
+                    } else if (stDFmt) {
+                        stDateBadgeInner = `~${stDFmt}`;
+                    }
+
+                    return `
+                <div 
+                  class="subtask-block-wrapper relative flex items-center gap-1.5 group/subtask px-2.5 rounded-xl bg-slate-100/70 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/70 select-none w-full box-border"
+                  style="padding-top: ${paddingYPx}px; padding-bottom: ${paddingYPx}px;"
+                  ondragover="handleSubTaskDragOver(event)"
+                  ondragleave="handleSubTaskDragLeave(event)"
+                  ondrop="handleSubTaskDrop(event, '${item.id}', '${task.id}', '${st.id}')"
+                  data-subtask-id="${st.id}"
+                >
+                  <!-- 子タスク用ドラッグハンドル -->
+                  <div 
+                    class="task-drag-handle w-5 h-6 -ml-1 flex items-center justify-center text-slate-300 dark:text-slate-600 hover:text-slate-500 cursor-grab active:cursor-grabbing select-none shrink-0" 
+                    draggable="true"
+                    onmousedown="if(document.activeElement && document.activeElement.tagName==='INPUT') document.activeElement.blur(); window.getSelection()?.removeAllRanges();"
+                    onpointerdown="event.stopPropagation();" 
+                    ondragstart="handleSubTaskDragStart(event, '${item.id}', '${task.id}', '${st.id}')"
+                    ondragend="handleTaskDragEnd(event)"
+                    title="ドラッグして子タスクを並び替え"
+                  >
+                    <i class="fa-solid fa-grip-vertical text-[10px] pointer-events-none"></i>
+                  </div>
+                  <!-- 子タスク用インデントアイコン -->
+                  <div class="w-3.5 flex items-center justify-center shrink-0 text-slate-400 dark:text-slate-500 select-none pointer-events-none">
+                    <i class="fa-solid fa-turn-up rotate-90 text-[10px]"></i>
+                  </div>
+                  <input 
+                    type="checkbox" 
+                    ${st.done ? 'checked' : ''} 
+                    onchange="toggleSubTask('${item.id}', '${task.id}', '${st.id}');"
+                    style="accent-color: ${palette.hex}; width: ${Math.max(14, checkboxSizePx - 2)}px; height: ${Math.max(14, checkboxSizePx - 2)}px;"
+                    class="rounded focus:ring-0 cursor-pointer shrink-0"
+                  />
+                  <input
+                    type="text"
+                    id="subtask-input-${item.id}-${task.id}-${st.id}"
+                    value="${escapeHtml(st.text)}"
+                    draggable="false"
+                    ondragstart="event.preventDefault();"
+                    class="subtask-text-input flex-1 min-w-0 truncate leading-snug px-1.5 py-0.5 bg-transparent border border-transparent focus:border-brand-500 focus:bg-white dark:focus:bg-slate-800 rounded-lg outline-none transition-colors cursor-text select-text ${st.done ? 'line-through text-slate-400 dark:text-slate-500' : (stIsOverdue ? 'text-rose-600 dark:text-rose-400 font-medium' : 'text-slate-700 dark:text-slate-200')}"
+                    style="font-size: ${(parseFloat(fontSizePx) * 0.94).toFixed(1)}px;"
+                    title="${escapeHtml(st.text)}"
+                    oninput="this.title = this.value"
+                    onkeydown="handleInlineSubTaskKeydown(event, '${item.id}', '${task.id}', '${st.id}')"
+                    onblur="this.scrollLeft = 0; finishInlineEditSubTask('${item.id}', '${task.id}', '${st.id}')"
+                  />
+                  <!-- 右側固定アクション群：必ず1行で全体表示 -->
+                  <div class="flex items-center gap-1 shrink-0 ml-auto">
+                    <!-- カラム1: 日付ボタン (改行なし・全体1行表示) -->
+                    <div class="flex items-center justify-end shrink-0">
+                      ${stHasDates ? `
+                        <button 
+                          type="button" 
+                          onclick="openSubTaskDatePicker(event, '${item.id}', '${task.id}', '${st.id}')"
+                          class="inline-flex items-center justify-center whitespace-nowrap px-1.5 py-0.5 rounded-md text-[9.5px] font-mono font-medium transition shrink-0 ${stIsOverdue ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}"
+                        >
+                          ${stDateBadgeInner}
+                        </button>
+                      ` : `
+                        <button 
+                          type="button" 
+                          onclick="openSubTaskDatePicker(event, '${item.id}', '${task.id}', '${st.id}')"
+                          class="w-6 h-6 inline-flex items-center justify-center leading-none text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                          title="日程設定"
+                        >
+                          <i class="fa-regular fa-calendar-plus leading-none" style="font-size: ${iconSizePx}px;"></i>
+                        </button>
+                      `}
+                    </div>
+                    <!-- カラム2: 昇格/インデント解除ボタン -->
+                    <div class="w-6 h-6 flex items-center justify-center shrink-0">
+                      <button 
+                        type="button" 
+                        onpointerdown="event.preventDefault();"
+                        onclick="indentSubTaskToParent('${item.id}', '${task.id}', '${st.id}');"
+                        class="w-full h-full inline-flex items-center justify-center leading-none text-slate-400 hover:text-brand-600"
+                        title="親タスクに昇格"
+                      >
+                        <i class="fa-solid fa-outdent leading-none" style="font-size: ${iconSizePx}px;"></i>
+                      </button>
+                    </div>
+                    <!-- カラム3: 削除ボタン -->
+                    <div class="w-6 h-6 flex items-center justify-center shrink-0">
+                      <button 
+                        type="button" 
+                        onpointerdown="event.preventDefault();"
+                        onclick="deleteSubTask('${item.id}', '${task.id}', '${st.id}');"
+                        class="w-full h-full inline-flex items-center justify-center leading-none text-slate-400 hover:text-rose-500"
+                        title="削除"
+                      >
+                        <i class="fa-solid fa-xmark leading-none" style="font-size: ${iconSizePx}px;"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              `;
+                }).join('');
+
+                return `
+            <div 
+              class="task-block-wrapper relative space-y-1.5" 
+              data-task-id="${task.id}"
+              ondragover="handleTaskDragOver(event)"
+              ondragleave="handleTaskDragLeave(event)"
+              ondrop="handleTaskDrop(event, '${item.id}', '${task.id}')"
+            >
+              <div 
+                class="flex items-center gap-1.5 group/task px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs select-none w-full box-border"
+                style="padding-top: ${paddingYPx}px; padding-bottom: ${paddingYPx}px;"
+                data-task-id="${task.id}"
+              >
+                <div 
+                  class="task-drag-handle w-5 h-6 -ml-1 flex items-center justify-center text-slate-300 dark:text-slate-600 hover:text-slate-500 cursor-grab active:cursor-grabbing select-none shrink-0" 
+                  draggable="true"
+                  onmousedown="if(document.activeElement && document.activeElement.tagName==='INPUT') document.activeElement.blur(); window.getSelection()?.removeAllRanges();"
+                  onpointerdown="event.stopPropagation();" 
+                  ondragstart="handleTaskDragStart(event, '${item.id}', '${task.id}')"
+                  ondragend="handleTaskDragEnd(event)"
+                  title="ドラッグして親タスクを移動・並び替え"
+                >
+                  <i class="fa-solid fa-grip-vertical pointer-events-none" style="font-size: ${iconSizePx}px;"></i>
+                </div>
+                <input 
+                  type="checkbox" 
+                  ${task.done ? 'checked' : ''} 
+                  onchange="toggleTodoTask('${item.id}', '${task.id}');"
+                  style="accent-color: ${palette.hex}; width: ${checkboxSizePx}px; height: ${checkboxSizePx}px;"
+                  class="rounded focus:ring-0 cursor-pointer shrink-0"
+                />
+                <input
+                  type="text"
+                  id="task-input-${item.id}-${task.id}"
+                  value="${escapeHtml(task.text)}"
+                  draggable="false"
+                  ondragstart="event.preventDefault();"
+                  class="task-text-input flex-1 min-w-0 truncate leading-snug px-1.5 py-0.5 bg-transparent border border-transparent focus:border-brand-500 focus:bg-white dark:focus:bg-slate-800 rounded-lg outline-none transition-colors cursor-text select-text ${task.done ? 'line-through text-slate-400 dark:text-slate-500' : (isOverdue ? 'text-rose-600 dark:text-rose-400 font-medium' : 'text-slate-800 dark:text-slate-100')}"
+                  style="font-size: ${fontSizePx}px;"
+                  title="${escapeHtml(task.text)}"
+                  oninput="this.title = this.value"
+                  onkeydown="handleInlineTaskKeydown(event, '${item.id}', '${task.id}')"
+                  onblur="this.scrollLeft = 0; finishInlineEditTask('${item.id}', '${task.id}')"
+                />
+
+                <!-- 子タスク進捗/開閉ボタン -->
+                ${hasSubtasks ? `
+                  <button
+                    type="button"
+                    onpointerdown="event.preventDefault();"
+                    onclick="toggleSubtasksCollapse('${item.id}', '${task.id}');"
+                    class="px-1.5 py-0.5 rounded-lg font-mono font-bold text-[9.5px] border shrink-0 flex items-center gap-1 transition cursor-pointer select-none ${subCompletedCount === subtasks.length ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60' : 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700'}"
+                  >
+                    <i class="fa-solid ${isSubtasksCollapsed ? 'fa-chevron-right' : 'fa-chevron-down'} text-[8px] opacity-70"></i>
+                    <span>${subCompletedCount}/${subtasks.length}</span>
+                  </button>
+                ` : ''}
+
+                <!-- 右側固定アクション群：必ず1行で全体表示 -->
+                <div class="flex items-center gap-1 shrink-0 ml-auto">
+                  <!-- カラム1: 日付ボタン (改行なし・全体1行表示) -->
+                  <div class="flex items-center justify-end shrink-0">
+                    ${hasDates ? `
+                      <button 
+                        type="button" 
+                        onclick="openTaskDatePicker(event, '${item.id}', '${task.id}')"
+                        class="inline-flex items-center justify-center whitespace-nowrap px-1.5 py-0.5 rounded-md text-[9.5px] font-mono font-medium transition shrink-0 ${isOverdue ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}"
+                      >
+                        ${dateBadgeInner}
+                      </button>
+                    ` : `
+                      <button 
+                        type="button" 
+                        onclick="openTaskDatePicker(event, '${item.id}', '${task.id}')"
+                        class="w-6 h-6 inline-flex items-center justify-center leading-none text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                        title="開始日・終了日を設定"
+                      >
+                        <i class="fa-regular fa-calendar-plus leading-none" style="font-size: ${iconSizePx}px;"></i>
+                      </button>
+                    `}
+                  </div>
+                  <!-- カラム2: 子タスク追加ボタン -->
+                  <div class="w-6 h-6 flex items-center justify-center shrink-0">
+                    <button 
+                      type="button" 
+                      onpointerdown="event.preventDefault();"
+                      onclick="addNewSubTask('${item.id}', '${task.id}');"
+                      class="w-full h-full inline-flex items-center justify-center leading-none text-slate-400 hover:text-brand-600 shrink-0"
+                      title="サブタスクを追加"
+                    >
+                      <i class="fa-solid fa-diagram-next leading-none" style="font-size: ${iconSizePx}px;"></i>
+                    </button>
+                  </div>
+                  <!-- カラム3: 削除ボタン -->
+                  <div class="w-6 h-6 flex items-center justify-center shrink-0">
+                    <button 
+                      type="button" 
+                      onpointerdown="event.preventDefault();"
+                      onclick="deleteTodoTask('${item.id}', '${task.id}');"
+                      class="w-full h-full inline-flex items-center justify-center leading-none text-slate-400 hover:text-rose-500 shrink-0"
+                      title="タスクを削除"
+                    >
+                      <i class="fa-solid fa-xmark leading-none" style="font-size: ${iconSizePx}px;"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="subtasks-container-${item.id}-${task.id}" class="space-y-1.5 ${isSubtasksCollapsed ? 'hidden' : ''}">
+                ${subtaskListHtml}
+              </div>
+            </div>
+          `;
+            }).join('');
+
+            itemsLayer.innerHTML = `
+              <div class="w-full h-full flex flex-col bg-slate-50 dark:bg-slate-950 overflow-hidden" data-id="${item.id}">
+                <!-- リストヘッダーバー -->
+                <div class="flex items-center justify-between px-4 py-2.5 ${palette.bg} border-b select-none shrink-0">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-3 h-3 rounded-full shrink-0 shadow-2xs" style="background-color: ${palette.hex};"></span>
+                    <h2 class="font-bold text-sm truncate">${escapeHtml(item.title)}</h2>
+                    <span class="text-xs px-2 py-0.5 rounded-full font-mono font-bold bg-white/70 dark:bg-slate-900/70 shadow-2xs" style="color: ${palette.hex};">${completedCount}/${tasks.length}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button 
+                      type="button"
+                      onclick="toggleTodoHideCompleted('${item.id}');" 
+                      class="h-7 px-2.5 flex items-center gap-1 rounded-xl text-xs transition ${hideCompleted ? 'bg-white/90 dark:bg-slate-800 shadow-2xs font-bold' : 'text-slate-600 dark:text-slate-300 hover:bg-white/50'}"
+                      style="${hideCompleted ? `color: ${palette.hex};` : ''}"
+                      title="${hideCompleted ? '完了タスクを表示' : '完了タスクを隠す'}"
+                    >
+                      <i class="fa-regular ${hideCompleted ? 'fa-eye-slash' : 'fa-eye'} text-xs"></i>
+                      <span class="text-[11px]">${hideCompleted ? '完了非表示' : 'すべて'}</span>
+                    </button>
+                    <button 
+                      type="button"
+                      onclick="toggleTodoDensityBar('${item.id}');" 
+                      class="w-7 h-7 flex items-center justify-center rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition"
+                      title="文字サイズ・行間の調整"
+                    >
+                      <i class="fa-solid fa-text-height text-xs"></i>
+                    </button>
+                    <button 
+                      type="button"
+                      onclick="openTodoModal('${item.id}');" 
+                      class="w-7 h-7 flex items-center justify-center rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition"
+                      title="リスト名・カラー設定"
+                    >
+                      <i class="fa-solid fa-pen text-xs"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 文字サイズ調整スライダー -->
+                <div id="todo-density-bar-${item.id}" class="hidden px-4 py-2 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-300 shrink-0 select-none">
+                  <span class="text-[11px] font-medium text-slate-500 whitespace-nowrap">表示サイズ調整:</span>
+                  <div class="flex items-center gap-2.5 flex-1 max-w-xs justify-end">
+                    <input 
+                      type="range" 
+                      min="0" 
+                      max="100" 
+                      step="1" 
+                      value="${density}"
+                      oninput="handleTodoDensityLiveUpdate('${item.id}', this.value)"
+                      onchange="saveTodoDensityFinal('${item.id}', this.value)"
+                      style="accent-color: ${palette.hex};"
+                      class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer"
+                    />
+                    <span id="todo-density-label-${item.id}" class="font-mono font-bold text-xs w-9 text-right shrink-0" style="color: ${palette.hex};">
+                      ${Math.round(density)}%
+                    </span>
+                  </div>
+                </div>
+
+                <!-- タスク一覧スクロール領域 -->
+                <div 
+                  id="todo-task-container-${item.id}"
+                  class="flex-1 overflow-y-auto p-3 space-y-2 transition-colors"
+                  ondragover="handleTaskListDragOver(event)"
+                  ondragleave="handleTaskListDragLeave(event)"
+                  ondrop="handleTaskListDrop(event, '${item.id}')"
+                >
+                  ${tasks.length === 0 ? '<p class="text-xs text-slate-400 italic text-center py-8 pointer-events-none">タスクがありません。下の入力欄から追加してください。</p>' : ''}
+                  ${tasks.length > 0 && displayTasks.length === 0 && hideCompleted ? '<p class="text-xs text-slate-400 italic text-center py-8 pointer-events-none">表示できるタスクがありません</p>' : ''}
+                  ${taskListHtml}
+                </div>
+
+                <!-- 下部：新規タスク追加フォーム -->
+                <div class="p-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+                  <form onsubmit="handleAddTodoTask(event, '${item.id}')" class="space-y-2">
+                    <div class="flex items-center gap-2">
+                      <input 
+                        type="text" 
+                        name="taskText"
+                        placeholder="新しいタスクを入力..." 
+                        class="flex-1 min-w-0 px-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-amber-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-hidden"
+                      />
+                      <button type="submit" class="px-4 py-2 rounded-xl text-white text-xs sm:text-sm font-bold shrink-0 shadow-xs active:scale-95 transition flex items-center gap-1" style="background-color: ${palette.hex};">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                        <span>追加</span>
+                      </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-500">
+                      <div class="space-y-1">
+                        <div class="h-7 flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/60 px-2.5 rounded-lg border border-slate-200/70 dark:border-slate-700/70">
+                          <i class="fa-regular fa-calendar text-slate-400 text-[10px]"></i>
+                          <span class="shrink-0 text-[10px]">開始:</span>
+                          <input type="date" id="todo-new-start-${item.id}" name="startDate" oninput="updateCopyStartDateBtn('todo-new-start-${item.id}', 'btn-copy-new-start-${item.id}')" onchange="updateCopyStartDateBtn('todo-new-start-${item.id}', 'btn-copy-new-start-${item.id}')" class="w-full min-w-0 h-5 bg-transparent text-slate-700 dark:text-slate-200 text-[11px] outline-none appearance-none" title="開始日" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-1 select-none">
+                          <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-md px-1 py-0.5 text-[10px] text-slate-600 dark:text-slate-300">
+                            <button type="button" onclick="adjustDateInput('todo-new-start-${item.id}', 'month', -1)" class="w-5 h-4 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-700 transition font-bold" title="1ヶ月前">－</button>
+                            <span>月</span>
+                            <button type="button" onclick="adjustDateInput('todo-new-start-${item.id}', 'month', 1)" class="w-5 h-4 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-700 transition font-bold" title="1ヶ月後">＋</button>
+                          </div>
+                          <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-md px-1 py-0.5 text-[10px] text-slate-600 dark:text-slate-300">
+                            <button type="button" onclick="adjustDateInput('todo-new-start-${item.id}', 'day', -1)" class="w-5 h-4 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-700 transition font-bold" title="1日前">－</button>
+                            <span>日</span>
+                            <button type="button" onclick="adjustDateInput('todo-new-start-${item.id}', 'day', 1)" class="w-5 h-4 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-700 transition font-bold" title="1日後">＋</button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="space-y-1">
+                        <div class="h-7 flex items-center gap-1 bg-slate-50 dark:bg-slate-800/60 px-2 rounded-lg border border-slate-200/70 dark:border-slate-700/70">
+                          <i class="fa-regular fa-calendar-check text-slate-400 text-[10px]"></i>
+                          <span class="shrink-0 text-[10px]">終了:</span>
+                          <input type="date" id="todo-new-due-${item.id}" name="dueDate" class="w-full min-w-0 h-5 bg-transparent text-slate-700 dark:text-slate-200 text-[11px] outline-none appearance-none" title="終了日" />
+                          <button type="button" id="btn-copy-new-start-${item.id}" onclick="copyStartDateToDue('todo-new-start-${item.id}', 'todo-new-due-${item.id}')" class="hidden shrink-0 px-1 py-0.5 rounded bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 hover:bg-brand-100 dark:hover:bg-brand-900/60 border border-brand-200 dark:border-brand-800 text-[9px] font-medium transition whitespace-nowrap" title="開始日と同じ日付を入力">同日</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1 select-none">
+                          <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-md px-1 py-0.5 text-[10px] text-slate-600 dark:text-slate-300">
+                            <button type="button" onclick="adjustDateInput('todo-new-due-${item.id}', 'month', -1)" class="w-5 h-4 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-700 transition font-bold" title="1ヶ月前">－</button>
+                            <span>月</span>
+                            <button type="button" onclick="adjustDateInput('todo-new-due-${item.id}', 'month', 1)" class="w-5 h-4 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-700 transition font-bold" title="1ヶ月後">＋</button>
+                          </div>
+                          <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-md px-1 py-0.5 text-[10px] text-slate-600 dark:text-slate-300">
+                            <button type="button" onclick="adjustDateInput('todo-new-due-${item.id}', 'day', -1)" class="w-5 h-4 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-700 transition font-bold" title="1日前">－</button>
+                            <span>日</span>
+                            <button type="button" onclick="adjustDateInput('todo-new-due-${item.id}', 'day', 1)" class="w-5 h-4 flex items-center justify-center rounded hover:bg-white dark:hover:bg-slate-700 transition font-bold" title="1日後">＋</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            `;
+
+            Object.keys(savedTodoScrolls).forEach(id => {
+                const tc = document.getElementById(`todo-task-container-${id}`);
+                if (tc) tc.scrollTop = savedTodoScrolls[id];
+            });
+            Object.keys(savedDensityBars).forEach(id => {
+                const db = document.getElementById(`todo-density-bar-${id}`);
+                if (db) db.classList.remove('hidden');
+            });
+        }
+
+        function setupEventListeners() {
+            window.addEventListener('keydown', (e) => {
+                const isEditingInput = ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName);
+                if (isEditingInput) return;
+
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                    e.preventDefault();
+                    if (e.shiftKey) {
+                        handleRedo();
+                    } else {
+                        handleUndo();
+                    }
+                } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+                    e.preventDefault();
+                    handleRedo();
+                }
+            });
+
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    state.searchQuery = e.target.value.trim();
+                    searchClearBtn.classList.toggle('hidden', !state.searchQuery);
+                    renderCanvasItems();
+                });
+            }
+
+            if (searchClearBtn) {
+                searchClearBtn.addEventListener('click', () => {
+                    searchInput.value = '';
+                    state.searchQuery = '';
+                    searchClearBtn.classList.add('hidden');
+                    renderCanvasItems();
+                    searchInput.focus();
+                });
+            }
+        }
+
+        function renderPaletteOptions(containerId, inputName, selectedColorKey, onColorChange) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            container.innerHTML = Object.entries(LABEL_PALETTES).map(([key, p]) => {
+                const isSelected = (key === selectedColorKey);
+                const selectedBorder = isSelected ? `style="border-color: ${p.hex}; box-shadow: 0 0 0 2px ${p.hex}33;"` : '';
+                const selectedBg = isSelected ? 'bg-slate-100 dark:bg-slate-700/80 font-bold' : 'hover:bg-white dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700/80';
+                return `
+          <label 
+            class="palette-btn-item relative flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl border cursor-pointer transition select-none ${selectedBg}"
+            ${selectedBorder}
+            data-key="${key}"
+          >
+            <input 
+              type="radio" 
+              name="${inputName}" 
+              value="${key}" 
+              class="sr-only" 
+              ${isSelected ? 'checked' : ''}
+              onchange="${onColorChange}('${key}')"
+            >
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-3.5 h-3.5 rounded-full shrink-0 shadow-2xs" style="background-color: ${p.hex}"></span>
+              <span class="text-xs text-slate-700 dark:text-slate-200 truncate font-medium leading-none">${escapeHtml(p.name)}</span>
+            </div>
+            <i class="fa-solid fa-check text-[11px] shrink-0 ${isSelected ? '' : 'hidden'}" style="color: ${p.hex};"></i>
+          </label>
+        `;
+            }).join('');
+        }
+
+        function updateTodoModalTheme(colorKey) {
+            const palette = LABEL_PALETTES[colorKey] || LABEL_PALETTES.amber;
+            const modalIcon = document.getElementById('modal-todo-icon');
+            const submitBtn = document.getElementById('btn-submit-todo');
+            const titleInput = document.getElementById('todo-title');
+
+            if (modalIcon) modalIcon.style.color = palette.hex;
+            if (submitBtn) submitBtn.style.backgroundColor = palette.hex;
+            if (titleInput) {
+                titleInput.style.borderColor = palette.hex;
+                titleInput.style.boxShadow = `0 0 0 1px ${palette.hex}33`;
+            }
+
+            const container = document.getElementById('todo-color-options');
+            if (container) {
+                container.querySelectorAll('.palette-btn-item').forEach(btn => {
+                    const key = btn.dataset.key;
+                    const p = LABEL_PALETTES[key];
+                    const isSelected = (key === colorKey);
+                    const icon = btn.querySelector('.fa-check');
+
+                    if (isSelected) {
+                        btn.style.borderColor = p.hex;
+                        btn.style.boxShadow = `0 0 0 2px ${p.hex}33`;
+                        btn.classList.add('bg-slate-100', 'dark:bg-slate-700/80', 'font-bold');
+                        if (icon) {
+                            icon.classList.remove('hidden');
+                            icon.style.color = p.hex;
+                        }
+                    } else {
+                        btn.style.borderColor = '';
+                        btn.style.boxShadow = '';
+                        btn.classList.remove('bg-slate-100', 'dark:bg-slate-700/80', 'font-bold');
+                        if (icon) icon.classList.add('hidden');
+                    }
+                });
+            }
+        }
+
+        function openTodoModal(id = null) {
+            closeDropdowns();
+            currentEditingItemId = id;
+            const modal = document.getElementById('modal-todo');
+            if (!modal) return;
+            const titleEl = document.getElementById('modal-todo-title');
+
+            let selectedColor = 'amber';
+
+            if (id) {
+                const item = state.items.find(i => i.id === id);
+                if (!item) return;
+                selectedColor = item.color || 'amber';
+                if (titleEl) titleEl.innerHTML = '<i id="modal-todo-icon" class="fa-solid fa-pen"></i><span>Todoリスト設定</span>';
+                document.getElementById('todo-id').value = item.id;
+                document.getElementById('todo-title').value = item.title;
+            }
+
+            renderPaletteOptions('todo-color-options', 'todo-color', selectedColor, 'updateTodoModalTheme');
+            updateTodoModalTheme(selectedColor);
+
+            modal.classList.remove('hidden');
+            const todoScroll = document.getElementById('form-todo-scroll');
+            if (todoScroll) todoScroll.scrollTop = 0;
+            setTimeout(() => {
+                const titleInput = document.getElementById('todo-title');
+                if (titleInput) titleInput.focus({ preventScroll: true });
+            }, 50);
+        }
+
+        async function handleTodoSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('todo-id').value;
+            const title = document.getElementById('todo-title').value.trim();
+            const colorRadio = document.querySelector('input[name="todo-color"]:checked');
+            const color = colorRadio ? colorRadio.value : 'amber';
+
+            if (!title) return;
+
+            pushHistoryState();
+
+            if (id) {
+                const item = state.items.find(i => i.id === id);
+                if (item) {
+                    item.title = title;
+                    item.color = color;
+                }
+                showToast('Todoリストを更新しました', 'success');
+            }
+
+            closeModals();
+            renderCanvasItems();
+            await persistData();
+        }
+
+        let editingTaskDateContext = null;
+
+        function adjustDateInput(inputId, unit, delta) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+
+            let date;
+            if (input.value) {
+                const parts = input.value.split('-').map(Number);
+                date = new Date(parts[0], parts[1] - 1, parts[2]);
+            } else {
+                const now = new Date();
+                date = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            }
+
+            if (unit === 'month') {
+                const origDay = date.getDate();
+                date.setDate(1);
+                date.setMonth(date.getMonth() + delta);
+                const lastDayOfMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+                date.setDate(Math.min(origDay, lastDayOfMonth));
+            } else if (unit === 'day') {
+                date.setDate(date.getDate() + delta);
+            }
+
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            input.value = `${y}-${m}-${d}`;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        function updateCopyStartDateBtn(startInputId, btnId) {
+            const startInput = document.getElementById(startInputId);
+            const btn = document.getElementById(btnId);
+            if (!btn) return;
+            if (startInput && startInput.value) {
+                btn.classList.remove('hidden');
+            } else {
+                btn.classList.add('hidden');
+            }
+        }
+
+        function copyStartDateToDue(startInputId, dueInputId) {
+            const startInput = document.getElementById(startInputId);
+            const dueInput = document.getElementById(dueInputId);
+            if (!startInput || !dueInput || !startInput.value) return;
+            dueInput.value = startInput.value;
+            dueInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        function clearSingleTaskDateInput(inputId) {
+            const el = document.getElementById(inputId);
+            if (!el) return;
+            el.value = '';
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        function openTaskDatePicker(e, itemId, taskId) {
+            e.stopPropagation();
+            const item = state.items.find(i => i.id === itemId);
+            if (!item || !item.tasks) return;
+            const task = item.tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            editingTaskDateContext = { itemId, taskId };
+            const startInput = document.getElementById('task-date-start');
+            const dueInput = document.getElementById('task-date-due');
+            if (startInput) startInput.value = task.startDate || '';
+            if (dueInput) dueInput.value = task.dueDate || '';
+            updateCopyStartDateBtn('task-date-start', 'btn-copy-start-to-due');
+
+            const modal = document.getElementById('modal-task-dates');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeTaskDatePicker() {
+            const modal = document.getElementById('modal-task-dates');
+            if (modal) modal.classList.add('hidden');
+            editingTaskDateContext = null;
+        }
+
+        async function saveTaskDates() {
+            if (!editingTaskDateContext) return;
+            const { itemId, taskId, subTaskId } = editingTaskDateContext;
+            const item = state.items.find(i => i.id === itemId);
+            if (!item || !item.tasks) return;
+            const task = item.tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            const startVal = document.getElementById('task-date-start')?.value || '';
+            const dueVal = document.getElementById('task-date-due')?.value || '';
+
+            if (startVal && dueVal && dueVal < startVal) {
+                showToast('終了日は開始日以降の日付を指定してください', 'warning');
+                return;
+            }
+
+            pushHistoryState();
+            if (subTaskId && Array.isArray(task.subtasks)) {
+                const subtask = task.subtasks.find(s => s.id === subTaskId);
+                if (subtask) {
+                    if (startVal) subtask.startDate = startVal; else delete subtask.startDate;
+                    if (dueVal) subtask.dueDate = dueVal; else delete subtask.dueDate;
+                }
+            } else {
+                if (startVal) task.startDate = startVal; else delete task.startDate;
+                if (dueVal) task.dueDate = dueVal; else delete task.dueDate;
+            }
+
+            closeTaskDatePicker();
+            renderCanvasItems();
+            await persistData(false);
+            showToast('日程を更新しました', 'success');
+        }
+
+        async function clearTaskDates() {
+            if (!editingTaskDateContext) return;
+            const { itemId, taskId, subTaskId } = editingTaskDateContext;
+            const item = state.items.find(i => i.id === itemId);
+            if (!item || !item.tasks) return;
+            const task = item.tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            pushHistoryState();
+            if (subTaskId && Array.isArray(task.subtasks)) {
+                const subtask = task.subtasks.find(s => s.id === subTaskId);
+                if (subtask) {
+                    delete subtask.startDate;
+                    delete subtask.dueDate;
+                }
+            } else {
+                delete task.startDate;
+                delete task.dueDate;
+            }
+
+            closeTaskDatePicker();
+            renderCanvasItems();
+            await persistData(false);
+            showToast('日程をクリアしました', 'info');
+        }
+
+        async function handleAddTodoTask(e, itemId) {
+            e.preventDefault();
+            const form = e.target;
+            const textInput = form.elements['taskText'];
+            const startInput = form.elements['startDate'];
+            const dueInput = form.elements['dueDate'];
+
+            const text = textInput ? textInput.value.trim() : '';
+            if (!text) return;
+
+            const startDate = startInput ? startInput.value : '';
+            const dueDate = dueInput ? dueInput.value : '';
+
+            if (startDate && dueDate && dueDate < startDate) {
+                showToast('終了日は開始日以降の日付を指定してください', 'warning');
+                return;
+            }
+
+            const item = state.items.find(i => i.id === itemId);
+            if (!item) return;
+
+            pushHistoryState();
+            if (!item.tasks) item.tasks = [];
+            item.tasks.push({
+                id: 'task-' + Date.now(),
+                text,
+                startDate: startDate || undefined,
+                dueDate: dueDate || undefined,
+                done: false,
+                subtasks: []
+            });
+
+            textInput.value = '';
+            if (startInput) startInput.value = '';
+            if (dueInput) dueInput.value = '';
+            updateCopyStartDateBtn(`todo-new-start-${itemId}`, `btn-copy-new-start-${itemId}`);
+
+            renderCanvasItems();
+            await persistData();
+        }
+
+        async function toggleTodoTask(itemId, taskId) {
+            const item = state.items.find(i => i.id === itemId);
+            if (!item || !item.tasks) return;
+
+            const task = item.tasks.find(t => t.id === taskId);
+            if (task) {
+                task.done = !task.done;
+                renderCanvasItems();
+                await persistData();
+            }
+        }
+
+        async function deleteTodoTask(itemId, taskId) {
+            const item = state.items.find(i => i.id === itemId);
+            if (!item || !item.tasks) return;
+
+            pushHistoryState();
+            item.tasks = item.tasks.filter(t => t.id !== taskId);
+            renderCanvasItems();
+            await persistData();
+        }
+
+        async function toggleSubtasksCollapse(itemId, parentTaskId) {
+            const item = state.items.find(i => i.id === itemId);
+            if (!item || !item.tasks) return;
+            const parentTask = item.tasks.find(t => t.id === parentTaskId);
+            if (!parentTask) return;
+
+            const taskContainer = document.getElementById(`todo-task-container-${itemId}`);
+            const parentBlock = document.querySelector(`.task-block-wrapper[data-task-id="${parentTaskId}"]`);
+            const prevClientTop = parentBlock ? parentBlock.getBoundingClientRect().top : null;
+
+            parentTask.subtasksCollapsed = !parentTask.subtasksCollapsed;
+
+            const subContainer = document.getElementById(`subtasks-container-${itemId}-${parentTaskId}`);
+            if (subContainer) {
+                subContainer.classList.toggle('hidden', parentTask.subtasksCollapsed);
+            }
+
+            if (parentBlock) {
+                const icon = parentBlock.querySelector('button[onclick*="toggleSubtasksCollapse"] i');
+                if (icon) {
+                    if (parentTask.subtasksCollapsed) {
+                        icon.classList.remove('fa-chevron-down');
+                        icon.classList.add('fa-chevron-right');
+                    } else {
+                        icon.classList.remove('fa-chevron-right');
+                        icon.classList.add('fa-chevron-down');
+                    }
+                }
+            }
+
+            if (parentBlock && taskContainer && prevClientTop !== null) {
+                const newClientTop = parentBlock.getBoundingClientRect().top;
+                const delta = newClientTop - prevClientTop;
+                if (Math.abs(delta) > 0.5) {
+                    taskContainer.scrollTop += delta;
+                }
+            }
+
+            await persistData(false);
+        }
+
+        function addNewSubTask(itemId, parentTaskId) {
+            const item = state.items.find(i => i.id === itemId);
+            if (!item || !item.tasks) return;
+            const parentTask = item.tasks.find(t => t.id === parentTaskId);
+            if (!parentTask) return;
+
+            const parentBlockBefore = document.querySelector(`.task-block-wrapper[data-task-id="${parentTaskId}"]`);
+            const prevClientTop = parentBlockBefore ? parentBlockBefore.getBoundingClientRect().top : null;
+
+            if (!Array.isArray(parentTask.subtasks)) parentTask.subtasks = [];
+            parentTask.subtasksCollapsed = false;
+
+            const newSubTaskId = 'sub-' + Date.now();
+            parentTask.subtasks.push({
+                id: newSubTaskId,
+                text: '',
+                done: false
+            });
+
+            pushHistoryState();
+            renderCanvasItems();
+
+            const parentBlockAfter = document.querySelector(`.task-block-wrapper[data-task-id="${parentTaskId}"]`);
+            const taskContainer = document.getElementById(`todo-task-container-${itemId}`);
+            if (parentBlockAfter && taskContainer && prevClientTop !== null) {
+                const newClientTop = parentBlockAfter.getBoundingClientRect().top;
+                const delta = newClientTop - prevClientTop;
+                if (Math.abs(delta) > 0.5) {
+                    taskContainer.scrollTop += delta;
+                }
+            }
+
+            const input = document.getElementById(`subtask-input-${itemId}-${parentTaskId}-${newSubTaskId}`);
+            if (input) {
+                input.focus({ preventScroll: true });
+            }
+
+            persistData(false);
+        }
+
+        async function toggleSubTask(itemId, parentTaskId, subTaskId) {
+            const item = state.items.find(i => i.id === itemId);
+            if (!item || !item.tasks) return;
+            const parentTask = item.tasks.find(t => t.id === parentTaskId);
+            if (!parentTask || !parentTask.subtasks) return;
+            const subtask = parentTask.subtasks.find(st => st.id === subTaskId);
+            if (!subtask) return;
+
+            subtask.done = !subtask.done;
+            renderCanvasItems();
+            await persistData(false);
+        }
+
+        async function deleteSubTask(itemId, parentTaskId, subTaskId) {
+            const item = state.items.find(i => i.id === itemId);
+            if (!item || !item.tasks) return;
+            const parentTask = item.tasks.find(t => t.id === parentTaskId);
+            if (!parentTask || !parentTask.subtasks) return;
+
+            pushHistoryState();
+            parentTask.subtasks = parentTask.subtasks.filter(st => st.id !== subTaskId);
+            renderCanvasItems();
+            await persistData(false);
+        }
+
+        function handleInlineSubTaskKeydown(e, itemId, parentTaskId, subTaskId) {
+            if (e.isComposing || e.keyCode === 229) return;
+
+            if (e.key === 'Tab' && e.shiftKey) {
+                e.preventDefault();
+                e.stopPropagation();
+                indentSubTaskToParent(itemId, parentTaskId, subTaskId);
+                return;
+            }
+
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
+
+                const inputEl = e.target;
+                const fullVal = inputEl ? inputEl.value : '';
+                const cursorIndex = inputEl ? inputEl.selectionStart : fullVal.length;
+
+                const beforeText = fullVal.slice(0, cursorIndex).trim();
+                const afterText = fullVal.slice(cursorIndex).trim();
+
+                const item = state.items.find(i => i.id === itemId);
+                if (!item || !item.tasks) return;
+                const parentTask = item.tasks.find(t => t.id === parentTaskId);
+                if (!parentTask || !Array.isArray(parentTask.subtasks)) return;
+
+                inputEl.onblur = null;
+
+                const curSub = parentTask.subtasks.find(s => s.id === subTaskId);
+                if (curSub) {
+                    curSub.text = beforeText;
+                }
+
+                const curIndex = parentTask.subtasks.findIndex(s => s.id === subTaskId);
+                const newSubTaskId = 'sub-' + Date.now();
+                const newSubTask = {
+                    id: newSubTaskId,
+                    text: afterText,
+                    done: false
+                };
+
+                pushHistoryState();
+                if (curIndex === -1) {
+                    parentTask.subtasks.push(newSubTask);
+                } else {
+                    parentTask.subtasks.splice(curIndex + 1, 0, newSubTask);
+                }
+
+                renderCanvasItems();
+
+// 新規子タスク作成時のみフォーカスを設定
+                const nextSubInput = document.getElementById(`subtask-input-${itemId}-${parentTaskId}-${newSubTaskId}`);
+                if (nextSubInput) {
+                    nextSubInput.focus();
+                    nextSubInput.scrollIntoView({ block: 'nearest' });
+                }
+
+                persistData(false);
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                const item = state.items.find(i => i.id === itemId);
+                const parentTask = item?.tasks?.find(t => t.id === parentTaskId);
+                const st = parentTask?.subtasks?.find(s => s.id === subTaskId);
+                if (st) e.target.value = st.text;
+                e.target.blur();
+            }
+        }
+
+        async function finishInlineEditSubTask(itemId, parentTaskId, subTaskId) {
+            const inputEl = document.getElementById(`subtask-input-${itemId}-${parentTaskId}-${subTaskId}`);
+            if (!inputEl) return;
+
+            const newText = inputEl.value.trim();
+            const item = state.items.find(i => i.id === itemId);
+            if (!item || !item.tasks) return;
+            const parentTask = item.tasks.find(t => t.id === parentTaskId);
+            if (!parentTask || !parentTask.subtasks) return;
+            const st = parentTask.subtasks.find(s => s.id === subTaskId);
+            if (!st) return;
+
+            if (!newText) {
+                pushHistoryState();
+                parentTask.subtasks = parentTask.subtasks.filter(s => s.id !== subTaskId);
+                renderCanvasItems();
+                await persistData(false);
+                return;
+            }
+
+            if (newText !== st.text) {
+                pushHistoryState();
+                st.text = newText;
+                renderCanvasItems();
+                await persistData(false);
+            }
+        }
+
+        function openSubTaskDatePicker(e, itemId, parentTaskId, subTaskId) {
+            e.stopPropagation();
+            const item = state.items.find(i => i.id === itemId);
+            const parentTask = item?.tasks?.find(t => t.id === parentTaskId);
+            const subtask = parentTask?.subtasks?.find(s => s.id === subTaskId);
+            if (!subtask) return;
+
+            editingTaskDateContext = { itemId, taskId: parentTaskId, subTaskId };
+            const startInput = document.getElementById('task-date-start');
+            const dueInput = document.getElementById('task-date-due');
+            if (startInput) startInput.value = subtask.startDate || '';
+            if (dueInput) dueInput.value = subtask.dueDate || '';
+            updateCopyStartDateBtn('task-date-start', 'btn-copy-start-to-due');
+
+            const modal = document.getElementById('modal-task-dates');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function handleInlineTaskKeydown(e, itemId, taskId) {
+            if (e.isComposing || e.keyCode === 229) return;
+
+            if (e.key === 'Tab' && !e.shiftKey) {
+                e.preventDefault();
+                e.stopPropagation();
+                indentParentToSubTask(itemId, taskId);
+                return;
+            }
+
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
+
+                const inputEl = e.target;
+                const fullVal = inputEl ? inputEl.value : '';
+                const cursorIndex = inputEl ? inputEl.selectionStart : fullVal.length;
+
+                const beforeText = fullVal.slice(0, cursorIndex).trim();
+                const afterText = fullVal.slice(cursorIndex).trim();
+
+                const item = state.items.find(i => i.id === itemId);
+                if (!item || !item.tasks) return;
+
+                inputEl.onblur = null;
+
+                const curTask = item.tasks.find(t => t.id === taskId);
+                if (curTask) {
+                    curTask.text = beforeText;
+                }
+
+                const currentIndex = item.tasks.findIndex(t => t.id === taskId);
+                const newTaskId = 'task-' + Date.now();
+                const newTask = {
+                    id: newTaskId,
+                    text: afterText,
+                    done: false,
+                    subtasks: []
+                };
+
+                pushHistoryState();
+                if (currentIndex === -1) {
+                    item.tasks.push(newTask);
+                } else {
+                    item.tasks.splice(currentIndex + 1, 0, newTask);
+                }
+
+                renderCanvasItems();
+
+                // 新規親タスク作成時のみフォーカスを設定
+                const nextInput = document.getElementById(`task-input-${itemId}-${newTaskId}`);
+                if (nextInput) {
+                    nextInput.focus();
+                    nextInput.scrollIntoView({ block: 'nearest' });
+                }
+
+                persistData(false);
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                const item = state.items.find(i => i.id === itemId);
+                const task = item?.tasks?.find(t => t.id === taskId);
+                if (task) e.target.value = task.text;
+                e.target.blur();
+            }
+        }
+
+        function indentParentToSubTask(itemId, taskId) {
+            const item = state.items.find(i => i.id === itemId);
+            if (!item || !Array.isArray(item.tasks)) return;
+
+            const currentIndex = item.tasks.findIndex(t => t.id === taskId);
+            if (currentIndex <= 0) {
+                showToast('最上部のタスクは子タスク化できません', 'warning');
+                return;
+            }
+
+            const inputEl = document.getElementById(`task-input-${itemId}-${taskId}`);
+            const currentText = inputEl ? inputEl.value.trim() : '';
+
+            const prevParentTask = item.tasks[currentIndex - 1];
+            if (!Array.isArray(prevParentTask.subtasks)) prevParentTask.subtasks = [];
+
+            pushHistoryState();
+
+            const [targetTask] = item.tasks.splice(currentIndex, 1);
+            prevParentTask.subtasksCollapsed = false;
+
+            const newSubId = 'sub-' + Date.now();
+            prevParentTask.subtasks.push({
+                id: newSubId,
+                text: currentText || targetTask.text,
+                startDate: targetTask.startDate,
+                dueDate: targetTask.dueDate,
+                done: targetTask.done
+            });
+
+            if (Array.isArray(targetTask.subtasks) && targetTask.subtasks.length > 0) {
+                prevParentTask.subtasks.push(...targetTask.subtasks);
+            }
+
+            renderCanvasItems();
+
+            const newSubInput = document.getElementById(`subtask-input-${itemId}-${prevParentTask.id}-${newSubId}`);
+            if (newSubInput) {
+                newSubInput.focus();
+                newSubInput.scrollIntoView({ block: 'nearest' });
+            }
+
+            persistData(false);
+            showToast('子タスクに変換しました', 'info');
+        }
+
+        function indentSubTaskToParent(itemId, parentTaskId, subTaskId) {
+            const item = state.items.find(i => i.id === itemId);
+            if (!item || !Array.isArray(item.tasks)) return;
+
+            const parentIndex = item.tasks.findIndex(t => t.id === parentTaskId);
+            if (parentIndex === -1) return;
+            const parentTask = item.tasks[parentIndex];
+            if (!Array.isArray(parentTask.subtasks)) return;
+
+            const subIndex = parentTask.subtasks.findIndex(s => s.id === subTaskId);
+            if (subIndex === -1) return;
+
+            const inputEl = document.getElementById(`subtask-input-${itemId}-${parentTaskId}-${subTaskId}`);
+            const currentText = inputEl ? inputEl.value.trim() : '';
+
+            pushHistoryState();
+
+            const [targetSub] = parentTask.subtasks.splice(subIndex, 1);
+
+            const newTaskId = 'task-' + Date.now();
+            const newParentTask = {
+                id: newTaskId,
+                text: currentText || targetSub.text,
+                startDate: targetSub.startDate,
+                dueDate: targetSub.dueDate,
+                done: targetSub.done,
+                subtasks: []
+            };
+
+            item.tasks.splice(parentIndex + 1, 0, newParentTask);
+
+            renderCanvasItems();
+
+            const newParentInput = document.getElementById(`task-input-${itemId}-${newTaskId}`);
+            if (newParentInput) {
+                newParentInput.focus();
+                newParentInput.scrollIntoView({ block: 'nearest' });
+            }
+
+            persistData(false);
+            showToast('親タスクに昇格しました', 'info');
+        }
+
+        async function finishInlineEditTask(itemId, taskId, shouldRerender = true) {
+            const inputEl = document.getElementById(`task-input-${itemId}-${taskId}`);
+            if (!inputEl) return;
+
+            const newText = inputEl.value.trim();
+            const item = state.items.find(i => i.id === itemId);
+            if (!item || !item.tasks) return;
+            const task = item.tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            if (!newText) {
+                pushHistoryState();
+                item.tasks = item.tasks.filter(t => t.id !== taskId);
+                if (shouldRerender) {
+                    renderCanvasItems();
+                    await persistData(false);
+                }
+                return;
+            }
+
+            if (newText !== task.text) {
+                pushHistoryState();
+                task.text = newText;
+                if (shouldRerender) {
+                    renderCanvasItems();
+                    await persistData(false);
+                }
+            }
+        }
+
+        async function toggleTodoHideCompleted(itemId) {
+            const item = state.items.find(i => i.id === itemId);
+            if (!item) return;
+            item.hideCompleted = !item.hideCompleted;
+            renderCanvasItems();
+            await persistData(false);
+            showToast(item.hideCompleted ? '完了タスクを非表示にしました' : '完了タスクを表示しました', 'info');
+        }
+
+        function toggleTodoDensityBar(itemId) {
+            const barEl = document.getElementById(`todo-density-bar-${itemId}`);
+            if (barEl) {
+                barEl.classList.toggle('hidden');
+            }
+        }
+
+        function handleTodoDensityLiveUpdate(itemId, val) {
+            const density = Math.max(0, Math.min(100, parseFloat(val)));
+            const item = state.items.find(i => i.id === itemId);
+            if (!item) return;
+            item.taskDensity = density;
+
+            const labelEl = document.getElementById(`todo-density-label-${itemId}`);
+            if (labelEl) labelEl.textContent = `${Math.round(density)}%`;
+
+            const ratio = density / 100;
+            const fontSizePx = (11 + ratio * 6).toFixed(1);
+            const paddingYPx = (4 + ratio * 6).toFixed(1);
+            const checkboxSizePx = Math.round(15 + ratio * 5);
+            const iconSizePx = (11 + ratio * 4).toFixed(1);
+
+            const container = document.getElementById(`todo-task-container-${itemId}`);
+            if (container) {
+                container.querySelectorAll('.group\\/task').forEach(row => {
+                    row.style.paddingTop = `${paddingYPx}px`;
+                    row.style.paddingBottom = `${paddingYPx}px`;
+                    const textEl = row.querySelector('.task-text-input');
+                    if (textEl) textEl.style.fontSize = `${fontSizePx}px`;
+                    const cb = row.querySelector('input[type="checkbox"]');
+                    if (cb) {
+                        cb.style.width = `${checkboxSizePx}px`;
+                        cb.style.height = `${checkboxSizePx}px`;
+                    }
+                    const grip = row.querySelector('.task-drag-handle i');
+                    if (grip) grip.style.fontSize = `${iconSizePx}px`;
+                    row.querySelectorAll('button i').forEach(ic => {
+                        if (!ic.classList.contains('fa-chevron-down') && !ic.classList.contains('fa-chevron-right')) {
+                            ic.style.fontSize = `${iconSizePx}px`;
+                        }
+                    });
+                });
+                container.querySelectorAll('.group\\/subtask').forEach(subRow => {
+                    subRow.style.paddingTop = `${paddingYPx}px`;
+                    subRow.style.paddingBottom = `${paddingYPx}px`;
+                    const subTextEl = subRow.querySelector('.subtask-text-input');
+                    if (subTextEl) subTextEl.style.fontSize = `${(parseFloat(fontSizePx) * 0.94).toFixed(1)}px`;
+                    const subCb = subRow.querySelector('input[type="checkbox"]');
+                    if (subCb) {
+                        const subCbSize = Math.max(14, checkboxSizePx - 2);
+                        subCb.style.width = `${subCbSize}px`;
+                        subCb.style.height = `${subCbSize}px`;
+                    }
+                });
+            }
+        }
+
+        async function saveTodoDensityFinal(itemId, val) {
+            const density = Math.max(0, Math.min(100, parseFloat(val)));
+            const item = state.items.find(i => i.id === itemId);
+            if (!item) return;
+            pushHistoryState();
+            item.taskDensity = density;
+            await persistData(false);
+        }
+
+        let taskDragContext = null;
+        let lastValidDropTarget = null;
+
+        // 親タスクドラッグ開始
+        function handleTaskDragStart(e, todoId, taskId) {
+            window.getSelection()?.removeAllRanges();
+            taskDragContext = { type: 'parent', todoId, taskId };
+            lastValidDropTarget = null;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', taskId);
+            const wrapper = e.currentTarget.closest('.task-block-wrapper');
+            if (wrapper) {
+                requestAnimationFrame(() => wrapper.classList.add('opacity-40'));
+            }
+            e.stopPropagation();
+        }
+
+        // 子タスクドラッグ開始
+        function handleSubTaskDragStart(e, todoId, parentTaskId, subTaskId) {
+            window.getSelection()?.removeAllRanges();
+            taskDragContext = { type: 'sub', todoId, parentTaskId, subTaskId };
+            lastValidDropTarget = null;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', subTaskId);
+            const subWrapper = e.currentTarget.closest('.subtask-block-wrapper');
+            if (subWrapper) {
+                requestAnimationFrame(() => subWrapper.classList.add('opacity-40'));
+            }
+            e.stopPropagation();
+        }
+
+        // ドラッグ終了時（キャンセル時含む）のクリーンアップ
+        function handleTaskDragEnd(e) {
+            removeInsertionIndicator();
+            document.querySelectorAll('.task-block-wrapper.opacity-40, .subtask-block-wrapper.opacity-40').forEach(el => {
+                el.classList.remove('opacity-40');
+            });
+            document.querySelectorAll('[id^="todo-task-container-"]').forEach(el => {
+                el.classList.remove('bg-amber-50/40', 'dark:bg-amber-950/30', 'ring-1', 'ring-amber-400/50');
+            });
+            taskDragContext = null;
+            lastValidDropTarget = null;
+        }
+
+        // 挿入インジケーター（隙間に表示する専用バー）の生成・移動ヘルパー
+        function updateInsertionIndicator(targetEl, isBottomHalf, isSubTask = false) {
+            let indicator = document.getElementById('task-drop-indicator');
+            if (!indicator) {
+                indicator = document.createElement('div');
+                indicator.id = 'task-drop-indicator';
+                indicator.className = 'h-1 rounded-full bg-brand-500 shadow-sm pointer-events-none my-0.5';
+            }
+            indicator.style.marginLeft = isSubTask ? '1.25rem' : '0px';
+
+            if (isBottomHalf) {
+                if (targetEl.nextElementSibling !== indicator) {
+                    targetEl.after(indicator);
+                }
+            } else {
+                if (targetEl.previousElementSibling !== indicator) {
+                    targetEl.before(indicator);
+                }
+            }
+        }
+
+        function removeInsertionIndicator() {
+            const ind = document.getElementById('task-drop-indicator');
+            if (ind) ind.remove();
+            document.querySelectorAll('[data-drop-position]').forEach(el => {
+                delete el.dataset.dropPosition;
+            });
+        }
+
+        // 親タスクブロック（.task-block-wrapper）のドラッグオーバー処理
+        function handleTaskDragOver(e) {
+            if (!taskDragContext) return;
+
+            // 子タスクをドラッグ中の場合でも、隙間（インジケーター上）でドロップできるようイベントを受け付ける
+            if (taskDragContext.type === 'sub') {
+                const blockWrapper = e.currentTarget.closest('.task-block-wrapper');
+                if (blockWrapper && blockWrapper.dataset.taskId === taskDragContext.parentTaskId) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.dataTransfer.dropEffect = 'move';
+                }
+                return;
+            }
+
+            e.preventDefault();
+            e.stopPropagation();
+            e.dataTransfer.dropEffect = 'move';
+
+            const blockWrapper = e.currentTarget.closest('.task-block-wrapper');
+            if (!blockWrapper) return;
+
+            const container = blockWrapper.closest('[id^="todo-task-container-"]');
+            if (container) {
+                container.classList.remove('bg-amber-50/40', 'dark:bg-amber-950/30', 'ring-1', 'ring-amber-400/50');
+            }
+
+            const targetTaskId = blockWrapper.dataset.taskId;
+            const targetTodoId = container ? container.id.replace('todo-task-container-', '') : '';
+
+            // ドラッグしている親タスク自身の上ではラインを表示しない
+            if (taskDragContext.todoId === targetTodoId && taskDragContext.taskId === targetTaskId) {
+                removeInsertionIndicator();
+                lastValidDropTarget = null;
+                return;
+            }
+
+            const rect = blockWrapper.getBoundingClientRect();
+            let isBottomHalf = (e.clientY - rect.top) > (rect.height / 2);
+
+            // 同じTodoリスト内で隣接するタスクに重なった場合は、確実に順番が入れ替わる方向へ自動補正する
+            if (taskDragContext.todoId === targetTodoId && container) {
+                const allBlocks = Array.from(container.querySelectorAll('.task-block-wrapper'));
+                const fromIdx = allBlocks.findIndex(el => el.dataset.taskId === taskDragContext.taskId);
+                const toIdx = allBlocks.indexOf(blockWrapper);
+                if (fromIdx !== -1 && toIdx !== -1) {
+                    if (toIdx === fromIdx - 1 && isBottomHalf) {
+                        isBottomHalf = false;
+                    } else if (toIdx === fromIdx + 1 && !isBottomHalf) {
+                        isBottomHalf = true;
+                    }
+                }
+            }
+
+            if (container) {
+                container.querySelectorAll('.task-block-wrapper[data-drop-position]').forEach(el => {
+                    if (el !== blockWrapper) delete el.dataset.dropPosition;
+                });
+            }
+            const pos = isBottomHalf ? 'bottom' : 'top';
+            blockWrapper.dataset.dropPosition = pos;
+            lastValidDropTarget = { type: 'parent', todoId: targetTodoId, taskId: targetTaskId, dropPos: pos };
+            updateInsertionIndicator(blockWrapper, isBottomHalf, false);
+        }
+
+        function handleTaskDragLeave(e) {
+            const blockWrapper = e.currentTarget.closest('.task-block-wrapper');
+            if (blockWrapper && !blockWrapper.contains(e.relatedTarget)) {
+                delete blockWrapper.dataset.dropPosition;
+                const container = blockWrapper.closest('[id^="todo-task-container-"]');
+                if (container && !container.contains(e.relatedTarget)) {
+                    removeInsertionIndicator();
+                    lastValidDropTarget = null;
+                }
+            }
+        }
+
+        // 子タスク行（.subtask-block-wrapper）のドラッグオーバー処理
+        function handleSubTaskDragOver(e) {
+            if (!taskDragContext) return;
+
+            // 親タスクをドラッグ中の場合はイベントを親ブロック（handleTaskDragOver）へ委譲する
+            if (taskDragContext.type === 'parent') {
+                return;
+            }
+
+            const subWrapper = e.currentTarget.closest('.subtask-block-wrapper');
+            const parentWrapper = e.currentTarget.closest('.task-block-wrapper');
+            const container = e.currentTarget.closest('[id^="todo-task-container-"]');
+            if (!subWrapper || !parentWrapper || !container) return;
+
+            const targetTodoId = container.id.replace('todo-task-container-', '');
+            const targetParentId = parentWrapper.dataset.taskId;
+            const targetSubId = subWrapper.dataset.subtaskId;
+
+            // 異なるTodoリスト、または異なる親タスクへの子タスク移動は許可しない
+            if (taskDragContext.todoId !== targetTodoId || taskDragContext.parentTaskId !== targetParentId) {
+                removeInsertionIndicator();
+                lastValidDropTarget = null;
+                return;
+            }
+
+            e.preventDefault();
+            e.stopPropagation();
+            e.dataTransfer.dropEffect = 'move';
+
+            // 自分自身の上ではラインを表示しない
+            if (taskDragContext.subTaskId === targetSubId) {
+                removeInsertionIndicator();
+                lastValidDropTarget = null;
+                return;
+            }
+
+            const rect = subWrapper.getBoundingClientRect();
+            let isBottomHalf = (e.clientY - rect.top) > (rect.height / 2);
+
+            // 隣接する子タスクに重なった場合は、インジケーターによるレイアウトずれを防ぐため確実に順番が入れ替わる方向へ自動補正する
+            const allSubs = Array.from(parentWrapper.querySelectorAll('.subtask-block-wrapper'));
+            const fromSubIdx = allSubs.findIndex(el => el.dataset.subtaskId === taskDragContext.subTaskId);
+            const toSubIdx = allSubs.indexOf(subWrapper);
+            if (fromSubIdx !== -1 && toSubIdx !== -1) {
+                if (toSubIdx === fromSubIdx - 1 && isBottomHalf) {
+                    isBottomHalf = false;
+                } else if (toSubIdx === fromSubIdx + 1 && !isBottomHalf) {
+                    isBottomHalf = true;
+                }
+            }
+
+            parentWrapper.querySelectorAll('.subtask-block-wrapper[data-drop-position]').forEach(el => {
+                if (el !== subWrapper) delete el.dataset.dropPosition;
+            });
+            const pos = isBottomHalf ? 'bottom' : 'top';
+            subWrapper.dataset.dropPosition = pos;
+            lastValidDropTarget = { type: 'sub', todoId: targetTodoId, parentTaskId: targetParentId, subTaskId: targetSubId, dropPos: pos };
+            updateInsertionIndicator(subWrapper, isBottomHalf, true);
+        }
+
+        function handleSubTaskDragLeave(e) {
+            const subWrapper = e.currentTarget.closest('.subtask-block-wrapper');
+            if (subWrapper && !subWrapper.contains(e.relatedTarget)) {
+                delete subWrapper.dataset.dropPosition;
+                const parentWrapper = subWrapper.closest('.task-block-wrapper');
+                if (parentWrapper && !parentWrapper.contains(e.relatedTarget)) {
+                    removeInsertionIndicator();
+                    lastValidDropTarget = null;
+                }
+            }
+        }
+
+        function handleTaskListDragOver(e) {
+            if (!taskDragContext) return;
+            // 子タスクドラッグ中もコンテナ内でのドロップキャンセルを防ぐ
+            if (taskDragContext.type === 'sub') {
+                if (lastValidDropTarget && lastValidDropTarget.type === 'sub') {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                }
+                return;
+            }
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const target = e.currentTarget;
+            if (target && !e.target.closest('.task-block-wrapper')) {
+                removeInsertionIndicator();
+                lastValidDropTarget = null;
+                target.classList.add('bg-amber-50/40', 'dark:bg-amber-950/30', 'ring-1', 'ring-amber-400/50');
+            }
+        }
+
+        function handleTaskListDragLeave(e) {
+            const target = e.currentTarget;
+            if (target && !target.contains(e.relatedTarget)) {
+                removeInsertionIndicator();
+                lastValidDropTarget = null;
+                target.classList.remove('bg-amber-50/40', 'dark:bg-amber-950/30', 'ring-1', 'ring-amber-400/50');
+            }
+        }
+
+        // 親タスクへのドロップ処理（子タスクがインジケーターの隙間でドロップされた場合もここで救済）
+        async function handleTaskDrop(e, targetTodoId, targetTaskId) {
+            if (!taskDragContext) {
+                removeInsertionIndicator();
+                return;
+            }
+
+            // 子タスクをドラッグ中に、子タスク同士の隙間（親ブロック領域）でドロップされた場合は子タスクのドロップ処理へ引き継ぐ
+            if (taskDragContext.type === 'sub') {
+                if (lastValidDropTarget && lastValidDropTarget.type === 'sub' && lastValidDropTarget.parentTaskId === targetTaskId) {
+                    await handleSubTaskDrop(e, targetTodoId, targetTaskId, lastValidDropTarget.subTaskId);
+                } else {
+                    removeInsertionIndicator();
+                    taskDragContext = null;
+                    lastValidDropTarget = null;
+                }
+                return;
+            }
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            const blockWrapper = e.currentTarget.closest('.task-block-wrapper');
+            const dropPos = (blockWrapper && blockWrapper.dataset.dropPosition) || (lastValidDropTarget && lastValidDropTarget.taskId === targetTaskId ? lastValidDropTarget.dropPos : null);
+            removeInsertionIndicator();
+
+            const ctx = { ...taskDragContext };
+            taskDragContext = null;
+            lastValidDropTarget = null;
+
+            if (!dropPos) {
+                setTimeout(() => renderCanvasItems(), 0);
+                return;
+            }
+
+            const isBottom = (dropPos === 'bottom');
+            const srcTodo = state.items.find(i => i.id === ctx.todoId);
+            const targetTodo = state.items.find(i => i.id === targetTodoId);
+            if (!srcTodo || !targetTodo || !Array.isArray(targetTodo.tasks)) return;
+
+            if (ctx.taskId === targetTaskId && ctx.todoId === targetTodoId) {
+                setTimeout(() => renderCanvasItems(), 0);
+                return;
+            }
+
+            const fromIdx = srcTodo.tasks.findIndex(t => t.id === ctx.taskId);
+            if (fromIdx === -1) return;
+            const toIdx = targetTodo.tasks.findIndex(t => t.id === targetTaskId);
+            if (toIdx === -1) return;
+
+            pushHistoryState();
+            const [movedTask] = srcTodo.tasks.splice(fromIdx, 1);
+
+            let insertIdx = toIdx;
+            if (srcTodo === targetTodo && fromIdx < toIdx) {
+                insertIdx = isBottom ? toIdx : toIdx - 1;
+            } else {
+                insertIdx = isBottom ? toIdx + 1 : toIdx;
+            }
+            insertIdx = Math.max(0, Math.min(targetTodo.tasks.length, insertIdx));
+
+            targetTodo.tasks.splice(insertIdx, 0, movedTask);
+
+            // dropイベントおよび直後のdragendイベントを正常終了させてからDOMを再描画する
+            setTimeout(async () => {
+                renderCanvasItems();
+                await persistData(false);
+                showToast(ctx.todoId === targetTodoId ? 'タスクを並び替えました' : `「${targetTodo.title}」へタスクを移動しました`, 'info');
+            }, 0);
+        }
+
+        // 子タスク行へのドロップ処理（同一親タスク内の子タスク同士の並び替えのみ実行）
+        async function handleSubTaskDrop(e, targetTodoId, targetTaskId, targetSubTaskId) {
+            if (!taskDragContext) return;
+
+            // 親タスクをドラッグ中に子タスク上で離した場合は、親タスクのドロップ処理へ引き継ぐ
+            if (taskDragContext.type === 'parent') {
+                await handleTaskDrop(e, targetTodoId, targetTaskId);
+                return;
+            }
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            const subWrapper = e.currentTarget.closest('.subtask-block-wrapper');
+            let dropPos = subWrapper ? subWrapper.dataset.dropPosition : null;
+            if (!dropPos && lastValidDropTarget && lastValidDropTarget.type === 'sub' && lastValidDropTarget.subTaskId === targetSubTaskId) {
+                dropPos = lastValidDropTarget.dropPos;
+            }
+            removeInsertionIndicator();
+
+            const ctx = { ...taskDragContext };
+            taskDragContext = null;
+            lastValidDropTarget = null;
+
+            // 異なる親タスクへの移動や、有効なラインが出ていない位置でのドロップはキャンセル
+            if (!dropPos || ctx.todoId !== targetTodoId || ctx.parentTaskId !== targetTaskId || ctx.subTaskId === targetSubTaskId) {
+                setTimeout(() => renderCanvasItems(), 0);
+                return;
+            }
+
+            const isBottom = (dropPos === 'bottom');
+            const targetTodo = state.items.find(i => i.id === targetTodoId);
+            if (!targetTodo || !Array.isArray(targetTodo.tasks)) return;
+
+            const parentTask = targetTodo.tasks.find(t => t.id === targetTaskId);
+            if (!parentTask || !Array.isArray(parentTask.subtasks)) return;
+
+            const fromSubIdx = parentTask.subtasks.findIndex(s => s.id === ctx.subTaskId);
+            const toSubIdx = parentTask.subtasks.findIndex(s => s.id === targetSubTaskId);
+            if (fromSubIdx === -1 || toSubIdx === -1) return;
+
+            pushHistoryState();
+            const [movedSub] = parentTask.subtasks.splice(fromSubIdx, 1);
+
+            let insertIdx = toSubIdx;
+            if (fromSubIdx < toSubIdx) {
+                insertIdx = isBottom ? toSubIdx : toSubIdx - 1;
+            } else {
+                insertIdx = isBottom ? toSubIdx + 1 : toSubIdx;
+            }
+            insertIdx = Math.max(0, Math.min(parentTask.subtasks.length, insertIdx));
+
+            parentTask.subtasks.splice(insertIdx, 0, movedSub);
+
+            // dropイベント完了後に再描画を行うことで、次回以降のドラッグがロックされるのを防ぐ
+            setTimeout(async () => {
+                renderCanvasItems();
+                await persistData(false);
+                showToast('子タスクを並び替えました', 'info');
+            }, 0);
+        }
+
+        // タスク一覧コンテナ（余白・末尾）にドロップ
+        async function handleTaskListDrop(e, targetTodoId) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const targetEl = e.currentTarget;
+            if (targetEl) {
+                targetEl.classList.remove('bg-amber-50/40', 'dark:bg-amber-950/30', 'ring-1', 'ring-amber-400/50');
+            }
+
+            if (!taskDragContext) {
+                removeInsertionIndicator();
+                return;
+            }
+
+            // 子タスクをドラッグ中に余白（インジケーター付近）で離した場合、直前の有効な子タスクターゲットがあればそこへドロップ
+            if (taskDragContext.type === 'sub') {
+                if (lastValidDropTarget && lastValidDropTarget.type === 'sub' && lastValidDropTarget.todoId === targetTodoId) {
+                    await handleSubTaskDrop(e, targetTodoId, lastValidDropTarget.parentTaskId, lastValidDropTarget.subTaskId);
+                    return;
+                }
+                removeInsertionIndicator();
+                taskDragContext = null;
+                lastValidDropTarget = null;
+                setTimeout(() => renderCanvasItems(), 0);
+                return;
+            }
+
+            removeInsertionIndicator();
+            const ctx = { ...taskDragContext };
+            taskDragContext = null;
+            lastValidDropTarget = null;
+
+            const srcTodo = state.items.find(i => i.id === ctx.todoId);
+            const targetTodo = state.items.find(i => i.id === targetTodoId);
+            if (!srcTodo || !targetTodo || !Array.isArray(targetTodo.tasks)) return;
+
+            const fromIndex = srcTodo.tasks.findIndex(t => t.id === ctx.taskId);
+            if (fromIndex === -1) return;
+
+            if (ctx.todoId === targetTodoId && fromIndex === srcTodo.tasks.length - 1) {
+                setTimeout(() => renderCanvasItems(), 0);
+                return;
+            }
+
+            pushHistoryState();
+
+            const [movedTask] = srcTodo.tasks.splice(fromIndex, 1);
+            targetTodo.tasks.push(movedTask);
+
+            setTimeout(async () => {
+                renderCanvasItems();
+                await persistData(false);
+                showToast(ctx.todoId === targetTodoId ? 'タスクを末尾に移動しました' : `「${targetTodo.title}」へタスクを移動しました`, 'info');
+            }, 0);
+        }
+
+        function closeModals() {
+            const todoModal = document.getElementById('modal-todo');
+            if (todoModal) todoModal.classList.add('hidden');
+            currentEditingItemId = null;
+        }
+
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            saveSettings();
+            persistData(false);
+        }
+
+        function applyLoadedSettings(settings) {
+            if (!settings) return;
+            if (typeof settings.darkMode === 'boolean') {
+                document.documentElement.classList.toggle('dark', settings.darkMode);
+            }
+            if (settings.activeTodoId && state.items.some(i => i.id === settings.activeTodoId)) {
+                state.activeTodoId = settings.activeTodoId;
+            }
+            if (settings.gdriveConfig && settings.gdriveConfig.apiUrl) {
+                gdriveConfig = {
+                    ...gdriveConfig,
+                    enabled: settings.gdriveConfig.enabled !== false,
+                    apiUrl: settings.gdriveConfig.apiUrl,
+                    autoSync: settings.gdriveConfig.autoSync !== false
+                };
+                if (settings.gdriveConfig.storageMode) {
+                    storageMode = settings.gdriveConfig.storageMode;
+                } else {
+                    storageMode = 'gdrive';
+                }
+                saveGDriveConfig();
+                updateStorageModeUI();
+            }
+        }
+
+        function toggleFileMenu(event) {
+            if (event) {
+                event.stopPropagation();
+            }
+            const menu = document.getElementById('file-menu-dropdown');
+            if (menu) {
+                menu.classList.toggle('hidden');
+            }
+        }
+
+        function closeDropdowns() {
+            const menu = document.getElementById('file-menu-dropdown');
+            if (menu) menu.classList.add('hidden');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+
+            let icon = 'fa-circle-info text-sky-500';
+            let border = 'border-slate-200 dark:border-slate-800';
+            if (type === 'success') {
+                icon = 'fa-circle-check text-emerald-500';
+                border = 'border-emerald-200 dark:border-emerald-800';
+            } else if (type === 'warning') {
+                icon = 'fa-triangle-exclamation text-amber-500';
+                border = 'border-amber-200 dark:border-amber-800';
+            } else if (type === 'error') {
+                icon = 'fa-circle-xmark text-rose-500';
+                border = 'border-rose-200 dark:border-rose-800';
+            }
+
+            toast.className = `flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-xl border ${border} text-xs font-medium text-slate-800 dark:text-slate-100 transition-all duration-150 transform translate-y-1 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-1', 'opacity-0');
+            }, 10);
+
+            // 待機時間を元の3秒（3000ms）に戻して表示
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-1');
+                setTimeout(() => toast.remove(), 200);
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Firebase同期ブリッジ用フック
+        window.__buildCurrentPayload = function () {
+            const isDark = document.documentElement.classList.contains('dark');
+            return {
+                version: 2,
+                lastModified: new Date().toISOString(),
+                settings: { darkMode: isDark, activeTodoId: state.activeTodoId },
+                customTags: state.customTags || [],
+                items: state.items
+            };
+        };
+
+        window.__applyFirebasePayload = function (parsed, skipRender) {
+            if (!parsed || !Array.isArray(parsed.items)) return;
+            state.items = parsed.items;
+            if (Array.isArray(parsed.customTags)) state.customTags = parsed.customTags;
+            if (parsed.settings && typeof applyLoadedSettings === 'function') {
+                applyLoadedSettings(parsed.settings);
+            }
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(parsed));
+            } catch (e) {}
+            if (!skipRender) {
+                renderCanvasItems();
+            }
+        };
+    </script>
+
+    <!-- Firebase アカウント管理モーダル（ログイン・新規作成・編集・削除） -->
+    <div id="modal-account" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-3" onclick="window.TodoFirebase?.closeModal()">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 w-[94vw] max-w-md max-h-[90vh] overflow-y-auto text-xs flex flex-col gap-4" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                <span class="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 text-sm">
+                    <i class="fa-solid fa-fire text-amber-500"></i>
+                    <span>Firebase アカウント・同期</span>
+                </span>
+                <button type="button" onclick="window.TodoFirebase?.closeModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <div id="fb-config-warning" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[11px] leading-relaxed">
+                Firebase設定が未入力です。Vercelの環境変数（<code>FIREBASE_API_KEY</code> 等）または <code>firebase-config.js</code> を設定してください。
+            </div>
+
+            <!-- 未ログイン時パネル -->
+            <div id="fb-guest-panel" class="flex flex-col gap-3">
+                <button type="button" onclick="window.TodoFirebase?.loginWithGoogle()" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold flex items-center justify-center gap-2.5 shadow-2xs transition">
+                    <i class="fa-brands fa-google text-rose-500 text-sm"></i>
+                    <span>Googleアカウントでログイン / 登録</span>
+                </button>
+
+                <div class="flex items-center gap-2 text-[11px] text-slate-400">
+                    <div class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
+                    <span>またはメールアドレスで</span>
+                    <div class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <button id="fb-tab-login" type="button" onclick="window.TodoFirebase?.switchAuthTab('login')" class="py-1.5 rounded-lg font-semibold bg-white dark:bg-slate-700 text-amber-600 dark:text-amber-400 shadow-2xs transition">ログイン</button>
+                    <button id="fb-tab-signup" type="button" onclick="window.TodoFirebase?.switchAuthTab('signup')" class="py-1.5 rounded-lg font-semibold text-slate-600 dark:text-slate-300 transition">新規作成</button>
+                </div>
+
+                <div id="fb-signup-name-wrap" class="hidden">
+                    <label class="block mb-1 text-slate-600 dark:text-slate-400 font-medium">表示名（任意）</label>
+                    <input id="fb-auth-name" type="text" placeholder="例: 山田太郎" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:border-amber-500" />
+                </div>
+
+                <div>
+                    <label class="block mb-1 text-slate-600 dark:text-slate-400 font-medium">メールアドレス</label>
+                    <input id="fb-auth-email" type="email" placeholder="you@example.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:border-amber-500" />
+                </div>
+
+                <div>
+                    <label class="block mb-1 text-slate-600 dark:text-slate-400 font-medium">パスワード（6文字以上）</label>
+                    <div class="relative">
+                        <input id="fb-auth-password" type="password" placeholder="パスワードを入力" class="w-full px-3 py-2 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:border-amber-500" />
+                        <button type="button" onclick="window.TodoFirebase?.togglePasswordVisibility('fb-auth-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                            <i class="fa-regular fa-eye text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button id="fb-email-submit-btn" type="button" onclick="window.TodoFirebase?.submitEmailAuth()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-sm transition">メールでログイン</button>
+
+                <button id="fb-reset-pw-btn" type="button" onclick="window.TodoFirebase?.sendPasswordReset()" class="text-[11px] text-slate-500 hover:text-amber-600 dark:text-slate-400 underline self-center">パスワードをお忘れですか？（再設定メール送信）</button>
+            </div>
+
+            <!-- ログイン済みパネル（アカウント編集・同期・削除） -->
+            <div id="fb-member-panel" class="hidden flex flex-col gap-3.5">
+                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex flex-col gap-1">
+                    <div class="flex items-center justify-between">
+                        <span id="fb-profile-name-display" class="font-bold text-sm text-slate-800 dark:text-slate-100">-</span>
+                        <span id="fb-profile-provider-display" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold">-</span>
+                    </div>
+                    <span id="fb-profile-email-display" class="text-[11px] text-slate-500 dark:text-slate-400">-</span>
+                </div>
+
+                <!-- 表示名編集 -->
+                <div class="flex gap-2 items-end">
+                    <div class="flex-1">
+                        <label class="block mb-1 text-slate-600 dark:text-slate-400 font-medium">表示名の変更</label>
+                        <input id="fb-edit-name" type="text" placeholder="新しい表示名" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none" />
+                    </div>
+                    <button type="button" onclick="window.TodoFirebase?.updateDisplayName()" class="px-3 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white font-semibold hover:opacity-90 transition">更新</button>
+                </div>
+
+                <!-- メール・パスワード変更（メールアカウント向け） -->
+                <div id="fb-email-password-section" class="flex flex-col gap-2.5 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+                    <div class="font-bold text-slate-700 dark:text-slate-200">メールアドレス・パスワード変更</div>
+                    <div>
+                        <label class="block mb-1 text-[11px] text-slate-500">現在のパスワード（変更時の本人確認用）</label>
+                        <div class="relative">
+                            <input id="fb-current-password" type="password" placeholder="現在のパスワード" class="w-full px-3 py-1.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none" />
+                            <button type="button" onclick="window.TodoFirebase?.togglePasswordVisibility('fb-current-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400">
+                                <i class="fa-regular fa-eye text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 items-end">
+                        <div class="flex-1">
+                            <label class="block mb-1 text-[11px] text-slate-500">新しいメールアドレス</label>
+                            <input id="fb-edit-email" type="email" placeholder="new@example.com" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none" />
+                        </div>
+                        <button type="button" onclick="window.TodoFirebase?.updateUserEmail()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-semibold">メール変更</button>
+                    </div>
+                    <div class="flex gap-2 items-end">
+                        <div class="flex-1">
+                            <label class="block mb-1 text-[11px] text-slate-500">新しいパスワード（6文字以上）</label>
+                            <div class="relative">
+                                <input id="fb-new-password" type="password" placeholder="新しいパスワード" class="w-full px-3 py-1.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none" />
+                                <button type="button" onclick="window.TodoFirebase?.togglePasswordVisibility('fb-new-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400">
+                                    <i class="fa-regular fa-eye text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <button type="button" onclick="window.TodoFirebase?.updateUserPassword()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-semibold">PW変更</button>
+                    </div>
+                </div>
+
+                <!-- 同期・ログアウト -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="window.TodoFirebase?.syncNow()" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">今すぐ同期</button>
+                    <button type="button" onclick="window.TodoFirebase?.logout()" class="py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold transition">ログアウト</button>
+                </div>
+
+                <!-- アカウント削除 -->
+                <div class="p-3 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 flex flex-col gap-2">
+                    <div class="font-bold text-rose-600 dark:text-rose-400">アカウントの削除</div>
+                    <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">アカウントとクラウド上のすべてのTodoデータを完全に削除します。</p>
+                    <div id="fb-delete-password-wrap">
+                        <input id="fb-delete-password" type="password" placeholder="確認のため現在のパスワードを入力" class="w-full px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 outline-none" />
+                    </div>
+                    <button type="button" onclick="window.TodoFirebase?.deleteAccount()" class="w-full py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition">アカウントを完全に削除する</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./firebase-config.js"></script>
+    <script type="module" src="./firebase-bridge.js"></script>
+</body>
+
+</html>
