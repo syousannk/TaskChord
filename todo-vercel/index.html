@@ -132,8 +132,8 @@
 
   <!-- 上部ナビゲーションバー（iOS統一） -->
   <header class="chrome-bar hairline-b h-12 px-3 flex items-center gap-2 shrink-0 z-30">
-    <!-- 左: 同期ステータス（「同期:日時」統一） -->
-    <button id="file-sync-status" type="button" onclick="window.TodoFirebase?.syncNow()" class="inline-flex items-center h-7 px-2.5 rounded-full text-[11px] font-semibold surface-secondary shrink-0 leading-none transition active:opacity-70" title="クリックで今すぐ同期">
+    <!-- 左: 同期ステータス（「同期:日時」統一・検索窓と同じ高さh-8） -->
+    <button id="file-sync-status" type="button" onclick="window.TodoFirebase?.syncNow()" class="inline-flex items-center h-8 px-2.5 rounded-full text-[11px] font-semibold surface-secondary shrink-0 leading-none transition active:opacity-70" title="クリックで今すぐ同期">
       <span id="sync-dot" class="w-1.5 h-1.5 rounded-full shrink-0 mr-1.5" style="background: var(--ios-orange);"></span>
       <span id="sync-status-label" class="whitespace-nowrap tabular">ローカル</span>
     </button>
@@ -307,27 +307,57 @@
 
           <div id="sched-rec-freq-grid" class="grid grid-cols-6 gap-1"></div>
 
-          <div id="sched-rec-options" class="hidden space-y-2 pt-1 hairline-soft-t">
-            <label id="sched-rec-holiday-row" class="hidden flex items-center justify-between text-[12px] py-1">
+          <div id="sched-rec-options" class="hidden space-y-2.5 pt-1.5 hairline-soft-t">
+            <!-- 間隔（何日・何週間・何ヶ月・何年ごと） -->
+            <div id="sched-rec-interval-row" class="flex items-center justify-between text-[12px]">
+              <span class="text-sec font-medium">間隔</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="adjustSchedRecInterval(-1)" class="w-7 h-7 rounded-[7px] surface-secondary font-bold">−</button>
+                <span id="sched-rec-interval-label" class="min-w-[68px] text-center font-semibold tabular">1日ごと</span>
+                <button type="button" onclick="adjustSchedRecInterval(1)" class="w-7 h-7 rounded-[7px] surface-secondary font-bold">＋</button>
+              </div>
+            </div>
+
+            <!-- 平日：祝日除外 -->
+            <label id="sched-rec-holiday-row" class="hidden flex items-center justify-between text-[12px]">
               <span>祝日も除外する（日本の祝日）</span>
               <input id="sched-rec-exclude-holidays" type="checkbox" class="ios-switch" onchange="updateSchedRecOption()" />
             </label>
-            <label id="sched-rec-eom-row" class="hidden flex items-center justify-between text-[12px] py-1">
-              <span>毎月の最終日（月末）に設定する</span>
-              <input id="sched-rec-eom" type="checkbox" class="ios-switch" onchange="updateSchedRecOption()" />
-            </label>
-            <div class="flex items-center justify-between text-[12px] py-1">
-              <span class="text-sec font-medium">基準日</span>
-              <select id="sched-rec-base" onchange="updateSchedRecOption()" class="bg-transparent text-[12px] font-semibold outline-none text-right">
-                <option value="scheduled">設定日（予定日）基準</option>
-                <option value="completed">終了日（完了日）基準</option>
-              </select>
+
+            <!-- 月：日付指定 or 月末 -->
+            <div id="sched-rec-eom-row" class="hidden space-y-2">
+              <div class="flex items-center justify-between gap-2 text-[12px]">
+                <span class="text-sec font-medium">月の指定</span>
+                <div class="flex gap-1.5">
+                  <button id="sched-rec-month-day-btn" type="button" onclick="setSchedRecMonthEnd(false)" class="px-2.5 py-1 rounded-[7px] text-[11px] font-semibold">日付指定</button>
+                  <button id="sched-rec-month-eom-btn" type="button" onclick="setSchedRecMonthEnd(true)" class="px-2.5 py-1 rounded-[7px] text-[11px] font-semibold">月末（最終日）</button>
+                </div>
+              </div>
+              <div id="sched-rec-dom-row" class="flex items-center justify-between text-[12px]">
+                <span class="text-sec font-medium">指定日</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="adjustSchedRecDom(-1)" class="w-7 h-7 rounded-[7px] surface-secondary font-bold">−</button>
+                  <span id="sched-rec-dom-label" class="min-w-[68px] text-center font-semibold tabular">毎月 1日</span>
+                  <button type="button" onclick="adjustSchedRecDom(1)" class="w-7 h-7 rounded-[7px] surface-secondary font-bold">＋</button>
+                </div>
+              </div>
             </div>
-            <div class="flex items-center justify-between gap-2 text-[12px] py-1">
+
+            <!-- 基準日（ワンタップ指定） -->
+            <div class="flex items-center justify-between gap-2 text-[12px]">
+              <span class="text-sec font-medium">基準日</span>
+              <div class="flex gap-1.5">
+                <button id="sched-rec-base-scheduled" type="button" onclick="setSchedRecBase('scheduled')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-semibold">設定日基準</button>
+                <button id="sched-rec-base-completed" type="button" onclick="setSchedRecBase('completed')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-semibold">完了日基準</button>
+              </div>
+            </div>
+
+            <!-- 繰り返し終了日（任意） -->
+            <div class="flex items-center justify-between gap-2 text-[12px]">
               <span class="text-sec font-medium shrink-0">繰り返し終了日（任意）</span>
               <div class="flex items-center gap-1.5">
                 <input id="sched-rec-end" type="date" onchange="updateSchedRecOption()" class="h-7 px-2 rounded-[7px] surface-secondary text-[12px] outline-none" />
-                <button type="button" onclick="clearSchedRecEndDate()" class="text-[11px] font-semibold" style="color: var(--ios-red);">クリア</button>
+                <button type="button" onclick="clearSchedRecEndDate()" class="text-[11px] font-semibold whitespace-nowrap" style="color: var(--ios-red);">クリア</button>
               </div>
             </div>
           </div>
@@ -489,6 +519,9 @@
             <button type="button" onclick="autoAssignDistinctColors()" class="ios-row w-full text-left font-medium" style="color: var(--ios-blue);">
               <span>全リストを似た色が並ばないように自動配色</span>
             </button>
+            <button type="button" onclick="deleteCompletedTasks(null)" class="ios-row w-full text-left font-medium" style="color: var(--ios-red);">
+              <span>全タブの完了タスクを一括削除</span>
+            </button>
           </div>
         </div>
       </div>
@@ -513,9 +546,9 @@
   <div id="modal-account" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3" onclick="window.TodoFirebase?.closeModal()">
     <div class="surface-grouped rounded-[18px] hairline w-[94vw] max-w-[400px] max-h-[90vh] overflow-y-auto flex flex-col" onclick="event.stopPropagation()">
       <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
-        <span class="w-10"></span>
-        <span class="font-semibold text-[15px]">アカウント設定</span>
-        <button type="button" onclick="window.TodoFirebase?.closeModal()" class="w-10 text-right text-[14px] font-semibold" style="color: var(--ios-blue);">閉じる</button>
+        <span class="min-w-[44px]"></span>
+        <span class="font-semibold text-[15px] whitespace-nowrap">アカウント設定</span>
+        <button type="button" onclick="window.TodoFirebase?.closeModal()" class="min-w-[44px] text-right text-[14px] font-semibold whitespace-nowrap shrink-0" style="color: var(--ios-blue);">閉じる</button>
       </div>
 
       <div class="p-4 space-y-4 text-[14px]">
@@ -824,14 +857,22 @@
     }
     function recurrenceSummary(rec) {
       if (!rec || !rec.frequency || rec.frequency === 'none') return 'なし';
-      const labels = { daily: '毎日', weekly: '毎週', monthly: '毎月', weekdays: '平日', yearly: '毎年' };
-      let t = labels[rec.frequency] || 'なし';
-      if (rec.frequency === 'weekdays' && rec.excludeHolidays) t += '(祝除)';
-      if (rec.frequency === 'monthly' && rec.monthlyEndOfMonth) t += '(末日)';
-      return t;
+      const n = Math.max(1, Number(rec.interval) || 1);
+      if (rec.frequency === 'daily') return n === 1 ? '毎日' : `${n}日ごと`;
+      if (rec.frequency === 'weekly') return n === 1 ? '毎週' : `${n}週ごと`;
+      if (rec.frequency === 'monthly') {
+        const base = n === 1 ? '毎月' : `${n}ヶ月ごと`;
+        if (rec.monthlyEndOfMonth) return `${base}(末日)`;
+        if (rec.monthlyDayOfMonth) return `${base}${rec.monthlyDayOfMonth}日`;
+        return base;
+      }
+      if (rec.frequency === 'weekdays') return rec.excludeHolidays ? '平日(祝除)' : '平日';
+      if (rec.frequency === 'yearly') return n === 1 ? '毎年' : `${n}年ごと`;
+      return 'なし';
     }
     function computeNextOccurrenceDates(rule, startDate, dueDate) {
       if (!rule || !rule.frequency || rule.frequency === 'none') return null;
+      const step = Math.max(1, Number(rule.interval) || 1);
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const hasStart = !!startDate, hasDue = !!dueDate;
       const anchor = (rule.baseMode === 'completed')
@@ -843,16 +884,18 @@
 
       let nextAnchor = new Date(anchor);
       if (rule.frequency === 'daily') {
-        nextAnchor.setDate(nextAnchor.getDate() + 1);
+        nextAnchor.setDate(nextAnchor.getDate() + step);
       } else if (rule.frequency === 'weekly') {
-        nextAnchor.setDate(nextAnchor.getDate() + 7);
+        nextAnchor.setDate(nextAnchor.getDate() + 7 * step);
       } else if (rule.frequency === 'monthly') {
+        const targetYear = anchor.getFullYear();
+        const targetMonth = anchor.getMonth() + step;
+        const daysInTarget = new Date(targetYear, targetMonth + 1, 0).getDate();
         if (rule.monthlyEndOfMonth) {
-          nextAnchor = new Date(anchor.getFullYear(), anchor.getMonth() + 2, 0);
+          nextAnchor = new Date(targetYear, targetMonth, daysInTarget);
         } else {
-          const targetDay = anchor.getDate();
-          const lastOfNext = new Date(anchor.getFullYear(), anchor.getMonth() + 2, 0).getDate();
-          nextAnchor = new Date(anchor.getFullYear(), anchor.getMonth() + 1, Math.min(targetDay, lastOfNext));
+          const desired = Number(rule.monthlyDayOfMonth) || anchor.getDate();
+          nextAnchor = new Date(targetYear, targetMonth, Math.max(1, Math.min(desired, daysInTarget)));
         }
       } else if (rule.frequency === 'weekdays') {
         nextAnchor.setDate(nextAnchor.getDate() + 1);
@@ -864,7 +907,7 @@
           nextAnchor.setDate(nextAnchor.getDate() + 1);
         }
       } else if (rule.frequency === 'yearly') {
-        nextAnchor.setFullYear(nextAnchor.getFullYear() + 1);
+        nextAnchor.setFullYear(nextAnchor.getFullYear() + step);
       } else {
         return null;
       }
@@ -1055,6 +1098,29 @@
       if (!list) return;
       pushHistory(); list.tasks = list.tasks.filter(t => t.id !== taskId); persistData(); renderAll();
     }
+    function deleteCompletedTasks(listId = null) {
+      let count = 0;
+      for (const l of todoLists()) {
+        if (listId && l.id !== listId) continue;
+        count += (l.tasks || []).filter(t => t.done).length;
+        for (const t of (l.tasks || [])) {
+          if (!t.done) count += (t.subtasks || []).filter(s => s.done).length;
+        }
+      }
+      if (!count) { showToast('削除できる完了タスクがありません', 'info'); return; }
+      const targetMsg = listId ? 'このリストの完了済みタスク' : '全タブの完了済みタスク';
+      if (!confirm(`${targetMsg}（${count}件）を一括削除しますか？`)) return;
+      pushHistory();
+      for (const l of todoLists()) {
+        if (listId && l.id !== listId) continue;
+        l.tasks = (l.tasks || []).filter(t => !t.done);
+        for (const t of l.tasks) {
+          if (Array.isArray(t.subtasks)) t.subtasks = t.subtasks.filter(s => !s.done);
+        }
+      }
+      persistData(); renderAll();
+      showToast(`完了タスクを${count}件削除しました`, 'info');
+    }
     function addSubTask(listId, taskId) {
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
       if (!task) return;
@@ -1165,12 +1231,17 @@
     }
 
     function toggleDesktopTabFilter(tabId) {
-      let cur = Array.isArray(state.prefs.filteredTabIds) ? [...state.prefs.filteredTabIds] : [];
+      const allIds = [...enabledSmartTabs().map(s => s.id), ...todoLists().map(l => l.id)];
+      let cur = Array.isArray(state.prefs.filteredTabIds) ? state.prefs.filteredTabIds.filter(id => allIds.includes(id)) : [];
       if (!tabId) {
         cur = [];
       } else {
         const idx = cur.indexOf(tabId);
         if (idx >= 0) cur.splice(idx, 1); else cur.push(tabId);
+        // 全タブが選択されたら自動的に「すべて」へ切り替え
+        if (allIds.length > 0 && cur.length >= allIds.length && allIds.every(id => cur.includes(id))) {
+          cur = [];
+        }
       }
       state.prefs.filteredTabIds = cur;
       savePrefs();
@@ -1298,6 +1369,9 @@
                     <option value="startDateAsc" ${sortMode === 'startDateAsc' ? 'selected' : ''}>開始日順</option>
                     <option value="alphabetical" ${sortMode === 'alphabetical' ? 'selected' : ''}>名前順</option>
                   </select>
+                  <button type="button" onclick="deleteCompletedTasks('${list.id}')" class="w-6 h-6 rounded-[7px] surface flex items-center justify-center" style="color: var(--ios-red);" title="完了タスクを一括削除">
+                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+                  </button>
                   <button type="button" onclick="openListModal('${list.id}')" class="w-6 h-6 rounded-[7px] surface flex items-center justify-center text-sec" title="リスト設定">
                     <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                   </button>
@@ -1506,7 +1580,9 @@
         mode: 'task', listId, taskId, subId, title: t.text || '日時設定',
         startDate: t.startDate || '', startTime: t.startTime || '',
         dueDate: t.dueDate || '', dueTime: t.dueTime || '',
-        recurrence: t.recurrence ? { ...t.recurrence } : { frequency: 'none', excludeHolidays: false, monthlyEndOfMonth: false, baseMode: 'scheduled', endDate: '' },
+        recurrence: t.recurrence
+          ? { interval: 1, monthlyDayOfMonth: null, ...t.recurrence }
+          : { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' },
         editingEnd, calYear: ym.year, calMonth: ym.month
       };
       renderScheduleModal();
@@ -1519,7 +1595,9 @@
         mode: 'draft', listId, title: '新規タスクの日時設定',
         startDate: d.startDate || '', startTime: d.startTime || '',
         dueDate: d.dueDate || '', dueTime: d.dueTime || '',
-        recurrence: d.recurrence ? { ...d.recurrence } : { frequency: 'none', excludeHolidays: false, monthlyEndOfMonth: false, baseMode: 'scheduled', endDate: '' },
+        recurrence: d.recurrence
+          ? { interval: 1, monthlyDayOfMonth: null, ...d.recurrence }
+          : { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' },
         editingEnd, calYear: ym.year, calMonth: ym.month
       };
       renderScheduleModal();
@@ -1553,19 +1631,48 @@
     function clearAllSchedule() {
       if (!schedCtx) return;
       schedCtx.startDate = schedCtx.startTime = schedCtx.dueDate = schedCtx.dueTime = '';
-      schedCtx.recurrence = { frequency: 'none', excludeHolidays: false, monthlyEndOfMonth: false, baseMode: 'scheduled', endDate: '' };
+      schedCtx.recurrence = { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' };
       renderScheduleModal();
     }
     function setSchedRecFrequency(freq) {
       if (!schedCtx) return;
       schedCtx.recurrence.frequency = freq;
+      if (freq === 'monthly' && !schedCtx.recurrence.monthlyDayOfMonth) {
+        const base = parseIso(schedCtx.dueDate || schedCtx.startDate) || new Date();
+        schedCtx.recurrence.monthlyDayOfMonth = base.getDate();
+      }
+      renderScheduleModal();
+    }
+    function adjustSchedRecInterval(delta) {
+      if (!schedCtx) return;
+      const cur = Number(schedCtx.recurrence.interval) || 1;
+      schedCtx.recurrence.interval = Math.max(1, Math.min(99, cur + delta));
+      renderScheduleModal();
+    }
+    function setSchedRecMonthEnd(isEom) {
+      if (!schedCtx) return;
+      schedCtx.recurrence.monthlyEndOfMonth = isEom;
+      if (!isEom && !schedCtx.recurrence.monthlyDayOfMonth) {
+        const base = parseIso(schedCtx.dueDate || schedCtx.startDate) || new Date();
+        schedCtx.recurrence.monthlyDayOfMonth = base.getDate();
+      }
+      renderScheduleModal();
+    }
+    function adjustSchedRecDom(delta) {
+      if (!schedCtx) return;
+      const base = parseIso(schedCtx.dueDate || schedCtx.startDate) || new Date();
+      const cur = Number(schedCtx.recurrence.monthlyDayOfMonth) || base.getDate();
+      schedCtx.recurrence.monthlyDayOfMonth = Math.max(1, Math.min(31, cur + delta));
+      renderScheduleModal();
+    }
+    function setSchedRecBase(mode) {
+      if (!schedCtx) return;
+      schedCtx.recurrence.baseMode = mode;
       renderScheduleModal();
     }
     function updateSchedRecOption() {
       if (!schedCtx) return;
       schedCtx.recurrence.excludeHolidays = !!document.getElementById('sched-rec-exclude-holidays')?.checked;
-      schedCtx.recurrence.monthlyEndOfMonth = !!document.getElementById('sched-rec-eom')?.checked;
-      schedCtx.recurrence.baseMode = document.getElementById('sched-rec-base')?.value || 'scheduled';
       schedCtx.recurrence.endDate = document.getElementById('sched-rec-end')?.value || '';
       renderScheduleModal();
     }
@@ -1689,7 +1796,7 @@
       ).join('');
 
       // 繰り返し設定UIの描画
-      const rec = schedCtx.recurrence || { frequency: 'none', excludeHolidays: false, monthlyEndOfMonth: false, baseMode: 'scheduled', endDate: '' };
+      const rec = schedCtx.recurrence || { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' };
       document.getElementById('sched-rec-summary').textContent = recurrenceSummary(rec);
       const freqs = [['none','なし'],['daily','日'],['weekly','週'],['monthly','月'],['weekdays','平日'],['yearly','年']];
       document.getElementById('sched-rec-freq-grid').innerHTML = freqs.map(([k, lbl]) =>
@@ -1697,11 +1804,24 @@
       ).join('');
       const isRecActive = rec.frequency && rec.frequency !== 'none';
       document.getElementById('sched-rec-options').classList.toggle('hidden', !isRecActive);
+      document.getElementById('sched-rec-interval-row').classList.toggle('hidden', rec.frequency === 'weekdays');
+      const unitMap = { daily: '日ごと', weekly: '週間ごと', monthly: 'ヶ月ごと', yearly: '年ごと' };
+      document.getElementById('sched-rec-interval-label').textContent = `${Math.max(1, Number(rec.interval) || 1)}${unitMap[rec.frequency] || ''}`;
+
       document.getElementById('sched-rec-holiday-row').classList.toggle('hidden', rec.frequency !== 'weekdays');
       document.getElementById('sched-rec-eom-row').classList.toggle('hidden', rec.frequency !== 'monthly');
       document.getElementById('sched-rec-exclude-holidays').checked = !!rec.excludeHolidays;
-      document.getElementById('sched-rec-eom').checked = !!rec.monthlyEndOfMonth;
-      document.getElementById('sched-rec-base').value = rec.baseMode || 'scheduled';
+
+      const isEom = !!rec.monthlyEndOfMonth;
+      document.getElementById('sched-rec-month-day-btn').style.cssText = !isEom ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);';
+      document.getElementById('sched-rec-month-eom-btn').style.cssText = isEom ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);';
+      document.getElementById('sched-rec-dom-row').classList.toggle('hidden', isEom);
+      const fallbackDay = (parseIso(schedCtx.dueDate || schedCtx.startDate) || new Date()).getDate();
+      document.getElementById('sched-rec-dom-label').textContent = `毎月 ${Number(rec.monthlyDayOfMonth) || fallbackDay}日`;
+
+      const isSchedBase = (rec.baseMode || 'scheduled') === 'scheduled';
+      document.getElementById('sched-rec-base-scheduled').style.cssText = isSchedBase ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);';
+      document.getElementById('sched-rec-base-completed').style.cssText = !isSchedBase ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);';
       document.getElementById('sched-rec-end').value = rec.endDate || '';
     }
     function saveScheduleModal() {
