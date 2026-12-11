@@ -76,24 +76,28 @@ function formatSyncTime() {
 function updateHeaderAccountUI() {
   const btn = document.getElementById('btn-account-modal');
   const label = document.getElementById('header-account-label');
-  const icon = document.getElementById('header-account-icon');
+  const iconWrap = document.getElementById('header-account-icon-wrap');
   const statusBox = document.getElementById('file-sync-status');
   const statusLabel = document.getElementById('sync-status-label');
+  const dot = document.getElementById('sync-dot');
 
   if (currentUser) {
     const name = currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'アカウント');
     if (label) label.textContent = name;
-    if (icon) icon.className = 'fa-solid fa-user-check text-emerald-500 text-xs';
+    if (iconWrap) {
+      iconWrap.innerHTML = '<svg class="w-4 h-4" style="color: var(--ios-green);" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 4a3.2 3.2 0 1 1-3.2 3.2A3.2 3.2 0 0 1 12 6Zm0 13.4a7.3 7.3 0 0 1-5.8-2.9 6.3 6.3 0 0 1 11.6 0A7.3 7.3 0 0 1 12 19.4Z"/></svg>';
+    }
     if (btn) btn.title = `${currentUser.email || name}（アカウント設定）`;
     if (statusBox && statusLabel) {
-      statusBox.className = 'inline-flex items-center h-7 px-2.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 transition-all duration-300 shrink-0 leading-none';
-      const dot = statusBox.querySelector('#sync-dot');
-      if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0 mr-1.5';
+      if (dot) dot.style.background = 'var(--ios-green)';
       statusLabel.textContent = `同期:${formatSyncTime()}`;
     }
   } else {
     if (label) label.textContent = 'ログイン';
-    if (icon) icon.className = 'fa-regular fa-circle-user text-slate-500 dark:text-slate-300 text-xs';
+    if (iconWrap) {
+      iconWrap.innerHTML = '<svg class="w-4 h-4 text-sec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>';
+    }
+    if (dot) dot.style.background = 'var(--ios-orange)';
     if (btn) btn.title = 'ログイン・アカウント作成';
   }
   renderAccountModalState();
@@ -267,15 +271,13 @@ window.TodoFirebase = {
     const submitBtn = document.getElementById('fb-email-submit-btn');
     const resetBtn = document.getElementById('fb-reset-pw-btn');
 
+    btnLogin?.classList.toggle('active', tab === 'login');
+    btnSignup?.classList.toggle('active', tab === 'signup');
     if (tab === 'signup') {
-      btnSignup?.classList.add('bg-white', 'dark:bg-slate-700', 'text-amber-600', 'dark:text-amber-400', 'shadow-2xs');
-      btnLogin?.classList.remove('bg-white', 'dark:bg-slate-700', 'text-amber-600', 'dark:text-amber-400', 'shadow-2xs');
       nameWrap?.classList.remove('hidden');
       if (submitBtn) submitBtn.textContent = 'アカウントを作成';
       resetBtn?.classList.add('hidden');
     } else {
-      btnLogin?.classList.add('bg-white', 'dark:bg-slate-700', 'text-amber-600', 'dark:text-amber-400', 'shadow-2xs');
-      btnSignup?.classList.remove('bg-white', 'dark:bg-slate-700', 'text-amber-600', 'dark:text-amber-400', 'shadow-2xs');
       nameWrap?.classList.add('hidden');
       if (submitBtn) submitBtn.textContent = 'メールでログイン';
       resetBtn?.classList.remove('hidden');
@@ -287,8 +289,11 @@ window.TodoFirebase = {
     if (!input) return;
     const isHidden = input.type === 'password';
     input.type = isHidden ? 'text' : 'password';
-    const icon = btnEl?.querySelector('i');
-    if (icon) icon.className = isHidden ? 'fa-regular fa-eye-slash text-xs' : 'fa-regular fa-eye text-xs';
+    if (btnEl) {
+      btnEl.innerHTML = isHidden
+        ? '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/></svg>'
+        : '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    }
   },
 
   async loginWithGoogle() {

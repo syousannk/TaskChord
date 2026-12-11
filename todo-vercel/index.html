@@ -3,51 +3,147 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TaskChord - Todo管理</title>
+  <title>TaskChord</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['-apple-system', 'BlinkMacSystemFont', '"Hiragino Sans"', '"Noto Sans JP"', 'sans-serif']
-          }
-        }
-      }
-    };
+    tailwind.config = { darkMode: 'class' };
   </script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
+    :root {
+      --bg-grouped: #f2f2f7;
+      --bg-surface: #ffffff;
+      --bg-secondary: #f2f2f7;
+      --bg-tertiary: #e5e5ea;
+      --bg-chrome: rgba(255, 255, 255, 0.86);
+      --text-primary: #000000;
+      --text-secondary: #6c6c70;
+      --text-tertiary: #8e8e93;
+      --separator: rgba(60, 60, 67, 0.16);
+      --separator-soft: rgba(60, 60, 67, 0.09);
+      --ios-blue: #007aff;
+      --ios-green: #34c759;
+      --ios-red: #ff3b30;
+      --ios-orange: #ff9500;
+      --seg-track: rgba(118, 118, 128, 0.12);
+      --seg-thumb: #ffffff;
+    }
+    .dark {
+      --bg-grouped: #000000;
+      --bg-surface: #1c1c1e;
+      --bg-secondary: #2c2c2e;
+      --bg-tertiary: #3a3a3c;
+      --bg-chrome: rgba(28, 28, 30, 0.86);
+      --text-primary: #ffffff;
+      --text-secondary: #98989d;
+      --text-tertiary: #636366;
+      --separator: rgba(84, 84, 88, 0.55);
+      --separator-soft: rgba(84, 84, 88, 0.32);
+      --ios-blue: #0a84ff;
+      --ios-green: #30d158;
+      --ios-red: #ff453a;
+      --ios-orange: #ff9f0a;
+      --seg-track: rgba(118, 118, 128, 0.24);
+      --seg-thumb: #636366;
+    }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { height: 100%; margin: 0; overflow: hidden; }
+    html, body {
+      height: 100%; margin: 0; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+      background: var(--bg-grouped);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+    .chrome-bar {
+      background: var(--bg-chrome);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+    }
+    .surface { background: var(--bg-surface); }
+    .surface-secondary { background: var(--bg-secondary); }
+    .surface-grouped { background: var(--bg-grouped); }
+    .hairline-b { border-bottom: 1px solid var(--separator); }
+    .hairline-t { border-top: 1px solid var(--separator); }
+    .hairline { border: 1px solid var(--separator); }
+    .hairline-soft-t { border-top: 1px solid var(--separator-soft); }
+    .text-sec { color: var(--text-secondary); }
+    .text-tert { color: var(--text-tertiary); }
+    .tabular { font-variant-numeric: tabular-nums; }
     .line-clamp-2 {
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    .thin-scroll::-webkit-scrollbar { height: 7px; width: 6px; }
-    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 999px; }
+
+    /* iOS風トグルスイッチ */
+    .ios-switch {
+      position: relative; width: 44px; height: 26px; flex-shrink: 0;
+      appearance: none; -webkit-appearance: none;
+      background: rgba(120, 120, 128, 0.28);
+      border-radius: 999px; cursor: pointer; transition: background 0.2s ease;
+    }
+    .ios-switch:checked { background: var(--ios-green); }
+    .ios-switch::after {
+      content: ""; position: absolute; top: 2px; left: 2px;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.22);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ios-switch:checked::after { transform: translateX(18px); }
+
+    /* iOS風セグメントコントロール */
+    .ios-segmented {
+      display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+      padding: 2px; border-radius: 9px; background: var(--seg-track);
+    }
+    .ios-seg-btn {
+      padding: 5px 8px; border-radius: 7px; font-size: 12px; font-weight: 600;
+      color: var(--text-secondary); transition: all 0.16s ease;
+    }
+    .ios-seg-btn.active {
+      background: var(--seg-thumb); color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+    }
+
+    /* スクロールバー */
+    .thin-scroll::-webkit-scrollbar { height: 6px; width: 5px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(142, 142, 147, 0.32); border-radius: 999px; }
     .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+
+    /* iOS風インセットグループフォーム */
+    .ios-group {
+      background: var(--bg-surface);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .ios-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 14px; gap: 10px; min-height: 44px;
+    }
+    .ios-row + .ios-row { border-top: 1px solid var(--separator-soft); }
+    .ios-section-title {
+      font-size: 12px; font-weight: 500; color: var(--text-secondary);
+      padding: 0 12px 6px; letter-spacing: 0.01em;
+    }
   </style>
 </head>
-<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col h-full select-none">
+<body class="flex flex-col h-full select-none">
 
-  <!-- 上部ヘッダー -->
-  <header class="h-12 px-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 shrink-0 z-30">
-    <!-- 左: 同期ステータス -->
-    <button id="file-sync-status" type="button" onclick="window.TodoFirebase?.syncNow()" class="inline-flex items-center h-7 px-2.5 rounded-full text-xs font-medium bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0 leading-none" title="クリックで今すぐ同期">
-      <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500 shrink-0 mr-1.5"></span>
-      <span id="sync-status-label" class="whitespace-nowrap text-[11px]">ローカル</span>
+  <!-- 上部ナビゲーションバー（iOS統一） -->
+  <header class="chrome-bar hairline-b h-12 px-3 flex items-center gap-2 shrink-0 z-30">
+    <!-- 左: 同期ステータス（「同期:日時」統一） -->
+    <button id="file-sync-status" type="button" onclick="window.TodoFirebase?.syncNow()" class="inline-flex items-center h-7 px-2.5 rounded-full text-[11px] font-semibold surface-secondary shrink-0 leading-none transition active:opacity-70" title="クリックで今すぐ同期">
+      <span id="sync-dot" class="w-1.5 h-1.5 rounded-full shrink-0 mr-1.5" style="background: var(--ios-orange);"></span>
+      <span id="sync-status-label" class="whitespace-nowrap tabular">ローカル</span>
     </button>
 
-    <!-- 検索 -->
-    <div class="relative flex-1 max-w-sm">
-      <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
-      <input id="search-input" type="text" placeholder="タスクを検索..." class="w-full pl-7 pr-6 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-amber-500 focus:bg-white dark:focus:bg-slate-900 outline-none transition" />
-      <button id="search-clear-btn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">
-        <i class="fa-solid fa-xmark"></i>
+    <!-- 検索バー（iOS SearchBar調） -->
+    <div class="relative flex-1 max-w-xs">
+      <svg class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-tert pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search-input" type="text" placeholder="検索" class="w-full h-8 pl-8 pr-7 text-[13px] rounded-[10px] surface-secondary outline-none transition placeholder:text-[color:var(--text-tertiary)]" />
+      <button id="search-clear-btn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-tert hover:opacity-80">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 12.3a1 1 0 0 1-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 0 1-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 0 1 1.4-1.4l2.3 2.3 2.3-2.3a1 1 0 0 1 1.4 1.4L13.4 12Z"/></svg>
       </button>
     </div>
 
@@ -56,105 +152,140 @@
     <!-- 右側アクション -->
     <div class="flex items-center gap-1.5 shrink-0">
       <!-- PC用 Undo / Redo -->
-      <div class="hidden md:flex items-center h-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-hidden">
-        <button id="btn-undo-pc" onclick="handleUndo()" disabled class="h-full px-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-30" title="元に戻す"><i class="fa-solid fa-rotate-left text-xs"></i></button>
-        <div class="w-px h-3.5 bg-slate-200 dark:bg-slate-700"></div>
-        <button id="btn-redo-pc" onclick="handleRedo()" disabled class="h-full px-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-30" title="やり直す"><i class="fa-solid fa-rotate-right text-xs"></i></button>
+      <div class="hidden md:flex items-center h-8 rounded-[9px] surface-secondary overflow-hidden">
+        <button id="btn-undo-pc" onclick="handleUndo()" disabled class="h-full px-2.5 flex items-center justify-center disabled:opacity-30 hover:opacity-75" title="元に戻す">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+        </button>
+        <div class="w-px h-4" style="background: var(--separator);"></div>
+        <button id="btn-redo-pc" onclick="handleRedo()" disabled class="h-full px-2.5 flex items-center justify-center disabled:opacity-30 hover:opacity-75" title="やり直す">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+        </button>
       </div>
 
-      <!-- 新規リスト追加（PCで便利） -->
-      <button type="button" onclick="openListModal(null)" class="hidden md:inline-flex items-center gap-1 h-7 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition" title="新しいリストを作成">
-        <i class="fa-solid fa-plus text-[10px]"></i><span>リスト追加</span>
+      <!-- PC用 リスト追加 -->
+      <button type="button" onclick="openListModal(null)" class="hidden md:inline-flex items-center gap-1 h-8 px-3 rounded-[9px] text-white text-xs font-semibold transition active:opacity-80" style="background: var(--ios-blue);" title="新しいリストを作成">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>リスト追加</span>
       </button>
 
-      <!-- 完了表示切替（全タブ共通） -->
-      <button id="btn-global-hide-done" type="button" onclick="toggleGlobalHideCompleted()" class="h-7 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-medium flex items-center gap-1.5 transition" title="完了タスクの表示/非表示（全タブ共通）">
-        <i id="icon-global-hide-done" class="fa-regular fa-eye text-xs"></i>
-        <span class="hidden sm:inline text-[11px]" id="label-global-hide-done">すべて</span>
+      <!-- 完了非表示トグル（全タブ共通） -->
+      <button id="btn-global-hide-done" type="button" onclick="toggleGlobalHideCompleted()" class="h-8 px-2.5 rounded-[9px] surface-secondary text-xs font-medium flex items-center gap-1.5 transition active:opacity-70" title="完了タスクの表示/非表示（全タブ共通）">
+        <span id="icon-global-hide-done" class="flex items-center"></span>
+        <span class="hidden sm:inline text-[12px]" id="label-global-hide-done">すべて</span>
       </button>
 
       <!-- アカウント設定 -->
-      <button id="btn-account-modal" type="button" onclick="window.TodoFirebase?.openModal()" class="h-7 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-medium flex items-center gap-1.5 transition" title="アカウント設定">
-        <i id="header-account-icon" class="fa-regular fa-circle-user text-slate-500 dark:text-slate-300 text-xs"></i>
-        <span id="header-account-label" class="text-[11px] max-w-[90px] truncate">ログイン</span>
+      <button id="btn-account-modal" type="button" onclick="window.TodoFirebase?.openModal()" class="h-8 px-2.5 rounded-[9px] surface-secondary text-xs font-medium flex items-center gap-1.5 transition active:opacity-70" title="アカウント設定">
+        <span id="header-account-icon-wrap" class="flex items-center">
+          <svg class="w-4 h-4 text-sec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+        </span>
+        <span id="header-account-label" class="text-[12px] max-w-[96px] truncate">ログイン</span>
       </button>
 
-      <!-- 総合設定 -->
-      <button type="button" onclick="openSettingsModal()" class="w-7 h-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition" title="設定">
-        <i class="fa-solid fa-gear text-xs"></i>
+      <!-- 設定 -->
+      <button type="button" onclick="openSettingsModal()" class="w-8 h-8 rounded-[9px] surface-secondary flex items-center justify-center transition active:opacity-70" title="設定">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
       </button>
     </div>
   </header>
 
-  <!-- メインエリア：PCは横並びマルチカラムボード、スマホは1タブ表示 -->
+  <!-- メインエリア：PCは横並びマルチカラム、スマホは1タブ表示 -->
   <main id="board-root" class="flex-1 overflow-hidden relative flex flex-col">
     <div id="columns-container" class="w-full h-full flex flex-col md:flex-row md:gap-3 md:p-3 md:overflow-x-auto thin-scroll"></div>
   </main>
 
-  <!-- スマホ専用 下部バー（元に戻す/やり直し + タブバー + 一覧切替 + 追加） -->
-  <nav id="mobile-bottom-bar" class="md:hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex items-center gap-1.5 shrink-0 z-30">
-    <div class="flex items-center h-9 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0">
-      <button id="btn-undo-sp" onclick="handleUndo()" disabled class="w-8 h-full flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-30"><i class="fa-solid fa-rotate-left text-xs"></i></button>
-      <div class="w-px h-4 bg-slate-300 dark:bg-slate-700"></div>
-      <button id="btn-redo-sp" onclick="handleRedo()" disabled class="w-8 h-full flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-30"><i class="fa-solid fa-rotate-right text-xs"></i></button>
+  <!-- スマホ専用 下部タブバー（iPhoneアプリと同一構造） -->
+  <nav id="mobile-bottom-bar" class="md:hidden chrome-bar hairline-t px-2 py-1.5 flex items-center gap-1.5 shrink-0 z-30">
+    <div class="flex items-center h-9 rounded-[10px] surface-secondary overflow-hidden shrink-0">
+      <button id="btn-undo-sp" onclick="handleUndo()" disabled class="w-8 h-full flex items-center justify-center disabled:opacity-30">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      </button>
+      <div class="w-px h-4" style="background: var(--separator);"></div>
+      <button id="btn-redo-sp" onclick="handleRedo()" disabled class="w-8 h-full flex items-center justify-center disabled:opacity-30">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+      </button>
     </div>
     <div id="mobile-tabs-strip" class="flex-1 flex items-center gap-1.5 overflow-x-auto thin-scroll py-0.5"></div>
-    <button type="button" onclick="openTabSwitchModal()" class="w-8 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0" title="タブ一覧">
-      <i class="fa-solid fa-layer-group text-xs"></i>
+    <button type="button" onclick="openTabSwitchModal()" class="w-8 h-9 rounded-[10px] surface-secondary flex items-center justify-center shrink-0" title="タブ一覧">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
-    <button type="button" onclick="openListModal(null)" class="w-8 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0" title="新規リスト">
-      <i class="fa-solid fa-plus text-xs"></i>
+    <button type="button" onclick="openListModal(null)" class="w-8 h-9 rounded-[10px] surface-secondary flex items-center justify-center shrink-0" title="新規タブ">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     </button>
   </nav>
 
-  <!-- 1. 日時＆時間設定モーダル（下部固定ドック＋独自時間UI） -->
-  <div id="modal-schedule" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-3" onclick="closeScheduleModal()">
-    <div class="bg-slate-100 dark:bg-slate-950 w-full sm:max-w-md h-[92vh] sm:h-[88vh] sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden" onclick="event.stopPropagation()">
-      <div class="px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
-        <span id="sched-modal-title" class="font-bold text-sm truncate">日時設定</span>
-        <button type="button" onclick="closeScheduleModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"><i class="fa-solid fa-xmark"></i></button>
+  <!-- 1. 日時設定モーダル（常時表示の日本語グラフィカルカレンダー＋24時間ダイレクトUI＋下部固定ドック） -->
+  <div id="modal-schedule" class="hidden fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center sm:p-4" onclick="closeScheduleModal()">
+    <div class="surface-grouped w-full sm:max-w-[430px] h-[94vh] sm:h-[90vh] sm:rounded-[18px] rounded-t-[18px] hairline overflow-hidden flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
+        <span id="sched-modal-title" class="font-semibold text-[15px] truncate">日時設定</span>
+        <button type="button" onclick="closeScheduleModal()" class="w-7 h-7 rounded-full surface-secondary flex items-center justify-center text-sec">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
 
-      <!-- スクロール領域：カレンダー＋独自時間入力 -->
+      <!-- 上部スクロール領域：常時表示グラフィカルカレンダー＋ダイレクト時間入力 -->
       <div class="flex-1 overflow-y-auto p-3 space-y-3 thin-scroll">
-        <!-- 日付入力 -->
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200/80 dark:border-slate-800">
+        <!-- iOS Graphical DatePicker 準拠の月間カレンダー -->
+        <div class="surface rounded-[14px] p-3">
           <div class="flex items-center justify-between mb-2">
-            <span id="sched-cal-label" class="text-xs font-bold text-amber-600 dark:text-amber-400">終了日を選択</span>
-            <span id="sched-cal-preview" class="text-xs font-bold">未設定</span>
-          </div>
-          <input id="sched-date-input" type="date" onchange="onScheduleDatePicked(this.value)" class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none" />
-        </div>
-
-        <!-- 独自ダイレクト時間入力UI（24時間表記） -->
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5">
-              <i class="fa-regular fa-clock text-amber-500 text-xs"></i>
-              <span id="sched-time-preview" class="text-sm font-bold font-mono">時間未設定</span>
+            <div class="flex items-center gap-2">
+              <span id="cal-month-title" class="text-[15px] font-bold tabular">2026年12月</span>
+              <button type="button" onclick="jumpCalendarToday()" class="px-2 py-0.5 rounded-md surface-secondary text-[11px] font-semibold" style="color: var(--ios-blue);">今月</button>
             </div>
             <div class="flex items-center gap-1">
-              <button type="button" onclick="adjustScheduleTime(-15)" class="px-2 py-1 text-[11px] font-bold rounded-lg bg-slate-100 dark:bg-slate-800">-15分</button>
-              <button type="button" onclick="adjustScheduleTime(-5)" class="px-2 py-1 text-[11px] font-bold rounded-lg bg-slate-100 dark:bg-slate-800">-5分</button>
-              <button type="button" onclick="adjustScheduleTime(5)" class="px-2 py-1 text-[11px] font-bold rounded-lg bg-slate-100 dark:bg-slate-800">+5分</button>
-              <button type="button" onclick="adjustScheduleTime(15)" class="px-2 py-1 text-[11px] font-bold rounded-lg bg-slate-100 dark:bg-slate-800">+15分</button>
-              <button type="button" onclick="clearScheduleTime()" class="px-1.5 py-1 text-slate-400 hover:text-rose-500"><i class="fa-solid fa-circle-xmark text-xs"></i></button>
+              <button type="button" onclick="shiftCalendarMonth(-1)" class="w-7 h-7 rounded-full surface-secondary flex items-center justify-center" title="前月">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <button type="button" onclick="shiftCalendarMonth(1)" class="w-7 h-7 rounded-full surface-secondary flex items-center justify-center" title="翌月">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
             </div>
           </div>
 
-          <div id="sched-time-presets" class="flex gap-1.5 overflow-x-auto pb-1 thin-scroll"></div>
+          <div class="grid grid-cols-7 text-center text-[11px] font-semibold mb-1">
+            <span style="color: var(--ios-red);">日</span>
+            <span class="text-sec">月</span>
+            <span class="text-sec">火</span>
+            <span class="text-sec">水</span>
+            <span class="text-sec">木</span>
+            <span class="text-sec">金</span>
+            <span style="color: var(--ios-blue);">土</span>
+          </div>
+          <div id="sched-calendar-grid" class="grid grid-cols-7 gap-y-1 text-center"></div>
+        </div>
+
+        <!-- ダイレクト時間入力UI（24時間表記） -->
+        <div class="surface rounded-[14px] p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-sec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>
+              <span id="sched-time-preview" class="text-[14px] font-bold tabular">時間未設定</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="adjustScheduleTime(-15)" class="px-2 py-1 text-[11px] font-semibold rounded-[7px] surface-secondary">-15分</button>
+              <button type="button" onclick="adjustScheduleTime(-5)" class="px-2 py-1 text-[11px] font-semibold rounded-[7px] surface-secondary">-5分</button>
+              <button type="button" onclick="adjustScheduleTime(5)" class="px-2 py-1 text-[11px] font-semibold rounded-[7px] surface-secondary">+5分</button>
+              <button type="button" onclick="adjustScheduleTime(15)" class="px-2 py-1 text-[11px] font-semibold rounded-[7px] surface-secondary">+15分</button>
+              <button type="button" onclick="clearScheduleTime()" class="w-6 h-6 flex items-center justify-center text-tert hover:opacity-75" title="時間クリア">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 12.3a1 1 0 0 1-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 0 1-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 0 1 1.4-1.4l2.3 2.3 2.3-2.3a1 1 0 0 1 1.4 1.4L13.4 12Z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="sched-time-presets" class="flex gap-1.5 overflow-x-auto pb-0.5 thin-scroll"></div>
 
           <div>
-            <div class="text-[10px] font-bold text-slate-400 mb-1">時</div>
+            <div class="text-[11px] font-semibold text-sec mb-1">時</div>
             <div id="sched-hour-grid" class="space-y-1"></div>
           </div>
 
           <div>
             <div class="flex items-center justify-between mb-1">
-              <span class="text-[10px] font-bold text-slate-400">分</span>
+              <span class="text-[11px] font-semibold text-sec">分</span>
               <div class="flex gap-1">
-                <button type="button" onclick="adjustScheduleTime(-1)" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 dark:bg-slate-800">−1分</button>
-                <button type="button" onclick="adjustScheduleTime(1)" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 dark:bg-slate-800">+1分</button>
+                <button type="button" onclick="adjustScheduleTime(-1)" class="px-2 py-0.5 text-[10px] font-semibold rounded-full surface-secondary">−1分</button>
+                <button type="button" onclick="adjustScheduleTime(1)" class="px-2 py-0.5 text-[10px] font-semibold rounded-full surface-secondary">+1分</button>
               </div>
             </div>
             <div id="sched-minute-grid" class="grid grid-cols-6 gap-1"></div>
@@ -162,276 +293,289 @@
         </div>
       </div>
 
-      <!-- 下部固定ドック：開始・終了サマリー＋上下7個ずつのクイック設定＋アクションバー -->
-      <div class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-3 pt-2.5 pb-3 space-y-2 shrink-0">
+      <!-- 下部固定ドック：開始・終了サマリー＋上下7個ずつのクイック設定＋下部アクションバー -->
+      <div class="surface hairline-t px-3 pt-2.5 pb-3 space-y-2 shrink-0">
         <div class="grid grid-cols-2 gap-2">
-          <div id="sched-card-start" onclick="setScheduleSide(false)" class="cursor-pointer rounded-xl p-2 border-2 transition">
-            <div class="flex items-center justify-between text-[10px] font-bold mb-0.5">
-              <span>開始日時 <span id="sched-badge-start" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[9px]">編集中</span></span>
-              <button type="button" onclick="event.stopPropagation(); clearScheduleSide(false)" class="text-slate-400 hover:text-rose-500"><i class="fa-solid fa-circle-xmark"></i></button>
+          <div id="sched-card-start" onclick="setScheduleSide(false)" class="cursor-pointer rounded-[11px] px-2.5 py-2 border-[1.5px] transition">
+            <div class="flex items-center justify-between text-[11px] font-semibold mb-0.5">
+              <span class="flex items-center gap-1">開始日時 <span id="sched-badge-start" class="hidden px-1.5 py-[1px] rounded-full text-white text-[9px]" style="background: var(--ios-blue);">編集中</span></span>
+              <button type="button" onclick="event.stopPropagation(); clearScheduleSide(false)" class="text-tert">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 12.3a1 1 0 0 1-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 0 1-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 0 1 1.4-1.4l2.3 2.3 2.3-2.3a1 1 0 0 1 1.4 1.4L13.4 12Z"/></svg>
+              </button>
             </div>
-            <div id="sched-val-start" class="text-xs font-bold truncate">未設定</div>
+            <div id="sched-val-start" class="text-[12px] font-semibold truncate tabular">未設定</div>
           </div>
-          <div id="sched-card-due" onclick="setScheduleSide(true)" class="cursor-pointer rounded-xl p-2 border-2 transition">
-            <div class="flex items-center justify-between text-[10px] font-bold mb-0.5">
-              <span>終了日時 <span id="sched-badge-due" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[9px]">編集中</span></span>
-              <button type="button" onclick="event.stopPropagation(); clearScheduleSide(true)" class="text-slate-400 hover:text-rose-500"><i class="fa-solid fa-circle-xmark"></i></button>
+          <div id="sched-card-due" onclick="setScheduleSide(true)" class="cursor-pointer rounded-[11px] px-2.5 py-2 border-[1.5px] transition">
+            <div class="flex items-center justify-between text-[11px] font-semibold mb-0.5">
+              <span class="flex items-center gap-1">終了日時 <span id="sched-badge-due" class="hidden px-1.5 py-[1px] rounded-full text-white text-[9px]" style="background: var(--ios-blue);">編集中</span></span>
+              <button type="button" onclick="event.stopPropagation(); clearScheduleSide(true)" class="text-tert">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 12.3a1 1 0 0 1-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 0 1-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 0 1 1.4-1.4l2.3 2.3 2.3-2.3a1 1 0 0 1 1.4 1.4L13.4 12Z"/></svg>
+              </button>
             </div>
-            <div id="sched-val-due" class="text-xs font-bold truncate">未設定</div>
+            <div id="sched-val-due" class="text-[12px] font-semibold truncate tabular">未設定</div>
           </div>
         </div>
 
         <!-- クイック1段目（7項目） -->
-        <div class="grid grid-cols-7 gap-1 text-[11px] font-bold">
-          <button type="button" onclick="applyScheduleQuickPreset('today')" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500 hover:text-white transition">今日</button>
-          <button type="button" onclick="applyScheduleQuickPreset('tomorrow')" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500 hover:text-white transition">明日</button>
-          <button type="button" onclick="applyScheduleQuickPreset('dayAfter')" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500 hover:text-white transition">明後日</button>
-          <button type="button" onclick="applyScheduleQuickPreset('nextMon')" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500 hover:text-white transition">来週月</button>
-          <button type="button" onclick="applyScheduleQuickPreset('thisWknd')" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500 hover:text-white transition">今週末</button>
-          <button type="button" onclick="applyScheduleQuickPreset('nextWknd')" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500 hover:text-white transition">来週末</button>
-          <button type="button" onclick="applyScheduleQuickPreset('monthEnd')" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500 hover:text-white transition">月末</button>
+        <div class="grid grid-cols-7 gap-1 text-[11px] font-semibold">
+          <button type="button" onclick="applyScheduleQuickPreset('today')" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">今日</button>
+          <button type="button" onclick="applyScheduleQuickPreset('tomorrow')" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">明日</button>
+          <button type="button" onclick="applyScheduleQuickPreset('dayAfter')" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">明後日</button>
+          <button type="button" onclick="applyScheduleQuickPreset('nextMon')" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">来週月</button>
+          <button type="button" onclick="applyScheduleQuickPreset('thisWknd')" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">今週末</button>
+          <button type="button" onclick="applyScheduleQuickPreset('nextWknd')" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">来週末</button>
+          <button type="button" onclick="applyScheduleQuickPreset('monthEnd')" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">月末</button>
         </div>
 
         <!-- クイック2段目（7項目） -->
-        <div class="grid grid-cols-7 gap-1 text-[11px] font-bold">
-          <button type="button" onclick="adjustScheduleDate('month', -1)" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">-1月</button>
-          <button type="button" onclick="adjustScheduleDate('day', -7)" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">-1週</button>
-          <button type="button" onclick="adjustScheduleDate('day', -1)" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">-1日</button>
-          <button type="button" onclick="adjustScheduleDate('day', 1)" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">+1日</button>
-          <button type="button" onclick="adjustScheduleDate('day', 7)" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">+1週</button>
-          <button type="button" onclick="adjustScheduleDate('month', 1)" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">+1月</button>
-          <button type="button" onclick="copyOppositeDate()" class="py-1.5 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">同日</button>
+        <div class="grid grid-cols-7 gap-1 text-[11px] font-semibold tabular">
+          <button type="button" onclick="adjustScheduleDate('month', -1)" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">-1月</button>
+          <button type="button" onclick="adjustScheduleDate('day', -7)" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">-1週</button>
+          <button type="button" onclick="adjustScheduleDate('day', -1)" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">-1日</button>
+          <button type="button" onclick="adjustScheduleDate('day', 1)" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">+1日</button>
+          <button type="button" onclick="adjustScheduleDate('day', 7)" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">+1週</button>
+          <button type="button" onclick="adjustScheduleDate('month', 1)" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">+1月</button>
+          <button type="button" onclick="copyOppositeDate()" class="py-1.5 rounded-[7px] font-semibold" style="background: rgba(0,122,255,0.12); color: var(--ios-blue);">同日</button>
         </div>
 
-        <!-- アクションバー -->
         <div class="flex items-center gap-2 pt-1">
-          <button type="button" onclick="clearAllSchedule()" class="px-3 py-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-bold">すべてクリア</button>
+          <button type="button" onclick="clearAllSchedule()" class="px-3 py-2 rounded-[10px] text-xs font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">すべてクリア</button>
           <div class="flex-1"></div>
-          <button type="button" onclick="closeScheduleModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold">キャンセル</button>
-          <button type="button" onclick="saveScheduleModal()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">完了</button>
+          <button type="button" onclick="closeScheduleModal()" class="px-4 py-2 rounded-[10px] surface-secondary text-sec text-xs font-semibold">キャンセル</button>
+          <button type="button" onclick="saveScheduleModal()" class="px-5 py-2 rounded-[10px] text-white text-xs font-semibold" style="background: var(--ios-blue);">完了</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 2. リスト（タブ）作成・編集モーダル -->
-  <div id="modal-list" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3" onclick="closeListModal()">
-    <div class="bg-white dark:bg-slate-900 w-[94vw] max-w-md max-h-[90vh] overflow-y-auto rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 text-xs" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
-        <span id="list-modal-title" class="font-bold text-sm">新しいリストを作成</span>
-        <button type="button" onclick="closeListModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+  <!-- 2. リスト（タブ）作成・編集モーダル（iOSインセットグループ調） -->
+  <div id="modal-list" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-3" onclick="closeListModal()">
+    <div class="surface-grouped w-[94vw] max-w-md max-h-[90vh] overflow-y-auto rounded-[18px] hairline flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
+        <button type="button" onclick="closeListModal()" class="text-[14px]" style="color: var(--ios-blue);">キャンセル</button>
+        <span id="list-modal-title" class="font-semibold text-[15px]">新しいリスト</span>
+        <button type="button" onclick="saveListModal()" class="text-[14px] font-semibold" style="color: var(--ios-blue);">保存</button>
       </div>
-      <div>
-        <label class="block mb-1 font-bold text-slate-500">リスト名</label>
-        <input id="list-title-input" type="text" placeholder="例: 業務、買い物、プロジェクトA" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:border-amber-500" />
-      </div>
-      <div class="space-y-2">
-        <div class="flex items-center justify-between">
-          <label class="font-bold text-slate-500">アクセントカラー</label>
-          <button type="button" onclick="pickBestDistinctColorForModal()" class="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>おすすめ色を自動選択</button>
+      <div class="p-4 space-y-4">
+        <div>
+          <div class="ios-section-title">リスト名</div>
+          <div class="ios-group">
+            <div class="ios-row">
+              <input id="list-title-input" type="text" placeholder="例: 業務、買い物、プロジェクトA" class="w-full bg-transparent text-[15px] outline-none" />
+            </div>
+          </div>
         </div>
-        <div class="flex gap-3 text-[11px]">
-          <label class="flex items-center gap-1.5 cursor-pointer"><input id="chk-exclude-used" type="checkbox" onchange="renderColorPaletteGrid()" /> 使用中の色を除外</label>
-          <label class="flex items-center gap-1.5 cursor-pointer"><input id="chk-avoid-similar" type="checkbox" onchange="renderColorPaletteGrid()" /> 似た色も除外</label>
+        <div>
+          <div class="flex items-center justify-between px-3 pb-1.5">
+            <span class="text-[12px] font-medium text-sec">アクセントカラー</span>
+            <button type="button" onclick="pickBestDistinctColorForModal()" class="text-[12px] font-semibold" style="color: var(--ios-blue);">おすすめ色を自動選択</button>
+          </div>
+          <div class="ios-group mb-2">
+            <div class="ios-row">
+              <span class="text-[14px]">使用中の色を除外</span>
+              <input id="chk-exclude-used" type="checkbox" class="ios-switch" onchange="renderColorPaletteGrid()" />
+            </div>
+            <div class="ios-row">
+              <span class="text-[14px]">他タブと似た色も除外</span>
+              <input id="chk-avoid-similar" type="checkbox" class="ios-switch" onchange="renderColorPaletteGrid()" />
+            </div>
+          </div>
+          <div id="list-color-grid" class="surface rounded-[12px] p-2 grid grid-cols-3 gap-1.5 max-h-52 overflow-y-auto thin-scroll"></div>
         </div>
-        <div id="list-color-grid" class="grid grid-cols-3 gap-1.5 max-h-56 overflow-y-auto thin-scroll p-0.5"></div>
-      </div>
-      <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
-        <button id="btn-delete-list" type="button" onclick="deleteEditingList()" class="hidden px-3 py-2 rounded-xl bg-rose-500/10 text-rose-600 font-bold">削除</button>
-        <div class="flex-1"></div>
-        <div class="flex gap-2">
-          <button type="button" onclick="closeListModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">キャンセル</button>
-          <button type="button" onclick="saveListModal()" class="px-5 py-2 rounded-xl bg-amber-500 text-white font-bold">保存</button>
+        <div id="btn-delete-list-wrap" class="hidden">
+          <div class="ios-group">
+            <button id="btn-delete-list" type="button" onclick="deleteEditingList()" class="w-full py-3 text-[14px] font-medium text-center" style="color: var(--ios-red);">このリストを削除</button>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 3. 総合設定モーダル -->
-  <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3" onclick="closeSettingsModal()">
-    <div class="bg-white dark:bg-slate-900 w-[94vw] max-w-md max-h-[90vh] overflow-y-auto rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 text-xs" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
-        <span class="font-bold text-sm"><i class="fa-solid fa-gear text-amber-500 mr-1.5"></i>設定</span>
-        <button type="button" onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+  <!-- 3. 総合設定モーダル（SwiftUI Form 準拠） -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-3" onclick="closeSettingsModal()">
+    <div class="surface-grouped w-[94vw] max-w-md max-h-[90vh] overflow-y-auto rounded-[18px] hairline flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
+        <span class="w-12"></span>
+        <span class="font-semibold text-[15px]">設定</span>
+        <button type="button" onclick="closeSettingsModal()" class="w-12 text-right text-[14px] font-semibold" style="color: var(--ios-blue);">完了</button>
       </div>
-
-      <div class="space-y-2.5">
-        <div class="font-bold text-slate-500">集約タブ（カラム）の表示</div>
-        <label class="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span>全タスク</span><input id="set-smart-all" type="checkbox" onchange="updateSettingsFromUI()" /></label>
-        <label class="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span>期限切れ</span><input id="set-smart-overdue" type="checkbox" onchange="updateSettingsFromUI()" /></label>
-        <label class="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span>今日のタスク</span><input id="set-smart-today" type="checkbox" onchange="updateSettingsFromUI()" /></label>
-      </div>
-
-      <div class="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-        <div class="font-bold text-slate-500">表示・タスク操作</div>
-        <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-800/70">
-          <span>外観モード</span>
-          <select id="set-appearance" onchange="updateSettingsFromUI()" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1">
-            <option value="system">端末の設定に合わせる</option>
-            <option value="light">ライト</option>
-            <option value="dark">ダーク</option>
-          </select>
+      <div class="p-4 space-y-5 text-[14px]">
+        <div>
+          <div class="ios-section-title">集約カラム・タブの表示</div>
+          <div class="ios-group">
+            <div class="ios-row"><span>全タスク</span><input id="set-smart-all" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
+            <div class="ios-row"><span>期限切れ</span><input id="set-smart-overdue" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
+            <div class="ios-row"><span>今日のタスク</span><input id="set-smart-today" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
+          </div>
         </div>
-        <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-800/70">
-          <span>新規タスクの追加位置</span>
-          <select id="set-insert-pos" onchange="updateSettingsFromUI()" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1">
-            <option value="bottom">一番下に追加</option>
-            <option value="top">一番上に追加</option>
-          </select>
-        </div>
-        <label class="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-800/70">
-          <span>完了タスクを非表示（全タブ共通）</span>
-          <input id="set-hide-done" type="checkbox" onchange="updateSettingsFromUI()" />
-        </label>
-        <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 space-y-1">
-          <div class="flex justify-between"><span>文字サイズ・行間（全タブ共通）</span><span id="set-density-val" class="font-bold text-amber-500">65%</span></div>
-          <input id="set-density" type="range" min="0" max="100" step="1" oninput="updateSettingsFromUI()" class="w-full accent-amber-500" />
-        </div>
-        <button type="button" onclick="autoAssignDistinctColors()" class="w-full py-2.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold hover:bg-amber-500/25 transition">
-          <i class="fa-solid fa-palette mr-1.5"></i>全リストを似た色が並ばないように自動配色
-        </button>
-      </div>
 
-      <div class="flex justify-end pt-2">
-        <button type="button" onclick="closeSettingsModal()" class="px-5 py-2 rounded-xl bg-amber-500 text-white font-bold">完了</button>
+        <div>
+          <div class="ios-section-title">外観・表示・タスク操作</div>
+          <div class="ios-group">
+            <div class="ios-row">
+              <span>外観モード</span>
+              <select id="set-appearance" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[14px] outline-none text-right">
+                <option value="system">端末の設定に合わせる</option>
+                <option value="light">ライト</option>
+                <option value="dark">ダーク</option>
+              </select>
+            </div>
+            <div class="ios-row">
+              <span>新規タスクの追加位置</span>
+              <select id="set-insert-pos" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[14px] outline-none text-right">
+                <option value="bottom">一番下に追加</option>
+                <option value="top">一番上に追加</option>
+              </select>
+            </div>
+            <div class="ios-row">
+              <span>完了タスクを非表示（全タブ共通）</span>
+              <input id="set-hide-done" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
+            </div>
+            <div class="ios-row flex-col !items-stretch gap-2">
+              <div class="flex justify-between">
+                <span>文字サイズ・行間（全タブ共通）</span>
+                <span id="set-density-val" class="text-[13px] font-semibold tabular" style="color: var(--ios-blue);">65%</span>
+              </div>
+              <input id="set-density" type="range" min="0" max="100" step="1" oninput="updateSettingsFromUI()" class="w-full" style="accent-color: var(--ios-blue);" />
+            </div>
+            <button type="button" onclick="autoAssignDistinctColors()" class="ios-row w-full text-left font-medium" style="color: var(--ios-blue);">
+              <span>全リストを似た色が並ばないように自動配色</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- 4. タブ一覧クイック切替モーダル（スマホ用） -->
-  <div id="modal-tab-switch" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end justify-center" onclick="closeTabSwitchModal()">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-md max-h-[85vh] overflow-y-auto rounded-t-3xl p-4 border-t border-slate-200 dark:border-slate-800 shadow-2xl space-y-3 text-xs" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-        <span class="font-bold text-sm">タブを切り替え</span>
-        <button type="button" onclick="closeTabSwitchModal()" class="text-slate-400 p-1"><i class="fa-solid fa-xmark"></i></button>
+  <!-- 4. タブ一覧クイック切替モーダル（スマホ用・全画面表示） -->
+  <div id="modal-tab-switch" class="hidden fixed inset-0 z-50 bg-black/45 flex items-end justify-center" onclick="closeTabSwitchModal()">
+    <div class="surface-grouped w-full max-w-md h-[90vh] overflow-y-auto rounded-t-[18px] hairline-t flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
+        <span class="font-semibold text-[15px]">タブを切り替え</span>
+        <button type="button" onclick="closeTabSwitchModal()" class="text-[14px] font-semibold" style="color: var(--ios-blue);">閉じる</button>
       </div>
-      <div id="tab-switch-list" class="space-y-1"></div>
+      <div id="tab-switch-list" class="p-4 space-y-4 overflow-y-auto flex-1"></div>
     </div>
   </div>
 
   <!-- 5. クイック日程ポップオーバー（開始日→終了日→下にカレンダー設定） -->
-  <div id="quick-date-popover" class="hidden fixed z-50 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-2 w-52 text-xs space-y-1.5"></div>
+  <div id="quick-date-popover" class="hidden fixed z-50 surface rounded-[14px] hairline p-1.5 w-52 text-[13px] space-y-0.5" style="box-shadow: 0 12px 32px rgba(0,0,0,0.18);"></div>
 
-  <!-- 6. アカウント設定・ログインモーダル（ログイン必須・Firebase表記なし） -->
-  <div id="modal-account" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3" onclick="window.TodoFirebase?.closeModal()">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 w-[94vw] max-w-md max-h-[90vh] overflow-y-auto text-xs flex flex-col gap-4" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
-        <span class="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 text-sm">
-          <i class="fa-solid fa-user-shield text-amber-500"></i>
-          <span>アカウント設定</span>
-        </span>
-        <button type="button" onclick="window.TodoFirebase?.closeModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
-          <i class="fa-solid fa-xmark text-sm"></i>
-        </button>
+  <!-- 6. アカウント設定・ログインモーダル（Enterキー認証対応・iOS Form調） -->
+  <div id="modal-account" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3" onclick="window.TodoFirebase?.closeModal()">
+    <div class="surface-grouped rounded-[18px] hairline w-[94vw] max-w-[400px] max-h-[90vh] overflow-y-auto flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
+        <span class="w-10"></span>
+        <span class="font-semibold text-[15px]">アカウント設定</span>
+        <button type="button" onclick="window.TodoFirebase?.closeModal()" class="w-10 text-right text-[14px] font-semibold" style="color: var(--ios-blue);">閉じる</button>
       </div>
 
-      <div id="fb-config-warning" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[11px] leading-relaxed">
-        サーバーの認証設定が未完了です。環境設定を確認してください。
-      </div>
-
-      <div id="fb-guest-panel" class="flex flex-col gap-3">
-        <p class="text-[11px] text-slate-500 dark:text-slate-400 text-center">ログインしてTodoを利用・クラウド同期します。</p>
-        <button type="button" onclick="window.TodoFirebase?.loginWithGoogle()" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold flex items-center justify-center gap-2.5 shadow-2xs transition">
-          <i class="fa-brands fa-google text-rose-500 text-sm"></i>
-          <span>Googleアカウントでログイン / 登録</span>
-        </button>
-
-        <div class="flex items-center gap-2 text-[11px] text-slate-400">
-          <div class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
-          <span>またはメールアドレスで</span>
-          <div class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
+      <div class="p-4 space-y-4 text-[14px]">
+        <div id="fb-config-warning" class="hidden p-3 rounded-[11px] text-[12px] leading-relaxed" style="background: rgba(255,149,0,0.12); color: var(--ios-orange);">
+          サーバーの認証設定が未完了です。環境設定を確認してください。
         </div>
 
-        <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
-          <button id="fb-tab-login" type="button" onclick="window.TodoFirebase?.switchAuthTab('login')" class="py-1.5 rounded-lg font-semibold bg-white dark:bg-slate-700 text-amber-600 dark:text-amber-400 shadow-2xs transition">ログイン</button>
-          <button id="fb-tab-signup" type="button" onclick="window.TodoFirebase?.switchAuthTab('signup')" class="py-1.5 rounded-lg font-semibold text-slate-600 dark:text-slate-300 transition">新規作成</button>
-        </div>
-
-        <div id="fb-signup-name-wrap" class="hidden">
-          <label class="block mb-1 text-slate-600 dark:text-slate-400 font-medium">表示名（任意）</label>
-          <input id="fb-auth-name" type="text" placeholder="例: 山田太郎" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:border-amber-500" />
-        </div>
-
-        <div>
-          <label class="block mb-1 text-slate-600 dark:text-slate-400 font-medium">メールアドレス</label>
-          <input id="fb-auth-email" type="email" placeholder="you@example.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:border-amber-500" />
-        </div>
-
-        <div>
-          <label class="block mb-1 text-slate-600 dark:text-slate-400 font-medium">パスワード（6文字以上）</label>
-          <div class="relative">
-            <input id="fb-auth-password" type="password" placeholder="パスワードを入力" class="w-full px-3 py-2 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:border-amber-500" />
-            <button type="button" onclick="window.TodoFirebase?.togglePasswordVisibility('fb-auth-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"><i class="fa-regular fa-eye text-xs"></i></button>
-          </div>
-        </div>
-
-        <button id="fb-email-submit-btn" type="button" onclick="window.TodoFirebase?.submitEmailAuth()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-sm transition">メールでログイン</button>
-        <button id="fb-reset-pw-btn" type="button" onclick="window.TodoFirebase?.sendPasswordReset()" class="text-[11px] text-slate-500 hover:text-amber-600 dark:text-slate-400 underline self-center">パスワード再設定メールを送信</button>
-      </div>
-
-      <div id="fb-member-panel" class="hidden flex flex-col gap-3.5">
-        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex flex-col gap-1">
-          <div class="flex items-center justify-between">
-            <span id="fb-profile-name-display" class="font-bold text-sm">-</span>
-            <span id="fb-profile-provider-display" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold">-</span>
-          </div>
-          <span id="fb-profile-email-display" class="text-[11px] text-slate-500 dark:text-slate-400">-</span>
-        </div>
-
-        <div class="flex gap-2 items-end">
-          <div class="flex-1">
-            <label class="block mb-1 text-slate-500 font-medium">表示名の変更</label>
-            <input id="fb-edit-name" type="text" placeholder="新しい表示名" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none" />
-          </div>
-          <button type="button" onclick="window.TodoFirebase?.updateDisplayName()" class="px-3 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white font-semibold">更新</button>
-        </div>
-
-        <div id="fb-email-password-section" class="flex flex-col gap-2.5 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
-          <div class="font-bold">メールアドレス・パスワード変更</div>
-          <div>
-            <label class="block mb-1 text-[11px] text-slate-500">現在のパスワード</label>
-            <div class="relative">
-              <input id="fb-current-password" type="password" placeholder="現在のパスワード" class="w-full px-3 py-1.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none" />
-              <button type="button" onclick="window.TodoFirebase?.togglePasswordVisibility('fb-current-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"><i class="fa-regular fa-eye text-xs"></i></button>
+        <!-- 未ログインパネル -->
+        <div id="fb-guest-panel" class="space-y-4">
+          <div class="text-center py-2 space-y-1">
+            <div class="w-12 h-12 mx-auto rounded-[13px] flex items-center justify-center text-white" style="background: var(--ios-blue);">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
             </div>
+            <div class="font-semibold text-[16px] pt-1">ログインしてTodoを利用</div>
+            <div class="text-[12px] text-sec">Googleアカウントまたはメールアドレスでログイン・新規作成してください。</div>
           </div>
-          <div class="flex gap-2 items-end">
-            <div class="flex-1">
-              <label class="block mb-1 text-[11px] text-slate-500">新しいメールアドレス</label>
-              <input id="fb-edit-email" type="email" placeholder="new@example.com" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none" />
+
+          <button type="button" onclick="window.TodoFirebase?.loginWithGoogle()" class="w-full h-11 rounded-[12px] surface hairline font-semibold text-[14px] flex items-center justify-center gap-2.5 transition active:opacity-75">
+            <svg width="17" height="17" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+            <span>Googleでログイン / 登録</span>
+          </button>
+
+          <!-- メール＋パスワードフォーム（Enterキーで即認証） -->
+          <form onsubmit="event.preventDefault(); window.TodoFirebase?.submitEmailAuth();" class="space-y-3">
+            <div class="ios-segmented">
+              <button id="fb-tab-login" type="button" onclick="window.TodoFirebase?.switchAuthTab('login'); syncAuthSegUI('login');" class="ios-seg-btn active">ログイン</button>
+              <button id="fb-tab-signup" type="button" onclick="window.TodoFirebase?.switchAuthTab('signup'); syncAuthSegUI('signup');" class="ios-seg-btn">新規作成</button>
             </div>
-            <button type="button" onclick="window.TodoFirebase?.updateUserEmail()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-semibold">変更</button>
-          </div>
-          <div class="flex gap-2 items-end">
-            <div class="flex-1">
-              <label class="block mb-1 text-[11px] text-slate-500">新しいパスワード（6文字以上）</label>
-              <div class="relative">
-                <input id="fb-new-password" type="password" placeholder="新しいパスワード" class="w-full px-3 py-1.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none" />
-                <button type="button" onclick="window.TodoFirebase?.togglePasswordVisibility('fb-new-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"><i class="fa-regular fa-eye text-xs"></i></button>
+
+            <div class="ios-group">
+              <div id="fb-signup-name-wrap" class="ios-row hidden">
+                <input id="fb-auth-name" type="text" autocomplete="name" placeholder="表示名（任意）" class="w-full bg-transparent text-[14px] outline-none" />
+              </div>
+              <div class="ios-row">
+                <input id="fb-auth-email" type="email" required autocomplete="email" placeholder="メールアドレス" class="w-full bg-transparent text-[14px] outline-none" />
+              </div>
+              <div class="ios-row">
+                <input id="fb-auth-password" type="password" required autocomplete="current-password" placeholder="パスワード（6文字以上）" class="w-full bg-transparent text-[14px] outline-none" />
+                <button type="button" onclick="window.TodoFirebase?.togglePasswordVisibility('fb-auth-password', this)" class="text-tert p-1" aria-label="パスワード表示切替">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
               </div>
             </div>
-            <button type="button" onclick="window.TodoFirebase?.updateUserPassword()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-semibold">変更</button>
-          </div>
+
+            <button id="fb-email-submit-btn" type="submit" class="w-full h-11 rounded-[12px] text-white font-semibold text-[14px] transition active:opacity-80" style="background: var(--ios-blue);">メールでログイン</button>
+
+            <div class="text-center">
+              <button id="fb-reset-pw-btn" type="button" onclick="window.TodoFirebase?.sendPasswordReset()" class="text-[12px]" style="color: var(--ios-blue);">パスワード再設定メールを送信</button>
+            </div>
+          </form>
         </div>
 
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="window.TodoFirebase?.syncNow()" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">今すぐ同期</button>
-          <button type="button" onclick="window.TodoFirebase?.logout()" class="py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 font-semibold">ログアウト</button>
-        </div>
-
-        <div class="p-3 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 flex flex-col gap-2">
-          <div class="font-bold text-rose-600 dark:text-rose-400">アカウントの削除</div>
-          <p class="text-[11px] text-slate-600 dark:text-slate-400">アカウントとクラウド上のすべてのTodoデータを完全に削除します。</p>
-          <div id="fb-delete-password-wrap">
-            <input id="fb-delete-password" type="password" placeholder="確認のため現在のパスワードを入力" class="w-full px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 outline-none" />
+        <!-- ログイン済みパネル -->
+        <div id="fb-member-panel" class="hidden space-y-4">
+          <div class="ios-group">
+            <div class="ios-row flex-col !items-start gap-0.5">
+              <div class="flex items-center justify-between w-full">
+                <span id="fb-profile-name-display" class="font-semibold text-[15px]">-</span>
+                <span id="fb-profile-provider-display" class="text-[11px] px-2 py-0.5 rounded-full font-semibold" style="background: rgba(52,199,89,0.16); color: var(--ios-green);">-</span>
+              </div>
+              <span id="fb-profile-email-display" class="text-[12px] text-sec">-</span>
+            </div>
+            <button type="button" onclick="window.TodoFirebase?.syncNow()" class="ios-row w-full text-left font-medium" style="color: var(--ios-blue);">今すぐクラウドへ同期</button>
+            <button type="button" onclick="window.TodoFirebase?.logout()" class="ios-row w-full text-left font-medium text-sec">ログアウト</button>
           </div>
-          <button type="button" onclick="window.TodoFirebase?.deleteAccount()" class="w-full py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold">アカウントを完全に削除する</button>
+
+          <div>
+            <div class="ios-section-title">アカウント情報の編集</div>
+            <div class="ios-group">
+              <div class="ios-row">
+                <input id="fb-edit-name" type="text" placeholder="表示名" class="flex-1 bg-transparent text-[14px] outline-none" />
+                <button type="button" onclick="window.TodoFirebase?.updateDisplayName()" class="text-[13px] font-semibold" style="color: var(--ios-blue);">更新</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="fb-email-password-section">
+            <div class="ios-section-title">メールアドレス・パスワード変更</div>
+            <div class="ios-group">
+              <div class="ios-row">
+                <input id="fb-current-password" type="password" placeholder="現在のパスワード（本人確認用）" class="flex-1 bg-transparent text-[14px] outline-none" />
+              </div>
+              <div class="ios-row">
+                <input id="fb-edit-email" type="email" placeholder="新しいメールアドレス" class="flex-1 bg-transparent text-[14px] outline-none" />
+                <button type="button" onclick="window.TodoFirebase?.updateUserEmail()" class="text-[13px] font-semibold" style="color: var(--ios-blue);">変更</button>
+              </div>
+              <div class="ios-row">
+                <input id="fb-new-password" type="password" placeholder="新しいパスワード（6文字以上）" class="flex-1 bg-transparent text-[14px] outline-none" />
+                <button type="button" onclick="window.TodoFirebase?.updateUserPassword()" class="text-[13px] font-semibold" style="color: var(--ios-blue);">変更</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="ios-section-title">アカウントの削除</div>
+            <div class="ios-group">
+              <div id="fb-delete-password-wrap" class="ios-row">
+                <input id="fb-delete-password" type="password" placeholder="確認のため現在のパスワードを入力" class="w-full bg-transparent text-[14px] outline-none" />
+              </div>
+              <button type="button" onclick="window.TodoFirebase?.deleteAccount()" class="ios-row w-full justify-center font-semibold" style="color: var(--ios-red);">アカウントを完全に削除する</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- トーストコンテナ -->
+  <!-- トースト通知 -->
   <div id="toast-container" class="fixed bottom-16 md:bottom-5 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
@@ -461,9 +605,9 @@
     ];
 
     const SMART_TABS = [
-      { id: '__smart_all__', title: '全タスク', icon: 'fa-layer-group', hex: '#3b82f6' },
-      { id: '__smart_overdue__', title: '期限切れ', icon: 'fa-triangle-exclamation', hex: '#ef4444' },
-      { id: '__smart_today__', title: '今日のタスク', icon: 'fa-sun', hex: '#f59e0b' }
+      { id: '__smart_all__', title: '全タスク', hex: '#007aff', svg: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18"/></svg>' },
+      { id: '__smart_overdue__', title: '期限切れ', hex: '#ff3b30', svg: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>' },
+      { id: '__smart_today__', title: '今日のタスク', hex: '#ff9500', svg: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>' }
     ];
 
     const state = {
@@ -485,15 +629,19 @@
         avoidSimilarColors: true,
         sortModes: {}
       },
-      draftNew: {} // listId -> { text, startDate, startTime, dueDate, dueTime, subtasks: [] }
+      draftNew: {}
     };
 
     let focusTargetAfterRender = null;
     let editingListId = null;
     let selectedListColor = 'amber';
-    let schedCtx = null; // { mode: 'task'|'draft', listId, taskId, subId, startDate, startTime, dueDate, dueTime, editingEnd }
+    let schedCtx = null;
 
-    // ---- 日付・色ユーティリティ ----
+    function syncAuthSegUI(tab) {
+      document.getElementById('fb-tab-login')?.classList.toggle('active', tab === 'login');
+      document.getElementById('fb-tab-signup')?.classList.toggle('active', tab === 'signup');
+    }
+
     function pad2(n) { return String(n).padStart(2, '0'); }
     function toIso(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
     function parseIso(iso) {
@@ -515,8 +663,7 @@
     }
     function nextMondayIso() {
       const d = new Date();
-      const wd = d.getDay(); // 0=日..6=土
-      let delta = (8 - wd) % 7;
+      let delta = (8 - d.getDay()) % 7;
       if (delta === 0) delta = 7;
       d.setDate(d.getDate() + delta);
       return toIso(d);
@@ -551,8 +698,7 @@
         if (dt) return `${ds} ${dt}`;
         return ds;
       }
-      const sp = fmtJaDateTime(s, st);
-      const dp = fmtJaDateTime(d, dt);
+      const sp = fmtJaDateTime(s, st), dp = fmtJaDateTime(d, dt);
       if (sp && dp) return `${sp}〜${dp}`;
       if (sp) return `${sp}〜`;
       if (dp) return dp;
@@ -564,8 +710,7 @@
       if (due < t) return true;
       if (due === t && dueTime) {
         const now = new Date();
-        const cur = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
-        return dueTime < cur;
+        return dueTime < `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
       }
       return false;
     }
@@ -581,25 +726,17 @@
       return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
     }
     function colorDist(hexA, hexB) {
-      const [r1, g1, b1] = hexToRgb(hexA);
-      const [r2, g2, b2] = hexToRgb(hexB);
-      const rm = (r1 + r2) / 2;
-      const dr = r1 - r2, dg = g1 - g2, db = b1 - b2;
+      const [r1, g1, b1] = hexToRgb(hexA), [r2, g2, b2] = hexToRgb(hexB);
+      const rm = (r1 + r2) / 2, dr = r1 - r2, dg = g1 - g2, db = b1 - b2;
       return Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db);
     }
-    function getColorHex(key) {
-      return (PALETTE.find(p => p.id === key) || PALETTE.find(p => p.id === 'amber')).hex;
-    }
-
+    function getColorHex(key) { return (PALETTE.find(p => p.id === key) || PALETTE.find(p => p.id === 'amber')).hex; }
     function todoLists() { return state.items.filter(i => i.type === 'todo'); }
     function getDraft(listId) {
-      if (!state.draftNew[listId]) {
-        state.draftNew[listId] = { text: '', startDate: '', startTime: '', dueDate: '', dueTime: '', subtasks: [] };
-      }
+      if (!state.draftNew[listId]) state.draftNew[listId] = { text: '', startDate: '', startTime: '', dueDate: '', dueTime: '', subtasks: [] };
       return state.draftNew[listId];
     }
 
-    // ---- 永続化・履歴 ----
     function pushHistory() {
       state.undoStack.push(JSON.stringify(state.items));
       if (state.undoStack.length > 40) state.undoStack.shift();
@@ -607,8 +744,7 @@
       updateUndoButtons();
     }
     function updateUndoButtons() {
-      const canU = state.undoStack.length > 0;
-      const canR = state.redoStack.length > 0;
+      const canU = state.undoStack.length > 0, canR = state.redoStack.length > 0;
       ['btn-undo-pc', 'btn-undo-sp'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = !canU; });
       ['btn-redo-pc', 'btn-redo-sp'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = !canR; });
     }
@@ -616,29 +752,18 @@
       if (!state.undoStack.length) return;
       state.redoStack.push(JSON.stringify(state.items));
       state.items = JSON.parse(state.undoStack.pop());
-      updateUndoButtons();
-      persistData();
-      renderAll();
-      showToast('操作を元に戻しました', 'info');
+      updateUndoButtons(); persistData(); renderAll(); showToast('操作を元に戻しました', 'info');
     }
     function handleRedo() {
       if (!state.redoStack.length) return;
       state.undoStack.push(JSON.stringify(state.items));
       state.items = JSON.parse(state.redoStack.pop());
-      updateUndoButtons();
-      persistData();
-      renderAll();
-      showToast('操作をやり直しました', 'info');
+      updateUndoButtons(); persistData(); renderAll(); showToast('操作をやり直しました', 'info');
     }
 
-    function savePrefs() {
-      try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch (e) {}
-    }
+    function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch (e) {} }
     function loadPrefs() {
-      try {
-        const raw = localStorage.getItem(PREFS_KEY);
-        if (raw) state.prefs = { ...state.prefs, ...JSON.parse(raw) };
-      } catch (e) {}
+      try { const raw = localStorage.getItem(PREFS_KEY); if (raw) state.prefs = { ...state.prefs, ...JSON.parse(raw) }; } catch (e) {}
       applyAppearance();
     }
     function applyAppearance() {
@@ -662,9 +787,7 @@
     function persistData() {
       const payload = buildPayload();
       try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload)); } catch (e) {}
-      if (window.TodoFirebase && window.TodoFirebase.isSignedIn()) {
-        window.TodoFirebase.pushPayload(payload);
-      }
+      if (window.TodoFirebase && window.TodoFirebase.isSignedIn()) window.TodoFirebase.pushPayload(payload);
     }
 
     window.__buildCurrentPayload = buildPayload;
@@ -686,12 +809,9 @@
     }
     function ensureActiveTab() {
       const allIds = [...enabledSmartTabs().map(s => s.id), ...todoLists().map(l => l.id)];
-      if (!allIds.includes(state.activeTodoId)) {
-        state.activeTodoId = todoLists()[0]?.id || allIds[0] || '';
-      }
+      if (!allIds.includes(state.activeTodoId)) state.activeTodoId = todoLists()[0]?.id || allIds[0] || '';
     }
 
-    // ---- ソート＆タスク操作 ----
     function applySortIfNeeded(list) {
       const mode = state.prefs.sortModes[list.id] || 'manual';
       if (mode === 'manual' || !list.tasks || list.tasks.length < 2) return;
@@ -704,14 +824,12 @@
         if (mode === 'dueDateAsc') {
           const da = (a.t.dueDate || '9999-99-99') + (a.t.dueTime || '99:99');
           const db = (b.t.dueDate || '9999-99-99') + (b.t.dueTime || '99:99');
-          if (da !== db) return da < db ? -1 : 1;
-          return a.i - b.i;
+          return da !== db ? (da < db ? -1 : 1) : a.i - b.i;
         }
         if (mode === 'startDateAsc') {
           const sa = (a.t.startDate || '9999-99-99') + (a.t.startTime || '99:99');
           const sb = (b.t.startDate || '9999-99-99') + (b.t.startTime || '99:99');
-          if (sa !== sb) return sa < sb ? -1 : 1;
-          return a.i - b.i;
+          return sa !== sb ? (sa < sb ? -1 : 1) : a.i - b.i;
         }
         if (mode === 'alphabetical') {
           const c = (a.t.text || '').localeCompare(b.t.text || '', 'ja');
@@ -726,11 +844,7 @@
       state.prefs.sortModes[listId] = mode;
       savePrefs();
       const list = todoLists().find(l => l.id === listId);
-      if (list && mode !== 'manual') {
-        pushHistory();
-        applySortIfNeeded(list);
-        persistData();
-      }
+      if (list && mode !== 'manual') { pushHistory(); applySortIfNeeded(list); persistData(); }
       renderAll();
     }
 
@@ -742,8 +856,7 @@
       if (!text) return;
       pushHistory();
       const subs = (draft.subtasks || []).map(s => s.trim()).filter(Boolean).map(t => ({
-        id: `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
-        text: t, done: false
+        id: `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`, text: t, done: false
       }));
       const newTask = {
         id: `task-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
@@ -752,76 +865,49 @@
         startTime: draft.startDate && draft.startTime ? draft.startTime : undefined,
         dueDate: draft.dueDate || undefined,
         dueTime: draft.dueDate && draft.dueTime ? draft.dueTime : undefined,
-        subtasksCollapsed: false,
-        subtasks: subs
+        subtasksCollapsed: false, subtasks: subs
       };
-      if (state.prefs.insertPos === 'top') list.tasks.unshift(newTask);
-      else list.tasks.push(newTask);
+      if (state.prefs.insertPos === 'top') list.tasks.unshift(newTask); else list.tasks.push(newTask);
       applySortIfNeeded(list);
       state.draftNew[listId] = { text: '', startDate: '', startTime: '', dueDate: '', dueTime: '', subtasks: [] };
-      persistData();
-      renderAll();
+      persistData(); renderAll();
     }
-
     function toggleTask(listId, taskId) {
       const list = todoLists().find(l => l.id === listId);
       const task = list?.tasks.find(t => t.id === taskId);
       if (!task) return;
-      pushHistory();
-      task.done = !task.done;
-      applySortIfNeeded(list);
-      persistData();
-      renderAll();
+      pushHistory(); task.done = !task.done; applySortIfNeeded(list); persistData(); renderAll();
     }
-
     function deleteTask(listId, taskId) {
       const list = todoLists().find(l => l.id === listId);
       if (!list) return;
-      pushHistory();
-      list.tasks = list.tasks.filter(t => t.id !== taskId);
-      persistData();
-      renderAll();
+      pushHistory(); list.tasks = list.tasks.filter(t => t.id !== taskId); persistData(); renderAll();
     }
-
     function addSubTask(listId, taskId) {
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
       if (!task) return;
-      pushHistory();
-      task.subtasksCollapsed = false;
+      pushHistory(); task.subtasksCollapsed = false;
       const id = `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
       task.subtasks = task.subtasks || [];
       task.subtasks.push({ id, text: '', done: false });
       focusTargetAfterRender = { listId, taskId, subId: id };
-      persistData();
-      renderAll();
+      persistData(); renderAll();
     }
-
     function toggleSubTask(listId, taskId, subId) {
       const sub = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId)?.subtasks?.find(s => s.id === subId);
       if (!sub) return;
-      pushHistory();
-      sub.done = !sub.done;
-      persistData();
-      renderAll();
+      pushHistory(); sub.done = !sub.done; persistData(); renderAll();
     }
-
     function deleteSubTask(listId, taskId, subId) {
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
       if (!task) return;
-      pushHistory();
-      task.subtasks = (task.subtasks || []).filter(s => s.id !== subId);
-      persistData();
-      renderAll();
+      pushHistory(); task.subtasks = (task.subtasks || []).filter(s => s.id !== subId); persistData(); renderAll();
     }
-
     function toggleSubCollapsed(listId, taskId) {
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
       if (!task) return;
-      task.subtasksCollapsed = !task.subtasksCollapsed;
-      persistData();
-      renderAll();
+      task.subtasksCollapsed = !task.subtasksCollapsed; persistData(); renderAll();
     }
-
     function commitInlineEdit(listId, taskId, subId, value) {
       const list = todoLists().find(l => l.id === listId);
       const task = list?.tasks.find(t => t.id === taskId);
@@ -830,30 +916,14 @@
       if (subId) {
         const idx = (task.subtasks || []).findIndex(s => s.id === subId);
         if (idx < 0) return;
-        if (!trimmed) {
-          task.subtasks.splice(idx, 1);
-          persistData(); renderAll(); return;
-        }
-        if (task.subtasks[idx].text !== trimmed) {
-          pushHistory();
-          task.subtasks[idx].text = trimmed;
-          persistData();
-        }
+        if (!trimmed) { task.subtasks.splice(idx, 1); persistData(); renderAll(); return; }
+        if (task.subtasks[idx].text !== trimmed) { pushHistory(); task.subtasks[idx].text = trimmed; persistData(); }
       } else {
-        if (!trimmed) {
-          list.tasks = list.tasks.filter(t => t.id !== taskId);
-          persistData(); renderAll(); return;
-        }
-        if (task.text !== trimmed) {
-          pushHistory();
-          task.text = trimmed;
-          applySortIfNeeded(list);
-          persistData();
-        }
+        if (!trimmed) { list.tasks = list.tasks.filter(t => t.id !== taskId); persistData(); renderAll(); return; }
+        if (task.text !== trimmed) { pushHistory(); task.text = trimmed; applySortIfNeeded(list); persistData(); }
       }
       renderAll();
     }
-
     function splitOnEnter(listId, taskId, subId, beforeText, afterText) {
       const list = todoLists().find(l => l.id === listId);
       const tIdx = list?.tasks.findIndex(t => t.id === taskId);
@@ -875,28 +945,27 @@
         list.tasks.splice(tIdx + 1, 0, { id: newId, text: a, done: false, subtasksCollapsed: false, subtasks: [] });
         focusTargetAfterRender = { listId, taskId: newId, subId: null };
       }
-      persistData();
-      renderAll();
+      persistData(); renderAll();
     }
 
-    // ---- 描画 ----
     function getSmartEntries(smartId) {
       const res = [];
       for (const list of todoLists()) {
         for (const task of (list.tasks || [])) {
           let match = false;
           if (smartId === '__smart_all__') match = true;
-          else if (smartId === '__smart_overdue__') {
-            match = isOverdue(task.done, task.dueDate, task.dueTime) ||
-              (task.subtasks || []).some(s => isOverdue(s.done, s.dueDate, s.dueTime));
-          } else if (smartId === '__smart_today__') {
-            match = isTodayTarget(task.startDate, task.dueDate) ||
-              (task.subtasks || []).some(s => isTodayTarget(s.startDate, s.dueDate));
-          }
+          else if (smartId === '__smart_overdue__') match = isOverdue(task.done, task.dueDate, task.dueTime) || (task.subtasks || []).some(s => isOverdue(s.done, s.dueDate, s.dueTime));
+          else if (smartId === '__smart_today__') match = isTodayTarget(task.startDate, task.dueDate) || (task.subtasks || []).some(s => isTodayTarget(s.startDate, s.dueDate));
           if (match) res.push({ list, task });
         }
       }
       return res;
+    }
+
+    function checkboxSvg(done, hex, size = 18) {
+      return done
+        ? `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${hex}"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8.5 12.5 2.4 2.4 4.8-5.2" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+        : `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="text-tert"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/></svg>`;
     }
 
     function renderAll() {
@@ -931,21 +1000,19 @@
           const filtered = allEntries.filter(({ list, task }) => {
             if (state.prefs.hideCompleted && task.done) return false;
             if (!q) return true;
-            return (task.text || '').toLowerCase().includes(q) ||
-              (list.title || '').toLowerCase().includes(q) ||
-              (task.subtasks || []).some(s => (s.text || '').toLowerCase().includes(q));
+            return (task.text || '').toLowerCase().includes(q) || (list.title || '').toLowerCase().includes(q) || (task.subtasks || []).some(s => (s.text || '').toLowerCase().includes(q));
           });
           return `
-            <section class="flex flex-col bg-white dark:bg-slate-900 h-full w-full md:w-[335px] md:shrink-0 md:rounded-2xl md:border md:border-slate-200 dark:md:border-slate-800 md:shadow-xs overflow-hidden">
-              <div class="px-3 py-2 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0" style="background:${st.hex}1c">
+            <section class="surface flex flex-col h-full w-full md:w-[335px] md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden">
+              <div class="px-3.5 h-10 flex items-center justify-between hairline-b shrink-0" style="background:${st.hex}18;">
                 <div class="flex items-center gap-2 min-w-0">
-                  <i class="fa-solid ${st.icon} text-xs" style="color:${st.hex}"></i>
-                  <span class="font-bold text-sm truncate">${escapeHtml(st.title)}</span>
-                  <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/70" style="color:${st.hex}">${doneCount}/${allEntries.length}</span>
+                  <span style="color:${st.hex};">${st.svg}</span>
+                  <span class="font-semibold text-[14px] truncate">${escapeHtml(st.title)}</span>
+                  <span class="text-[11px] font-semibold tabular px-1.5 py-0.5 rounded-full surface" style="color:${st.hex};">${doneCount}/${allEntries.length}</span>
                 </div>
               </div>
               <div class="flex-1 overflow-y-auto thin-scroll">
-                ${filtered.length === 0 ? `<div class="py-10 text-center text-xs text-slate-400">該当するタスクはありません</div>` :
+                ${filtered.length === 0 ? `<div class="py-12 text-center text-[12px] text-tert">該当するタスクはありません</div>` :
                   filtered.map(({ list, task }) => renderTaskBlock(list, task, fontSize, padY, twoLineMinH, true)).join('')}
               </div>
             </section>`;
@@ -957,63 +1024,60 @@
           const filtered = (list.tasks || []).filter(task => {
             if (state.prefs.hideCompleted && task.done) return false;
             if (!q) return true;
-            return (task.text || '').toLowerCase().includes(q) ||
-              (task.subtasks || []).some(s => (s.text || '').toLowerCase().includes(q));
+            return (task.text || '').toLowerCase().includes(q) || (task.subtasks || []).some(s => (s.text || '').toLowerCase().includes(q));
           });
           const draft = getDraft(list.id);
           const sLabel = fmtJaDateTime(draft.startDate, draft.startTime) || 'カレンダー';
           const dLabel = fmtJaDateTime(draft.dueDate, draft.dueTime) || 'カレンダー';
 
           return `
-            <section class="flex flex-col bg-white dark:bg-slate-900 h-full w-full md:w-[345px] md:shrink-0 md:rounded-2xl md:border md:border-slate-200 dark:md:border-slate-800 md:shadow-xs overflow-hidden">
-              <div class="px-3 py-2 flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 shrink-0" style="background:${hex}1e">
+            <section class="surface flex flex-col h-full w-full md:w-[345px] md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden">
+              <div class="px-3.5 h-10 flex items-center justify-between gap-2 hairline-b shrink-0" style="background:${hex}1a;">
                 <div class="flex items-center gap-2 min-w-0">
-                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${hex}"></span>
-                  <span class="font-bold text-sm truncate">${escapeHtml(list.title)}</span>
-                  <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/70" style="color:${hex}">${doneCount}/${(list.tasks || []).length}</span>
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${hex};"></span>
+                  <span class="font-semibold text-[14px] truncate">${escapeHtml(list.title)}</span>
+                  <span class="text-[11px] font-semibold tabular px-1.5 py-0.5 rounded-full surface" style="color:${hex};">${doneCount}/${(list.tasks || []).length}</span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  <select onchange="setListSortMode('${list.id}', this.value)" class="text-[10px] font-bold bg-white/80 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-1.5 py-1 outline-none" title="並べ替え">
+                  <select onchange="setListSortMode('${list.id}', this.value)" class="text-[11px] font-medium surface rounded-[7px] px-1.5 py-1 outline-none hairline" title="並べ替え">
                     <option value="manual" ${sortMode === 'manual' ? 'selected' : ''}>手動</option>
-                    <option value="incompleteFirst" ${sortMode === 'incompleteFirst' ? 'selected' : ''}>未完了上</option>
+                    <option value="incompleteFirst" ${sortMode === 'incompleteFirst' ? 'selected' : ''}>未完了を上に</option>
                     <option value="dueDateAsc" ${sortMode === 'dueDateAsc' ? 'selected' : ''}>終了日順</option>
                     <option value="startDateAsc" ${sortMode === 'startDateAsc' ? 'selected' : ''}>開始日順</option>
                     <option value="alphabetical" ${sortMode === 'alphabetical' ? 'selected' : ''}>名前順</option>
                   </select>
-                  <button type="button" onclick="openListModal('${list.id}')" class="w-6 h-6 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-slate-500 flex items-center justify-center" title="リスト設定">
-                    <i class="fa-solid fa-pen text-[10px]"></i>
+                  <button type="button" onclick="openListModal('${list.id}')" class="w-6 h-6 rounded-[7px] surface flex items-center justify-center text-sec" title="リスト設定">
+                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                   </button>
                 </div>
               </div>
 
               <div class="flex-1 overflow-y-auto thin-scroll">
-                ${filtered.length === 0 ? `<div class="py-10 text-center text-xs text-slate-400">タスクがありません</div>` :
+                ${filtered.length === 0 ? `<div class="py-12 text-center text-[12px] text-tert">タスクがありません</div>` :
                   filtered.map(task => renderTaskBlock(list, task, fontSize, padY, twoLineMinH, false)).join('')}
               </div>
 
-              <!-- 常時カレンダー表示＋子タスク同時追加の新規タスクフォーム -->
-              <div class="p-2.5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1.5 shrink-0">
+              <!-- 常時カレンダー表示＋子タスク同時追加フォーム -->
+              <div class="p-2.5 hairline-t surface space-y-1.5 shrink-0">
                 <div class="flex items-center gap-1.5">
-                  <input type="text" value="${escapeHtml(draft.text)}" oninput="state.draftNew['${list.id}'].text = this.value" onkeydown="if(event.key==='Enter' && !event.isComposing){ event.preventDefault(); addTaskToList('${list.id}'); }" placeholder="新しいタスクを入力..." class="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-amber-500/40" />
-                  <button type="button" onclick="addDraftSubTask('${list.id}')" class="h-8 px-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-amber-500 text-[11px] font-bold shrink-0" title="子タスクを同時追加">↳+</button>
-                  <button type="button" onclick="addTaskToList('${list.id}')" class="h-8 px-3 rounded-xl text-white text-xs font-bold shrink-0" style="background:${hex}">追加</button>
+                  <input type="text" value="${escapeHtml(draft.text)}" oninput="state.draftNew['${list.id}'].text = this.value" onkeydown="if(event.key==='Enter' && !event.isComposing){ event.preventDefault(); addTaskToList('${list.id}'); }" placeholder="新しいタスクを入力..." class="flex-1 min-w-0 h-8 px-2.5 text-[13px] rounded-[9px] surface-secondary outline-none" />
+                  <button type="button" onclick="addDraftSubTask('${list.id}')" class="h-8 px-2 rounded-[9px] surface-secondary text-sec text-[11px] font-semibold shrink-0" title="子タスクを同時追加">↳+</button>
+                  <button type="button" onclick="addTaskToList('${list.id}')" class="h-8 px-3 rounded-[9px] text-white text-[12px] font-semibold shrink-0" style="background:${hex};">追加</button>
                 </div>
                 ${(draft.subtasks || []).length ? `<div class="space-y-1 pl-3">${draft.subtasks.map((st, idx) => `
                   <div class="flex items-center gap-1">
-                    <span class="text-slate-400 text-[10px]">↳</span>
-                    <input type="text" value="${escapeHtml(st)}" oninput="state.draftNew['${list.id}'].subtasks[${idx}] = this.value" placeholder="子タスクを入力..." class="flex-1 px-2 py-1 text-[11px] rounded-lg bg-slate-100 dark:bg-slate-800 outline-none" />
-                    <button type="button" onclick="state.draftNew['${list.id}'].subtasks.splice(${idx},1); renderAll();" class="text-slate-400 hover:text-rose-500 px-1"><i class="fa-solid fa-xmark text-[10px]"></i></button>
+                    <span class="text-tert text-[10px]">↳</span>
+                    <input type="text" value="${escapeHtml(st)}" oninput="state.draftNew['${list.id}'].subtasks[${idx}] = this.value" placeholder="子タスクを入力..." class="flex-1 h-7 px-2 text-[12px] rounded-[7px] surface-secondary outline-none" />
+                    <button type="button" onclick="state.draftNew['${list.id}'].subtasks.splice(${idx},1); renderAll();" class="text-tert px-1">×</button>
                   </div>`).join('')}</div>` : ''}
                 <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-                  <button type="button" onclick="openScheduleModalForDraft('${list.id}', false)" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center gap-1 truncate text-left">
-                    <i class="fa-regular fa-calendar text-slate-400 text-[10px]"></i>
-                    <span class="text-slate-400">開始:</span>
-                    <span class="font-semibold truncate ${draft.startDate ? '' : 'text-slate-400'}">${escapeHtml(sLabel)}</span>
+                  <button type="button" onclick="openScheduleModalForDraft('${list.id}', false)" class="px-2 py-1.5 rounded-[8px] surface-secondary flex items-center gap-1 truncate text-left">
+                    <span class="text-tert">開始:</span>
+                    <span class="font-semibold truncate tabular ${draft.startDate ? '' : 'text-tert'}">${escapeHtml(sLabel)}</span>
                   </button>
-                  <button type="button" onclick="openScheduleModalForDraft('${list.id}', true)" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center gap-1 truncate text-left">
-                    <i class="fa-regular fa-calendar text-slate-400 text-[10px]"></i>
-                    <span class="text-slate-400">終了:</span>
-                    <span class="font-semibold truncate ${draft.dueDate ? '' : 'text-slate-400'}">${escapeHtml(dLabel)}</span>
+                  <button type="button" onclick="openScheduleModalForDraft('${list.id}', true)" class="px-2 py-1.5 rounded-[8px] surface-secondary flex items-center gap-1 truncate text-left">
+                    <span class="text-tert">終了:</span>
+                    <span class="font-semibold truncate tabular ${draft.dueDate ? '' : 'text-tert'}">${escapeHtml(dLabel)}</span>
                   </button>
                 </div>
               </div>
@@ -1034,27 +1098,25 @@
       const isFocus = focusTargetAfterRender && focusTargetAfterRender.listId === list.id && focusTargetAfterRender.taskId === task.id && !focusTargetAfterRender.subId;
 
       return `
-        <div class="border-b border-slate-200/80 dark:border-slate-800">
-          <div class="flex items-center gap-2 px-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition" style="padding-top:${padY}px; padding-bottom:${padY}px;">
-            <button type="button" onclick="toggleTask('${list.id}','${task.id}')" class="shrink-0 text-base leading-none" style="color:${task.done ? hex : '#94a3b8'}">
-              <i class="fa-${task.done ? 'solid fa-square-check' : 'regular fa-square'}"></i>
-            </button>
+        <div class="hairline-b">
+          <div class="flex items-center gap-2 px-3" style="padding-top:${padY}px; padding-bottom:${padY}px;">
+            <button type="button" onclick="toggleTask('${list.id}','${task.id}')" class="shrink-0 flex items-center">${checkboxSvg(task.done, hex, 18)}</button>
             <div class="flex-1 min-w-0 flex flex-col justify-center" style="min-height:${twoLineMinH}px;">
-              ${showListBadge ? `<div class="flex items-center gap-1 text-[10px] text-slate-400 mb-0.5"><span class="w-1.5 h-1.5 rounded-full" style="background:${hex}"></span><span>${escapeHtml(list.title)}</span></div>` : ''}
-              <div class="task-title-slot flex items-center w-full" data-list="${list.id}" data-task="${task.id}" data-sub="">
+              ${showListBadge ? `<div class="flex items-center gap-1 text-[10px] text-sec mb-0.5"><span class="w-1.5 h-1.5 rounded-full" style="background:${hex};"></span><span>${escapeHtml(list.title)}</span></div>` : ''}
+              <div class="flex items-center w-full">
                 ${isFocus ? renderInlineTextarea(list.id, task.id, '', task.text, fontSize) :
-                  `<div onclick="startInlineEdit(this,'${list.id}','${task.id}','',${fontSize})" class="w-full cursor-text line-clamp-2 leading-[1.32] ${task.done ? 'line-through text-slate-400' : (overdue ? 'text-rose-500 font-medium' : '')}" style="font-size:${fontSize}px;">${escapeHtml(task.text || ' ')}</div>`}
+                  `<div onclick="startInlineEdit(this,'${list.id}','${task.id}','',${fontSize})" class="w-full cursor-text line-clamp-2 leading-[1.32] ${task.done ? 'line-through text-tert' : ''}" style="font-size:${fontSize}px; ${!task.done && overdue ? 'color: var(--ios-red);' : ''}">${escapeHtml(task.text || ' ')}</div>`}
               </div>
             </div>
             ${(task.subtasks || []).length ? `
-              <button type="button" onclick="toggleSubCollapsed('${list.id}','${task.id}')" class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 shrink-0">
+              <button type="button" onclick="toggleSubCollapsed('${list.id}','${task.id}')" class="px-1.5 py-0.5 rounded-[6px] text-[10px] font-semibold tabular surface-secondary text-sec shrink-0">
                 ${task.subtasksCollapsed ? '▸' : '▾'} ${subDone}/${task.subtasks.length}
               </button>` : ''}
-            <button type="button" onclick="openQuickDatePopover(event,'${list.id}','${task.id}','')" class="shrink-0 px-1.5 py-0.5 rounded text-[10px] ${badge ? (overdue ? 'bg-rose-500/15 text-rose-500 font-bold' : 'bg-slate-100 dark:bg-slate-800 text-slate-500') : 'text-slate-400 hover:text-amber-500'}" title="日程設定">
-              ${badge ? escapeHtml(badge) : '<i class="fa-regular fa-calendar-plus text-xs"></i>'}
+            <button type="button" onclick="openQuickDatePopover(event,'${list.id}','${task.id}','')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular ${badge ? 'font-semibold' : 'text-tert'}" style="${badge ? (overdue ? 'background: rgba(255,59,48,0.14); color: var(--ios-red);' : 'background: var(--bg-secondary); color: var(--text-secondary);') : ''}" title="日程設定">
+              ${badge ? escapeHtml(badge) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>'}
             </button>
-            <button type="button" onclick="addSubTask('${list.id}','${task.id}')" class="text-slate-400 hover:text-amber-500 px-1 text-xs shrink-0" title="子タスク追加">↳</button>
-            <button type="button" onclick="deleteTask('${list.id}','${task.id}')" class="text-slate-400 hover:text-rose-500 px-1 text-xs shrink-0" title="削除"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" onclick="addSubTask('${list.id}','${task.id}')" class="text-tert px-0.5 text-xs shrink-0" title="子タスク追加">↳</button>
+            <button type="button" onclick="deleteTask('${list.id}','${task.id}')" class="text-tert px-0.5 text-xs shrink-0" title="削除">×</button>
           </div>
 
           ${!task.subtasksCollapsed && subs.length ? subs.map(sub => {
@@ -1064,19 +1126,17 @@
             const sMinH = Math.ceil(Number(sFont) * 1.32 * 2 + 2);
             const sFocus = focusTargetAfterRender && focusTargetAfterRender.listId === list.id && focusTargetAfterRender.taskId === task.id && focusTargetAfterRender.subId === sub.id;
             return `
-              <div class="flex items-center gap-2 pl-7 pr-3 border-t border-slate-100 dark:border-slate-800/70 bg-slate-50/50 dark:bg-slate-800/25" style="padding-top:${Math.max(1, padY - 1)}px; padding-bottom:${Math.max(1, padY - 1)}px;">
-                <span class="text-slate-400 text-[10px] shrink-0">↳</span>
-                <button type="button" onclick="toggleSubTask('${list.id}','${task.id}','${sub.id}')" class="shrink-0 text-sm leading-none" style="color:${sub.done ? hex : '#94a3b8'}">
-                  <i class="fa-${sub.done ? 'solid fa-square-check' : 'regular fa-square'}"></i>
-                </button>
+              <div class="flex items-center gap-2 pl-7 pr-3 hairline-soft-t" style="padding-top:${Math.max(1, padY - 1)}px; padding-bottom:${Math.max(1, padY - 1)}px; background: rgba(120,120,128,0.04);">
+                <span class="text-tert text-[10px] shrink-0">↳</span>
+                <button type="button" onclick="toggleSubTask('${list.id}','${task.id}','${sub.id}')" class="shrink-0 flex items-center">${checkboxSvg(sub.done, hex, 16)}</button>
                 <div class="flex-1 min-w-0 flex items-center" style="min-height:${sMinH}px;">
                   ${sFocus ? renderInlineTextarea(list.id, task.id, sub.id, sub.text, sFont) :
-                    `<div onclick="startInlineEdit(this,'${list.id}','${task.id}','${sub.id}',${sFont})" class="w-full cursor-text line-clamp-2 leading-[1.32] ${sub.done ? 'line-through text-slate-400' : (sOver ? 'text-rose-500' : '')}" style="font-size:${sFont}px;">${escapeHtml(sub.text || ' ')}</div>`}
+                    `<div onclick="startInlineEdit(this,'${list.id}','${task.id}','${sub.id}',${sFont})" class="w-full cursor-text line-clamp-2 leading-[1.32] ${sub.done ? 'line-through text-tert' : ''}" style="font-size:${sFont}px; ${!sub.done && sOver ? 'color: var(--ios-red);' : ''}">${escapeHtml(sub.text || ' ')}</div>`}
                 </div>
-                <button type="button" onclick="openQuickDatePopover(event,'${list.id}','${task.id}','${sub.id}')" class="shrink-0 px-1.5 py-0.5 rounded text-[10px] ${sBadge ? (sOver ? 'bg-rose-500/15 text-rose-500 font-bold' : 'bg-slate-200/70 dark:bg-slate-800 text-slate-500') : 'text-slate-400 hover:text-amber-500'}">
-                  ${sBadge ? escapeHtml(sBadge) : '<i class="fa-regular fa-calendar-plus text-[11px]"></i>'}
+                <button type="button" onclick="openQuickDatePopover(event,'${list.id}','${task.id}','${sub.id}')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular ${sBadge ? 'font-semibold' : 'text-tert'}" style="${sBadge ? (sOver ? 'background: rgba(255,59,48,0.14); color: var(--ios-red);' : 'background: var(--bg-secondary); color: var(--text-secondary);') : ''}">
+                  ${sBadge ? escapeHtml(sBadge) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>'}
                 </button>
-                <button type="button" onclick="deleteSubTask('${list.id}','${task.id}','${sub.id}')" class="text-slate-400 hover:text-rose-500 px-1 text-[11px] shrink-0"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" onclick="deleteSubTask('${list.id}','${task.id}','${sub.id}')" class="text-tert px-0.5 text-xs shrink-0">×</button>
               </div>`;
           }).join('') : ''}
         </div>`;
@@ -1086,9 +1146,8 @@
       return `<textarea id="active-inline-editor" rows="1" placeholder="${subId ? 'サブタスクを入力...' : 'タスク名を入力...'}"
         onkeydown="handleInlineKeydown(event,'${listId}','${taskId}','${subId}')"
         onblur="commitInlineEdit('${listId}','${taskId}','${subId}', this.value)"
-        class="w-full bg-transparent outline-none resize-none leading-[1.32] border-b border-amber-500" style="font-size:${fontSize}px;">${escapeHtml(text || '')}</textarea>`;
+        class="w-full bg-transparent outline-none resize-none leading-[1.32]" style="font-size:${fontSize}px; border-bottom: 1.5px solid var(--ios-blue);">${escapeHtml(text || '')}</textarea>`;
     }
-
     function startInlineEdit(el, listId, taskId, subId, fontSize) {
       const list = todoLists().find(l => l.id === listId);
       const task = list?.tasks.find(t => t.id === taskId);
@@ -1096,59 +1155,44 @@
       const parent = el.parentElement;
       parent.innerHTML = renderInlineTextarea(listId, taskId, subId, curText, fontSize);
       const ta = parent.querySelector('textarea');
-      if (ta) {
-        ta.focus();
-        ta.setSelectionRange(ta.value.length, ta.value.length);
-      }
+      if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
     }
-
     function handleInlineKeydown(e, listId, taskId, subId) {
       if (e.key === 'Enter' && !e.isComposing) {
         e.preventDefault();
         const ta = e.target;
-        const pos = ta.selectionStart;
-        const before = ta.value.slice(0, pos);
-        const after = ta.value.slice(ta.selectionEnd);
+        const before = ta.value.slice(0, ta.selectionStart), after = ta.value.slice(ta.selectionEnd);
         ta.onblur = null;
         splitOnEnter(listId, taskId, subId, before, after);
       }
     }
-
     function applyPendingFocus() {
       if (!focusTargetAfterRender) return;
       focusTargetAfterRender = null;
       const ta = document.getElementById('active-inline-editor');
       if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
     }
+    function addDraftSubTask(listId) { getDraft(listId).subtasks.push(''); renderAll(); }
 
-    function addDraftSubTask(listId) {
-      getDraft(listId).subtasks.push('');
-      renderAll();
-    }
-
-    // ---- スマホ下部タブバー（ダークモード対応アクセント枠） ----
     function renderMobileTabs() {
       const strip = document.getElementById('mobile-tabs-strip');
       if (!strip) return;
-      const smarts = enabledSmartTabs();
-      const lists = todoLists();
+      const smarts = enabledSmartTabs(), lists = todoLists();
       strip.innerHTML = [
         ...smarts.map(st => {
           const active = state.activeTodoId === st.id;
-          const cnt = getSmartEntries(st.id);
-          const done = cnt.filter(x => x.task.done).length;
-          return `<button type="button" onclick="state.activeTodoId='${st.id}'; renderAll();" class="px-2.5 py-1 rounded-xl shrink-0 flex flex-col items-center border-2 transition" style="background:${active ? st.hex + '28' : ''}; border-color:${active ? st.hex : 'transparent'}">
-            <span class="text-[11px] font-bold flex items-center gap-1"><i class="fa-solid ${st.icon} text-[9px]" style="color:${st.hex}"></i>${escapeHtml(st.title)}</span>
-            <span class="text-[9px] font-mono opacity-75">${done}/${cnt.length}</span>
+          const cnt = getSmartEntries(st.id), done = cnt.filter(x => x.task.done).length;
+          return `<button type="button" onclick="state.activeTodoId='${st.id}'; renderAll();" class="px-2.5 py-1 rounded-[10px] shrink-0 flex flex-col items-center border-[1.5px] transition ${active ? '' : 'surface-secondary'}" style="background:${active ? st.hex + '26' : ''}; border-color:${active ? st.hex : 'transparent'};">
+            <span class="text-[11px] font-semibold flex items-center gap-1"><span style="color:${st.hex};">${st.svg}</span>${escapeHtml(st.title)}</span>
+            <span class="text-[9px] tabular text-sec">${done}/${cnt.length}</span>
           </button>`;
         }),
         ...lists.map(l => {
           const active = state.activeTodoId === l.id;
-          const hex = getColorHex(l.color);
-          const done = (l.tasks || []).filter(t => t.done).length;
-          return `<button type="button" onclick="state.activeTodoId='${l.id}'; persistData(); renderAll();" class="px-2.5 py-1 rounded-xl shrink-0 flex flex-col items-center border-2 transition ${active ? '' : 'bg-slate-100 dark:bg-slate-800'}" style="background:${active ? hex + '28' : ''}; border-color:${active ? hex : 'transparent'}">
-            <span class="text-[11px] font-bold flex items-center gap-1 max-w-[100px] truncate"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${hex}"></span>${escapeHtml(l.title)}</span>
-            <span class="text-[9px] font-mono opacity-75">${done}/${(l.tasks || []).length}</span>
+          const hex = getColorHex(l.color), done = (l.tasks || []).filter(t => t.done).length;
+          return `<button type="button" onclick="state.activeTodoId='${l.id}'; persistData(); renderAll();" class="px-2.5 py-1 rounded-[10px] shrink-0 flex flex-col items-center border-[1.5px] transition ${active ? '' : 'surface-secondary'}" style="background:${active ? hex + '26' : ''}; border-color:${active ? hex : 'transparent'};">
+            <span class="text-[11px] font-semibold flex items-center gap-1 max-w-[100px] truncate"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${hex};"></span>${escapeHtml(l.title)}</span>
+            <span class="text-[9px] tabular text-sec">${done}/${(l.tasks || []).length}</span>
           </button>`;
         })
       ].join('');
@@ -1160,21 +1204,21 @@
       const pop = document.getElementById('quick-date-popover');
       const tIso = todayIso(), tmIso = offsetDaysIso(tIso, 1), nmIso = nextMondayIso();
       pop.innerHTML = `
-        <div class="text-[10px] font-bold text-slate-400 px-2 pt-1">開始日</div>
-        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${tIso}',true)" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">今日（${fmtJaDate(tIso)}）</button>
-        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${tmIso}',true)" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">明日（${fmtJaDate(tmIso)}）</button>
-        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${nmIso}',true)" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">来週月（${fmtJaDate(nmIso)}）</button>
-        <div class="h-px bg-slate-200 dark:bg-slate-800 my-1"></div>
-        <div class="text-[10px] font-bold text-slate-400 px-2">終了日</div>
-        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${tIso}',false)" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">今日（${fmtJaDate(tIso)}）</button>
-        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${tmIso}',false)" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">明日（${fmtJaDate(tmIso)}）</button>
-        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${nmIso}',false)" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">来週月（${fmtJaDate(nmIso)}）</button>
-        <div class="h-px bg-slate-200 dark:bg-slate-800 my-1"></div>
-        <button onclick="closeQuickDatePopover(); openScheduleModalForTask('${listId}','${taskId}','${subId}')" class="w-full text-left px-2.5 py-1.5 rounded-lg font-bold text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40"><i class="fa-regular fa-calendar-days mr-1.5"></i>カレンダー・時間を設定...</button>
-        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','',false)" class="w-full text-left px-2.5 py-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40"><i class="fa-regular fa-trash-can mr-1.5"></i>日程をクリア</button>
+        <div class="text-[11px] font-semibold text-tert px-2.5 pt-1">開始日</div>
+        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${tIso}',true)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">今日（${fmtJaDate(tIso)}）</button>
+        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${tmIso}',true)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">明日（${fmtJaDate(tmIso)}）</button>
+        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${nmIso}',true)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">来週月（${fmtJaDate(nmIso)}）</button>
+        <div class="my-1" style="height:1px; background:var(--separator);"></div>
+        <div class="text-[11px] font-semibold text-tert px-2.5">終了日</div>
+        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${tIso}',false)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">今日（${fmtJaDate(tIso)}）</button>
+        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${tmIso}',false)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">明日（${fmtJaDate(tmIso)}）</button>
+        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${nmIso}',false)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">来週月（${fmtJaDate(nmIso)}）</button>
+        <div class="my-1" style="height:1px; background:var(--separator);"></div>
+        <button onclick="closeQuickDatePopover(); openScheduleModalForTask('${listId}','${taskId}','${subId}')" class="w-full text-left px-2.5 py-1.5 rounded-[8px] font-semibold" style="color: var(--ios-blue);">カレンダー・時間を設定...</button>
+        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','',false)" class="w-full text-left px-2.5 py-1.5 rounded-[8px]" style="color: var(--ios-red);">日程をクリア</button>
       `;
       const rect = ev.currentTarget.getBoundingClientRect();
-      pop.style.top = `${Math.min(window.innerHeight - 320, rect.bottom + 4)}px`;
+      pop.style.top = `${Math.min(window.innerHeight - 330, rect.bottom + 4)}px`;
       pop.style.left = `${Math.max(8, Math.min(window.innerWidth - 220, rect.right - 208))}px`;
       pop.classList.remove('hidden');
     }
@@ -1186,51 +1230,68 @@
       const target = subId ? task?.subtasks?.find(s => s.id === subId) : task;
       if (!target) return;
       pushHistory();
-      if (!iso) {
-        target.startDate = target.startTime = target.dueDate = target.dueTime = undefined;
-      } else if (isStart) {
-        target.startDate = iso;
-        if (target.dueDate && target.dueDate < iso) target.dueDate = iso;
-      } else {
-        target.dueDate = iso;
-        if (target.startDate && target.startDate > iso) target.startDate = iso;
-      }
+      if (!iso) { target.startDate = target.startTime = target.dueDate = target.dueTime = undefined; }
+      else if (isStart) { target.startDate = iso; if (target.dueDate && target.dueDate < iso) target.dueDate = iso; }
+      else { target.dueDate = iso; if (target.startDate && target.startDate > iso) target.startDate = iso; }
       if (!subId) applySortIfNeeded(list);
-      persistData();
-      renderAll();
+      persistData(); renderAll();
     }
 
-    // ---- 日時設定モーダル ----
+    // ---- 日時モーダル＋グラフィカル月間カレンダー ----
+    function initCalendarMonthFrom(iso) {
+      const d = parseIso(iso) || new Date();
+      return { year: d.getFullYear(), month: d.getMonth() };
+    }
     function openScheduleModalForTask(listId, taskId, subId) {
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
       const t = subId ? task?.subtasks?.find(s => s.id === subId) : task;
       if (!t) return;
+      const editingEnd = (!t.startDate || !!t.dueDate);
+      const ym = initCalendarMonthFrom(editingEnd ? t.dueDate : t.startDate);
       schedCtx = {
         mode: 'task', listId, taskId, subId, title: t.text || '日時設定',
         startDate: t.startDate || '', startTime: t.startTime || '',
         dueDate: t.dueDate || '', dueTime: t.dueTime || '',
-        editingEnd: (!t.startDate || !!t.dueDate)
+        editingEnd, calYear: ym.year, calMonth: ym.month
       };
       renderScheduleModal();
       document.getElementById('modal-schedule').classList.remove('hidden');
     }
     function openScheduleModalForDraft(listId, editingEnd) {
       const d = getDraft(listId);
+      const ym = initCalendarMonthFrom(editingEnd ? d.dueDate : d.startDate);
       schedCtx = {
         mode: 'draft', listId, title: '新規タスクの日時設定',
         startDate: d.startDate || '', startTime: d.startTime || '',
         dueDate: d.dueDate || '', dueTime: d.dueTime || '',
-        editingEnd
+        editingEnd, calYear: ym.year, calMonth: ym.month
       };
       renderScheduleModal();
       document.getElementById('modal-schedule').classList.remove('hidden');
     }
     function closeScheduleModal() { document.getElementById('modal-schedule').classList.add('hidden'); }
-    function setScheduleSide(isEnd) { if (!schedCtx) return; schedCtx.editingEnd = isEnd; renderScheduleModal(); }
+    function setScheduleSide(isEnd) {
+      if (!schedCtx) return;
+      schedCtx.editingEnd = isEnd;
+      const ym = initCalendarMonthFrom(isEnd ? schedCtx.dueDate : schedCtx.startDate);
+      schedCtx.calYear = ym.year; schedCtx.calMonth = ym.month;
+      renderScheduleModal();
+    }
+    function shiftCalendarMonth(delta) {
+      if (!schedCtx) return;
+      const d = new Date(schedCtx.calYear, schedCtx.calMonth + delta, 1);
+      schedCtx.calYear = d.getFullYear(); schedCtx.calMonth = d.getMonth();
+      renderScheduleModal();
+    }
+    function jumpCalendarToday() {
+      if (!schedCtx) return;
+      const now = new Date();
+      schedCtx.calYear = now.getFullYear(); schedCtx.calMonth = now.getMonth();
+      renderScheduleModal();
+    }
     function clearScheduleSide(isEnd) {
       if (!schedCtx) return;
-      if (isEnd) { schedCtx.dueDate = ''; schedCtx.dueTime = ''; }
-      else { schedCtx.startDate = ''; schedCtx.startTime = ''; }
+      if (isEnd) { schedCtx.dueDate = ''; schedCtx.dueTime = ''; } else { schedCtx.startDate = ''; schedCtx.startTime = ''; }
       renderScheduleModal();
     }
     function clearAllSchedule() {
@@ -1241,6 +1302,8 @@
     function onScheduleDatePicked(val) {
       if (!schedCtx) return;
       if (schedCtx.editingEnd) schedCtx.dueDate = val; else schedCtx.startDate = val;
+      const ym = initCalendarMonthFrom(val);
+      schedCtx.calYear = ym.year; schedCtx.calMonth = ym.month;
       renderScheduleModal();
     }
     function applyScheduleQuickPreset(kind) {
@@ -1260,19 +1323,13 @@
     }
     function copyOppositeDate() {
       if (!schedCtx) return;
-      if (schedCtx.editingEnd && schedCtx.startDate) schedCtx.dueDate = schedCtx.startDate;
-      else if (!schedCtx.editingEnd && schedCtx.dueDate) schedCtx.startDate = schedCtx.dueDate;
-      renderScheduleModal();
+      if (schedCtx.editingEnd && schedCtx.startDate) onScheduleDatePicked(schedCtx.startDate);
+      else if (!schedCtx.editingEnd && schedCtx.dueDate) onScheduleDatePicked(schedCtx.dueDate);
     }
     function setScheduleTime(timeStr) {
       if (!schedCtx) return;
-      if (schedCtx.editingEnd) {
-        if (!schedCtx.dueDate) schedCtx.dueDate = todayIso();
-        schedCtx.dueTime = timeStr;
-      } else {
-        if (!schedCtx.startDate) schedCtx.startDate = todayIso();
-        schedCtx.startTime = timeStr;
-      }
+      if (schedCtx.editingEnd) { if (!schedCtx.dueDate) schedCtx.dueDate = todayIso(); schedCtx.dueTime = timeStr; }
+      else { if (!schedCtx.startDate) schedCtx.startDate = todayIso(); schedCtx.startTime = timeStr; }
       renderScheduleModal();
     }
     function clearScheduleTime() {
@@ -1288,49 +1345,79 @@
       if (total < 0) total += 1440;
       setScheduleTime(`${pad2(Math.floor(total / 60))}:${pad2(total % 60)}`);
     }
+
+    function renderGraphicalCalendar() {
+      if (!schedCtx) return;
+      const y = schedCtx.calYear, m = schedCtx.calMonth;
+      document.getElementById('cal-month-title').textContent = `${y}年${m + 1}月`;
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const tIso = todayIso();
+      const activeIso = schedCtx.editingEnd ? schedCtx.dueDate : schedCtx.startDate;
+      const sIso = schedCtx.startDate, dIso = schedCtx.dueDate;
+
+      let cells = '';
+      for (let i = 0; i < firstDay; i++) cells += '<div></div>';
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${y}-${pad2(m + 1)}-${pad2(day)}`;
+        const wd = (firstDay + day - 1) % 7;
+        const isActive = iso === activeIso;
+        const isOther = iso === (schedCtx.editingEnd ? sIso : dIso);
+        const inRange = sIso && dIso && sIso < iso && iso < dIso;
+        const isToday = iso === tIso;
+
+        let style = '';
+        if (isActive) style = 'background: var(--ios-blue); color: #ffffff; font-weight: 700;';
+        else if (isOther) style = 'background: rgba(0,122,255,0.2); color: var(--ios-blue); font-weight: 700;';
+        else if (inRange) style = 'background: rgba(0,122,255,0.09);';
+        else if (isToday) style = 'color: var(--ios-blue); font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--ios-blue);';
+        else if (wd === 0) style = 'color: var(--ios-red);';
+        else if (wd === 6) style = 'color: var(--ios-blue);';
+
+        cells += `<button type="button" onclick="onScheduleDatePicked('${iso}')" class="mx-auto w-9 h-9 rounded-full text-[13px] tabular flex items-center justify-center transition active:scale-95" style="${style}">${day}</button>`;
+      }
+      document.getElementById('sched-calendar-grid').innerHTML = cells;
+    }
+
     function renderScheduleModal() {
       if (!schedCtx) return;
       document.getElementById('sched-modal-title').textContent = schedCtx.title;
       const isEnd = schedCtx.editingEnd;
-      const curDate = isEnd ? schedCtx.dueDate : schedCtx.startDate;
       const curTime = isEnd ? schedCtx.dueTime : schedCtx.startTime;
-      document.getElementById('sched-cal-label').textContent = isEnd ? '終了日を選択' : '開始日を選択';
-      document.getElementById('sched-cal-preview').textContent = fmtJaDate(curDate, true) || '未設定';
-      document.getElementById('sched-date-input').value = curDate || '';
       document.getElementById('sched-time-preview').textContent = curTime || '時間未設定';
+      renderGraphicalCalendar();
 
       document.getElementById('sched-val-start').textContent = fmtJaDateTime(schedCtx.startDate, schedCtx.startTime) || '未設定';
       document.getElementById('sched-val-due').textContent = fmtJaDateTime(schedCtx.dueDate, schedCtx.dueTime) || '未設定';
-      document.getElementById('sched-card-start').className = `cursor-pointer rounded-xl p-2 border-2 transition ${!isEnd ? 'border-amber-500 bg-amber-500/10' : 'border-slate-200 dark:border-slate-800'}`;
-      document.getElementById('sched-card-due').className = `cursor-pointer rounded-xl p-2 border-2 transition ${isEnd ? 'border-amber-500 bg-amber-500/10' : 'border-slate-200 dark:border-slate-800'}`;
+      document.getElementById('sched-card-start').style.borderColor = !isEnd ? 'var(--ios-blue)' : 'var(--separator)';
+      document.getElementById('sched-card-start').style.background = !isEnd ? 'rgba(0,122,255,0.08)' : 'var(--bg-surface)';
+      document.getElementById('sched-card-due').style.borderColor = isEnd ? 'var(--ios-blue)' : 'var(--separator)';
+      document.getElementById('sched-card-due').style.background = isEnd ? 'rgba(0,122,255,0.08)' : 'var(--bg-surface)';
       document.getElementById('sched-badge-start').classList.toggle('hidden', isEnd);
       document.getElementById('sched-badge-due').classList.toggle('hidden', !isEnd);
 
       const presets = ['08:30', '09:00', '10:00', '12:00', '13:00', '15:00', '17:00', '18:00', '20:00', '21:00'];
       document.getElementById('sched-time-presets').innerHTML = presets.map(p =>
-        `<button type="button" onclick="setScheduleTime('${p}')" class="px-2.5 py-1 rounded-full text-xs font-mono font-bold shrink-0 ${curTime === p ? 'bg-amber-500 text-white' : 'bg-slate-100 dark:bg-slate-800'}">${p}</button>`
+        `<button type="button" onclick="setScheduleTime('${p}')" class="px-2.5 py-1 rounded-full text-[12px] tabular font-semibold shrink-0" style="${curTime === p ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);'}">${p}</button>`
       ).join('');
 
       const [selH, selM] = curTime ? curTime.split(':').map(Number) : [null, null];
       const rows = [['深夜', [0,1,2,3,4,5]], ['午前', [6,7,8,9,10,11]], ['午後', [12,13,14,15,16,17]], ['夜間', [18,19,20,21,22,23]]];
       document.getElementById('sched-hour-grid').innerHTML = rows.map(([lbl, hrs]) =>
-        `<div class="flex items-center gap-1"><span class="w-7 text-[10px] text-slate-400 font-bold">${lbl}</span>${hrs.map(h =>
-          `<button type="button" onclick="setScheduleTime('${pad2(h)}:${pad2(selM ?? 0)}')" class="flex-1 h-7 rounded-lg text-xs font-bold ${selH === h ? 'bg-amber-500 text-white' : 'bg-slate-100 dark:bg-slate-800'}">${h}</button>`
+        `<div class="flex items-center gap-1"><span class="w-7 text-[10px] text-sec font-semibold">${lbl}</span>${hrs.map(h =>
+          `<button type="button" onclick="setScheduleTime('${pad2(h)}:${pad2(selM ?? 0)}')" class="flex-1 h-7 rounded-[7px] text-[12px] tabular font-semibold" style="${selH === h ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);'}">${h}</button>`
         ).join('')}</div>`
       ).join('');
 
       document.getElementById('sched-minute-grid').innerHTML = [0,5,10,15,20,25,30,35,40,45,50,55].map(m =>
-        `<button type="button" onclick="setScheduleTime('${pad2(selH ?? 9)}:${pad2(m)}')" class="h-7 rounded-lg text-xs font-mono font-bold ${selM === m ? 'bg-amber-500 text-white' : 'bg-slate-100 dark:bg-slate-800'}">:${pad2(m)}</button>`
+        `<button type="button" onclick="setScheduleTime('${pad2(selH ?? 9)}:${pad2(m)}')" class="h-7 rounded-[7px] text-[12px] tabular font-semibold" style="${selM === m ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);'}">:${pad2(m)}</button>`
       ).join('');
     }
     function saveScheduleModal() {
       if (!schedCtx) return;
       const s = schedCtx.startDate, st = s ? schedCtx.startTime : '';
       const d = schedCtx.dueDate, dt = d ? schedCtx.dueTime : '';
-      if (s && d && (d < s || (d === s && st && dt && dt < st))) {
-        showToast('終了日時は開始日時以降を指定してください', 'warning');
-        return;
-      }
+      if (s && d && (d < s || (d === s && st && dt && dt < st))) { showToast('終了日時は開始日時以降を指定してください', 'warning'); return; }
       if (schedCtx.mode === 'draft') {
         const dr = getDraft(schedCtx.listId);
         dr.startDate = s; dr.startTime = st; dr.dueDate = d; dr.dueTime = dt;
@@ -1346,17 +1433,16 @@
           persistData();
         }
       }
-      closeScheduleModal();
-      renderAll();
+      closeScheduleModal(); renderAll();
     }
 
     // ---- リスト作成・編集・配色 ----
     function openListModal(listId) {
       editingListId = listId;
       const existing = listId ? todoLists().find(l => l.id === listId) : null;
-      document.getElementById('list-modal-title').textContent = existing ? 'リストの設定' : '新しいリストを作成';
+      document.getElementById('list-modal-title').textContent = existing ? 'リストの設定' : '新しいリスト';
       document.getElementById('list-title-input').value = existing ? existing.title : '';
-      document.getElementById('btn-delete-list').classList.toggle('hidden', !existing);
+      document.getElementById('btn-delete-list-wrap').classList.toggle('hidden', !existing);
       document.getElementById('chk-exclude-used').checked = state.prefs.excludeUsedColors;
       document.getElementById('chk-avoid-similar').checked = state.prefs.avoidSimilarColors;
       selectedListColor = existing ? existing.color : pickBestDistinctColor(null);
@@ -1376,16 +1462,11 @@
       }
       return best;
     }
-    function pickBestDistinctColorForModal() {
-      selectedListColor = pickBestDistinctColor(editingListId);
-      renderColorPaletteGrid();
-    }
+    function pickBestDistinctColorForModal() { selectedListColor = pickBestDistinctColor(editingListId); renderColorPaletteGrid(); }
     function renderColorPaletteGrid() {
       const excludeUsed = document.getElementById('chk-exclude-used').checked;
       const avoidSimilar = document.getElementById('chk-avoid-similar').checked;
-      state.prefs.excludeUsedColors = excludeUsed;
-      state.prefs.avoidSimilarColors = avoidSimilar;
-      savePrefs();
+      state.prefs.excludeUsedColors = excludeUsed; state.prefs.avoidSimilarColors = avoidSimilar; savePrefs();
       const used = todoLists().filter(l => l.id !== editingListId).map(l => l.color);
       let list = PALETTE.filter(p => !excludeUsed || !used.includes(p.id) || p.id === selectedListColor);
       if (avoidSimilar && used.length) {
@@ -1394,8 +1475,8 @@
       }
       document.getElementById('list-color-grid').innerHTML = list.map(p => {
         const sel = p.id === selectedListColor;
-        return `<button type="button" onclick="selectedListColor='${p.id}'; renderColorPaletteGrid();" class="flex items-center gap-1.5 px-2 py-1.5 rounded-xl border text-left transition ${sel ? 'font-bold' : 'bg-slate-50 dark:bg-slate-800 border-transparent'}" style="${sel ? `background:${p.hex}20; border-color:${p.hex}` : ''}">
-          <span class="w-3 h-3 rounded-full shrink-0" style="background:${p.hex}"></span>
+        return `<button type="button" onclick="selectedListColor='${p.id}'; renderColorPaletteGrid();" class="flex items-center gap-1.5 px-2 py-1.5 rounded-[9px] border-[1.5px] text-left transition ${sel ? 'font-semibold' : 'surface-secondary border-transparent'}" style="${sel ? `background:${p.hex}20; border-color:${p.hex};` : ''}">
+          <span class="w-3 h-3 rounded-full shrink-0" style="background:${p.hex};"></span>
           <span class="truncate text-[11px]">${p.name}</span>
         </button>`;
       }).join('');
@@ -1414,20 +1495,14 @@
           hideCompleted: state.prefs.hideCompleted, taskDensity: state.prefs.density,
           tasks: [], x: 1, y: 1, w: 8, h: 6
         };
-        state.items.push(newList);
-        state.activeTodoId = newList.id;
+        state.items.push(newList); state.activeTodoId = newList.id;
       }
-      persistData();
-      closeListModal();
-      renderAll();
+      persistData(); closeListModal(); renderAll();
     }
     function deleteEditingList() {
       if (!editingListId || !confirm('このリストを削除しますか？')) return;
-      pushHistory();
-      state.items = state.items.filter(i => i.id !== editingListId);
-      persistData();
-      closeListModal();
-      renderAll();
+      pushHistory(); state.items = state.items.filter(i => i.id !== editingListId);
+      persistData(); closeListModal(); renderAll();
     }
     function autoAssignDistinctColors() {
       const lists = todoLists();
@@ -1451,24 +1526,22 @@
         ordered.push(selected.splice(bi, 1)[0]);
       }
       lists.forEach((l, i) => { l.color = ordered[i % ordered.length].id; });
-      persistData();
-      renderAll();
-      showToast('全リストを似た色が並ばないように自動配色しました', 'success');
+      persistData(); renderAll(); showToast('全リストを似た色が並ばないように自動配色しました', 'success');
     }
 
-    // ---- 設定・タブ切替モーダル ----
+    // ---- 設定・タブ切替 ----
     function toggleGlobalHideCompleted() {
       state.prefs.hideCompleted = !state.prefs.hideCompleted;
       todoLists().forEach(l => l.hideCompleted = state.prefs.hideCompleted);
-      savePrefs();
-      persistData();
-      renderAll();
+      savePrefs(); persistData(); renderAll();
     }
     function updateGlobalHideUI() {
       const h = state.prefs.hideCompleted;
       const ic = document.getElementById('icon-global-hide-done');
       const lb = document.getElementById('label-global-hide-done');
-      if (ic) ic.className = h ? 'fa-regular fa-eye-slash text-amber-500 text-xs' : 'fa-regular fa-eye text-xs';
+      if (ic) ic.innerHTML = h
+        ? `<svg class="w-3.5 h-3.5" style="color:var(--ios-blue);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/></svg>`
+        : `<svg class="w-3.5 h-3.5 text-sec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
       if (lb) lb.textContent = h ? '完了非表示' : 'すべて';
     }
     function openSettingsModal() {
@@ -1493,22 +1566,19 @@
       state.prefs.density = Number(document.getElementById('set-density').value);
       document.getElementById('set-density-val').textContent = `${state.prefs.density}%`;
       todoLists().forEach(l => { l.hideCompleted = state.prefs.hideCompleted; l.taskDensity = state.prefs.density; });
-      applyAppearance();
-      savePrefs();
-      persistData();
-      renderAll();
+      applyAppearance(); savePrefs(); persistData(); renderAll();
     }
     function openTabSwitchModal() {
       const box = document.getElementById('tab-switch-list');
-      const smarts = enabledSmartTabs();
-      const lists = todoLists();
-      box.innerHTML = [
-        ...smarts.map(s => `<button type="button" onclick="state.activeTodoId='${s.id}'; closeTabSwitchModal(); renderAll();" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 ${state.activeTodoId === s.id ? 'bg-amber-500/10 font-bold' : ''}"><span class="flex items-center gap-2"><i class="fa-solid ${s.icon}" style="color:${s.hex}"></i>${escapeHtml(s.title)}</span><span class="text-slate-400 font-mono">${getSmartEntries(s.id).length}件</span></button>`),
-        ...lists.map(l => {
+      const smarts = enabledSmartTabs(), lists = todoLists();
+      box.innerHTML = `
+        ${smarts.length ? `<div><div class="ios-section-title">集約タブ</div><div class="ios-group">${smarts.map(s =>
+          `<button type="button" onclick="state.activeTodoId='${s.id}'; closeTabSwitchModal(); renderAll();" class="ios-row w-full text-left"><span class="flex items-center gap-2 font-medium"><span style="color:${s.hex};">${s.svg}</span>${escapeHtml(s.title)}</span><span class="text-sec tabular text-[13px]">${getSmartEntries(s.id).length}件</span></button>`
+        ).join('')}</div></div>` : ''}
+        <div><div class="ios-section-title">すべてのタブ</div><div class="ios-group">${lists.map(l => {
           const hex = getColorHex(l.color);
-          return `<button type="button" onclick="state.activeTodoId='${l.id}'; closeTabSwitchModal(); renderAll();" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 ${state.activeTodoId === l.id ? 'bg-amber-500/10 font-bold' : ''}"><span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${hex}"></span>${escapeHtml(l.title)}</span><span class="text-slate-400 font-mono">${(l.tasks || []).length}件</span></button>`;
-        })
-      ].join('');
+          return `<button type="button" onclick="state.activeTodoId='${l.id}'; closeTabSwitchModal(); renderAll();" class="ios-row w-full text-left"><span class="flex items-center gap-2.5 font-medium"><span class="w-2.5 h-2.5 rounded-full" style="background:${hex};"></span>${escapeHtml(l.title)}</span><span class="text-sec tabular text-[13px]">${(l.tasks || []).length}件</span></button>`;
+        }).join('')}</div></div>`;
       document.getElementById('modal-tab-switch').classList.remove('hidden');
     }
     function closeTabSwitchModal() { document.getElementById('modal-tab-switch').classList.add('hidden'); }
@@ -1516,9 +1586,10 @@
     function showToast(message, type = 'info') {
       const c = document.getElementById('toast-container');
       const el = document.createElement('div');
-      const icon = type === 'success' ? 'fa-circle-check text-emerald-500' : type === 'warning' ? 'fa-triangle-exclamation text-amber-500' : type === 'error' ? 'fa-circle-xmark text-rose-500' : 'fa-circle-info text-sky-500';
-      el.className = 'flex items-center gap-2 px-4 py-2 rounded-full bg-white/95 dark:bg-slate-900/95 shadow-xl border border-slate-200 dark:border-slate-700 text-xs font-bold';
-      el.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHtml(message)}</span>`;
+      const dotColor = type === 'success' ? 'var(--ios-green)' : type === 'warning' ? 'var(--ios-orange)' : type === 'error' ? 'var(--ios-red)' : 'var(--ios-blue)';
+      el.className = 'chrome-bar hairline flex items-center gap-2 px-4 py-2 rounded-full text-[12px] font-semibold';
+      el.style.boxShadow = '0 8px 24px rgba(0,0,0,0.16)';
+      el.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background:${dotColor};"></span><span>${escapeHtml(message)}</span>`;
       c.appendChild(el);
       setTimeout(() => el.remove(), 2600);
     }
@@ -1526,7 +1597,6 @@
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    // ---- 初期化 ----
     function initApp() {
       loadPrefs();
       try {
