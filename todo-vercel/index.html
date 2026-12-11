@@ -189,6 +189,9 @@
     </div>
   </header>
 
+  <!-- PC用 表示タブ絞り込みチップバー（添付UI準拠） -->
+  <div id="desktop-filter-bar" class="hidden md:flex items-center gap-2 px-3 h-11 chrome-bar hairline-b overflow-x-auto thin-scroll shrink-0 z-20"></div>
+
   <!-- メインエリア：PCは横並びマルチカラム、スマホは1タブ表示 -->
   <main id="board-root" class="flex-1 overflow-hidden relative flex flex-col">
     <div id="columns-container" class="w-full h-full flex flex-col md:flex-row md:gap-3 md:p-3 md:overflow-x-auto thin-scroll"></div>
@@ -289,6 +292,44 @@
               </div>
             </div>
             <div id="sched-minute-grid" class="grid grid-cols-6 gap-1"></div>
+          </div>
+        </div>
+
+        <!-- 繰り返し設定（なし・日・週・月[末日]・平日[祝日除外]・年・基準日・終了日） -->
+        <div class="surface rounded-[14px] p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[13px] font-semibold flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-sec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+              <span>繰り返し</span>
+            </span>
+            <span id="sched-rec-summary" class="text-[11px] font-semibold text-sec">なし</span>
+          </div>
+
+          <div id="sched-rec-freq-grid" class="grid grid-cols-6 gap-1"></div>
+
+          <div id="sched-rec-options" class="hidden space-y-2 pt-1 hairline-soft-t">
+            <label id="sched-rec-holiday-row" class="hidden flex items-center justify-between text-[12px] py-1">
+              <span>祝日も除外する（日本の祝日）</span>
+              <input id="sched-rec-exclude-holidays" type="checkbox" class="ios-switch" onchange="updateSchedRecOption()" />
+            </label>
+            <label id="sched-rec-eom-row" class="hidden flex items-center justify-between text-[12px] py-1">
+              <span>毎月の最終日（月末）に設定する</span>
+              <input id="sched-rec-eom" type="checkbox" class="ios-switch" onchange="updateSchedRecOption()" />
+            </label>
+            <div class="flex items-center justify-between text-[12px] py-1">
+              <span class="text-sec font-medium">基準日</span>
+              <select id="sched-rec-base" onchange="updateSchedRecOption()" class="bg-transparent text-[12px] font-semibold outline-none text-right">
+                <option value="scheduled">設定日（予定日）基準</option>
+                <option value="completed">終了日（完了日）基準</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-[12px] py-1">
+              <span class="text-sec font-medium shrink-0">繰り返し終了日（任意）</span>
+              <div class="flex items-center gap-1.5">
+                <input id="sched-rec-end" type="date" onchange="updateSchedRecOption()" class="h-7 px-2 rounded-[7px] surface-secondary text-[12px] outline-none" />
+                <button type="button" onclick="clearSchedRecEndDate()" class="text-[11px] font-semibold" style="color: var(--ios-red);">クリア</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -437,6 +478,13 @@
                 <span id="set-density-val" class="text-[13px] font-semibold tabular" style="color: var(--ios-blue);">65%</span>
               </div>
               <input id="set-density" type="range" min="0" max="100" step="1" oninput="updateSettingsFromUI()" class="w-full" style="accent-color: var(--ios-blue);" />
+            </div>
+            <div class="ios-row flex-col !items-stretch gap-2">
+              <div class="flex justify-between">
+                <span>タブ（カラム）の横幅（PC）</span>
+                <span id="set-colwidth-val" class="text-[13px] font-semibold tabular" style="color: var(--ios-blue);">345px</span>
+              </div>
+              <input id="set-colwidth" type="range" min="240" max="560" step="5" oninput="updateSettingsFromUI()" class="w-full" style="accent-color: var(--ios-blue);" />
             </div>
             <button type="button" onclick="autoAssignDistinctColors()" class="ios-row w-full text-left font-medium" style="color: var(--ios-blue);">
               <span>全リストを似た色が並ばないように自動配色</span>
@@ -622,6 +670,8 @@
         insertPos: 'bottom',
         hideCompleted: false,
         density: 65,
+        columnWidth: 345,
+        filteredTabIds: [],
         showSmartAll: true,
         showSmartOverdue: true,
         showSmartToday: true,
@@ -733,8 +783,103 @@
     function getColorHex(key) { return (PALETTE.find(p => p.id === key) || PALETTE.find(p => p.id === 'amber')).hex; }
     function todoLists() { return state.items.filter(i => i.type === 'todo'); }
     function getDraft(listId) {
-      if (!state.draftNew[listId]) state.draftNew[listId] = { text: '', startDate: '', startTime: '', dueDate: '', dueTime: '', subtasks: [] };
+      if (!state.draftNew[listId]) state.draftNew[listId] = { text: '', startDate: '', startTime: '', dueDate: '', dueTime: '', recurrence: null, subtasks: [] };
       return state.draftNew[listId];
+    }
+
+    // ---- 日本の国民の祝日判定＆繰り返し次回日付計算（iPhone版と完全同一ロジック） ----
+    function isNthMonday(y, m, d, nth) {
+      const dt = new Date(y, m - 1, d);
+      return dt.getDay() === 1 && Math.floor((d - 1) / 7) + 1 === nth;
+    }
+    function isDirectJapaneseHoliday(y, m, d) {
+      const fixed = ['1-1','2-11','2-23','4-29','5-3','5-4','5-5','8-11','11-3','11-23'];
+      if (fixed.includes(`${m}-${d}`)) return true;
+      if (m === 3 && d === Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4))) return true;
+      if (m === 9 && d === Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4))) return true;
+      if (m === 1 && isNthMonday(y, 1, d, 2)) return true;
+      if (m === 7 && isNthMonday(y, 7, d, 3)) return true;
+      if (m === 9 && isNthMonday(y, 9, d, 3)) return true;
+      if (m === 10 && isNthMonday(y, 10, d, 2)) return true;
+      return false;
+    }
+    function isJapaneseHoliday(date) {
+      const y = date.getFullYear(), m = date.getMonth() + 1, d = date.getDate();
+      if (isDirectJapaneseHoliday(y, m, d)) return true;
+      // 振替休日
+      if (date.getDay() !== 0) {
+        let cur = new Date(y, m - 1, d);
+        for (let i = 0; i < 7; i++) {
+          cur.setDate(cur.getDate() - 1);
+          if (isDirectJapaneseHoliday(cur.getFullYear(), cur.getMonth() + 1, cur.getDate())) {
+            if (cur.getDay() === 0) return true;
+          } else break;
+        }
+      }
+      // 国民の休日
+      const prev = new Date(y, m - 1, d - 1), next = new Date(y, m - 1, d + 1);
+      if (isDirectJapaneseHoliday(prev.getFullYear(), prev.getMonth() + 1, prev.getDate()) &&
+          isDirectJapaneseHoliday(next.getFullYear(), next.getMonth() + 1, next.getDate())) return true;
+      return false;
+    }
+    function recurrenceSummary(rec) {
+      if (!rec || !rec.frequency || rec.frequency === 'none') return 'なし';
+      const labels = { daily: '毎日', weekly: '毎週', monthly: '毎月', weekdays: '平日', yearly: '毎年' };
+      let t = labels[rec.frequency] || 'なし';
+      if (rec.frequency === 'weekdays' && rec.excludeHolidays) t += '(祝除)';
+      if (rec.frequency === 'monthly' && rec.monthlyEndOfMonth) t += '(末日)';
+      return t;
+    }
+    function computeNextOccurrenceDates(rule, startDate, dueDate) {
+      if (!rule || !rule.frequency || rule.frequency === 'none') return null;
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const hasStart = !!startDate, hasDue = !!dueDate;
+      const anchor = (rule.baseMode === 'completed')
+        ? new Date(today)
+        : (parseIso(dueDate) || parseIso(startDate) || new Date(today));
+      const spanDays = (hasStart && hasDue)
+        ? Math.max(0, Math.round((parseIso(dueDate) - parseIso(startDate)) / 86400000))
+        : 0;
+
+      let nextAnchor = new Date(anchor);
+      if (rule.frequency === 'daily') {
+        nextAnchor.setDate(nextAnchor.getDate() + 1);
+      } else if (rule.frequency === 'weekly') {
+        nextAnchor.setDate(nextAnchor.getDate() + 7);
+      } else if (rule.frequency === 'monthly') {
+        if (rule.monthlyEndOfMonth) {
+          nextAnchor = new Date(anchor.getFullYear(), anchor.getMonth() + 2, 0);
+        } else {
+          const targetDay = anchor.getDate();
+          const lastOfNext = new Date(anchor.getFullYear(), anchor.getMonth() + 2, 0).getDate();
+          nextAnchor = new Date(anchor.getFullYear(), anchor.getMonth() + 1, Math.min(targetDay, lastOfNext));
+        }
+      } else if (rule.frequency === 'weekdays') {
+        nextAnchor.setDate(nextAnchor.getDate() + 1);
+        for (let i = 0; i < 30; i++) {
+          const wd = nextAnchor.getDay();
+          const isWknd = (wd === 0 || wd === 6);
+          const isHol = rule.excludeHolidays && isJapaneseHoliday(nextAnchor);
+          if (!isWknd && !isHol) break;
+          nextAnchor.setDate(nextAnchor.getDate() + 1);
+        }
+      } else if (rule.frequency === 'yearly') {
+        nextAnchor.setFullYear(nextAnchor.getFullYear() + 1);
+      } else {
+        return null;
+      }
+
+      const nextIso = toIso(nextAnchor);
+      if (rule.endDate && nextIso > rule.endDate) return null;
+
+      if (hasStart && hasDue) {
+        const ns = new Date(nextAnchor); ns.setDate(ns.getDate() - spanDays);
+        return { startDate: toIso(ns), dueDate: nextIso };
+      } else if (hasStart && !hasDue) {
+        return { startDate: nextIso, dueDate: undefined };
+      } else {
+        return { startDate: undefined, dueDate: nextIso };
+      }
     }
 
     function pushHistory() {
@@ -865,18 +1010,45 @@
         startTime: draft.startDate && draft.startTime ? draft.startTime : undefined,
         dueDate: draft.dueDate || undefined,
         dueTime: draft.dueDate && draft.dueTime ? draft.dueTime : undefined,
+        recurrence: (draft.recurrence && draft.recurrence.frequency !== 'none') ? draft.recurrence : undefined,
         subtasksCollapsed: false, subtasks: subs
       };
       if (state.prefs.insertPos === 'top') list.tasks.unshift(newTask); else list.tasks.push(newTask);
       applySortIfNeeded(list);
-      state.draftNew[listId] = { text: '', startDate: '', startTime: '', dueDate: '', dueTime: '', subtasks: [] };
+      state.draftNew[listId] = { text: '', startDate: '', startTime: '', dueDate: '', dueTime: '', recurrence: null, subtasks: [] };
       persistData(); renderAll();
     }
     function toggleTask(listId, taskId) {
       const list = todoLists().find(l => l.id === listId);
       const task = list?.tasks.find(t => t.id === taskId);
       if (!task) return;
-      pushHistory(); task.done = !task.done; applySortIfNeeded(list); persistData(); renderAll();
+      pushHistory();
+      const willComplete = !task.done;
+      task.done = willComplete;
+
+      if (willComplete && task.recurrence && task.recurrence.frequency && task.recurrence.frequency !== 'none') {
+        const rule = { ...task.recurrence };
+        delete task.recurrence;
+        const nextDates = computeNextOccurrenceDates(rule, task.startDate, task.dueDate);
+        if (nextDates) {
+          const nextTask = {
+            id: `task-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
+            text: task.text, done: false,
+            startDate: nextDates.startDate, startTime: task.startTime,
+            dueDate: nextDates.dueDate, dueTime: task.dueTime,
+            reminderOffsets: task.reminderOffsets, reminderTarget: task.reminderTarget,
+            recurrence: rule, subtasksCollapsed: task.subtasksCollapsed,
+            subtasks: (task.subtasks || []).map(s => ({
+              ...s, id: `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`, done: false
+            }))
+          };
+          if (state.prefs.insertPos === 'top') list.tasks.unshift(nextTask); else list.tasks.push(nextTask);
+          showToast(`次回の繰り返しタスク（${fmtJaDate(nextDates.dueDate || nextDates.startDate)}）を作成しました`, 'success');
+        } else {
+          showToast('繰り返し終了日に達したため繰り返しを終了しました', 'info');
+        }
+      }
+      applySortIfNeeded(list); persistData(); renderAll();
     }
     function deleteTask(listId, taskId) {
       const list = todoLists().find(l => l.id === listId);
@@ -894,9 +1066,33 @@
       persistData(); renderAll();
     }
     function toggleSubTask(listId, taskId, subId) {
-      const sub = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId)?.subtasks?.find(s => s.id === subId);
-      if (!sub) return;
-      pushHistory(); sub.done = !sub.done; persistData(); renderAll();
+      const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
+      const sIdx = task?.subtasks?.findIndex(s => s.id === subId);
+      if (sIdx == null || sIdx < 0) return;
+      pushHistory();
+      const sub = task.subtasks[sIdx];
+      const willComplete = !sub.done;
+      sub.done = willComplete;
+
+      if (willComplete && sub.recurrence && sub.recurrence.frequency && sub.recurrence.frequency !== 'none') {
+        const rule = { ...sub.recurrence };
+        delete sub.recurrence;
+        const nextDates = computeNextOccurrenceDates(rule, sub.startDate, sub.dueDate);
+        if (nextDates) {
+          task.subtasks.splice(sIdx + 1, 0, {
+            id: `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
+            text: sub.text, done: false,
+            startDate: nextDates.startDate, startTime: sub.startTime,
+            dueDate: nextDates.dueDate, dueTime: sub.dueTime,
+            reminderOffsets: sub.reminderOffsets, reminderTarget: sub.reminderTarget,
+            recurrence: rule
+          });
+          showToast(`次回の繰り返しサブタスク（${fmtJaDate(nextDates.dueDate || nextDates.startDate)}）を作成しました`, 'success');
+        } else {
+          showToast('繰り返し終了日に達したため繰り返しを終了しました', 'info');
+        }
+      }
+      persistData(); renderAll();
     }
     function deleteSubTask(listId, taskId, subId) {
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
@@ -968,11 +1164,62 @@
         : `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="text-tert"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/></svg>`;
     }
 
+    function toggleDesktopTabFilter(tabId) {
+      let cur = Array.isArray(state.prefs.filteredTabIds) ? [...state.prefs.filteredTabIds] : [];
+      if (!tabId) {
+        cur = [];
+      } else {
+        const idx = cur.indexOf(tabId);
+        if (idx >= 0) cur.splice(idx, 1); else cur.push(tabId);
+      }
+      state.prefs.filteredTabIds = cur;
+      savePrefs();
+      renderAll();
+    }
+
+    function renderDesktopFilterBar() {
+      const bar = document.getElementById('desktop-filter-bar');
+      if (!bar) return;
+      const smarts = enabledSmartTabs();
+      const lists = todoLists();
+      const validIds = new Set([...smarts.map(s => s.id), ...lists.map(l => l.id)]);
+      const activeFilters = (state.prefs.filteredTabIds || []).filter(id => validIds.has(id));
+      const isAll = activeFilters.length === 0;
+      const totalTasks = lists.reduce((acc, l) => acc + (l.tasks || []).length, 0);
+
+      const allPill = `<button type="button" onclick="toggleDesktopTabFilter(null)" class="h-7 px-3 rounded-full text-[12px] font-semibold shrink-0 transition flex items-center gap-1.5" style="${isAll ? 'background: var(--ios-blue); color: #fff;' : 'background: var(--bg-surface); border: 1px solid var(--separator); color: var(--text-primary);'}">すべて <span class="tabular opacity-90">(${totalTasks})</span></button>`;
+
+      const smartPills = smarts.map(st => {
+        const sel = activeFilters.includes(st.id);
+        const cnt = getSmartEntries(st.id).length;
+        return `<button type="button" onclick="toggleDesktopTabFilter('${st.id}')" class="h-7 px-2.5 rounded-full text-[12px] font-semibold shrink-0 transition flex items-center gap-1.5" style="${sel ? `background:${st.hex}22; border: 1.5px solid ${st.hex}; color: var(--text-primary);` : 'background: var(--bg-surface); border: 1px solid var(--separator); color: var(--text-primary);'}">
+          <span style="color:${st.hex};">${st.svg}</span>
+          <span>${escapeHtml(st.title)}</span>
+          <span class="px-1.5 py-[1px] rounded-full text-[11px] tabular surface-secondary text-sec">${cnt}</span>
+        </button>`;
+      }).join('');
+
+      const listPills = lists.map(l => {
+        const sel = activeFilters.includes(l.id);
+        const hex = getColorHex(l.color);
+        const cnt = (l.tasks || []).length;
+        return `<button type="button" onclick="toggleDesktopTabFilter('${l.id}')" class="h-7 px-2.5 rounded-full text-[12px] font-semibold shrink-0 transition flex items-center gap-1.5" style="${sel ? `background:${hex}22; border: 1.5px solid ${hex}; color: var(--text-primary);` : 'background: var(--bg-surface); border: 1px solid var(--separator); color: var(--text-primary);'}">
+          <span class="w-2 h-2 rounded-full shrink-0" style="background:${hex};"></span>
+          <span>${escapeHtml(l.title)}</span>
+          <span class="px-1.5 py-[1px] rounded-full text-[11px] tabular surface-secondary text-sec">${cnt}</span>
+        </button>`;
+      }).join('');
+
+      bar.innerHTML = allPill + smartPills + listPills;
+    }
+
     function renderAll() {
       ensureActiveTab();
       updateGlobalHideUI();
+      renderDesktopFilterBar();
 
       const isDesktop = window.innerWidth >= 768;
+      const colW = Math.max(240, Math.min(560, Number(state.prefs.columnWidth) || 345));
       const ratio = Math.max(0, Math.min(1, state.prefs.density / 100));
       const fontSize = (11 + ratio * 6.5).toFixed(1);
       const padY = Math.round(2 + ratio * 7);
@@ -982,15 +1229,20 @@
       const container = document.getElementById('columns-container');
       const smarts = enabledSmartTabs();
       const lists = todoLists();
+      const validIds = new Set([...smarts.map(s => s.id), ...lists.map(l => l.id)]);
+      const activeFilters = (state.prefs.filteredTabIds || []).filter(id => validIds.has(id));
 
       const columnsToRender = isDesktop
-        ? [...smarts.map(s => ({ kind: 'smart', data: s })), ...lists.map(l => ({ kind: 'list', data: l }))]
+        ? [...smarts.map(s => ({ kind: 'smart', id: s.id, data: s })), ...lists.map(l => ({ kind: 'list', id: l.id, data: l }))]
+            .filter(c => activeFilters.length === 0 || activeFilters.includes(c.id))
         : (() => {
             const s = smarts.find(x => x.id === state.activeTodoId);
-            if (s) return [{ kind: 'smart', data: s }];
+            if (s) return [{ kind: 'smart', id: s.id, data: s }];
             const l = lists.find(x => x.id === state.activeTodoId) || lists[0];
-            return l ? [{ kind: 'list', data: l }] : [];
+            return l ? [{ kind: 'list', id: l.id, data: l }] : [];
           })();
+
+      const colWidthStyle = isDesktop ? `width:${colW}px;` : '';
 
       container.innerHTML = columnsToRender.map(col => {
         if (col.kind === 'smart') {
@@ -1003,7 +1255,7 @@
             return (task.text || '').toLowerCase().includes(q) || (list.title || '').toLowerCase().includes(q) || (task.subtasks || []).some(s => (s.text || '').toLowerCase().includes(q));
           });
           return `
-            <section class="surface flex flex-col h-full w-full md:w-[335px] md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden">
+            <section class="surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
               <div class="px-3.5 h-10 flex items-center justify-between hairline-b shrink-0" style="background:${st.hex}18;">
                 <div class="flex items-center gap-2 min-w-0">
                   <span style="color:${st.hex};">${st.svg}</span>
@@ -1031,7 +1283,7 @@
           const dLabel = fmtJaDateTime(draft.dueDate, draft.dueTime) || 'カレンダー';
 
           return `
-            <section class="surface flex flex-col h-full w-full md:w-[345px] md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden">
+            <section class="surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
               <div class="px-3.5 h-10 flex items-center justify-between gap-2 hairline-b shrink-0" style="background:${hex}1a;">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${hex};"></span>
@@ -1112,8 +1364,9 @@
               <button type="button" onclick="toggleSubCollapsed('${list.id}','${task.id}')" class="px-1.5 py-0.5 rounded-[6px] text-[10px] font-semibold tabular surface-secondary text-sec shrink-0">
                 ${task.subtasksCollapsed ? '▸' : '▾'} ${subDone}/${task.subtasks.length}
               </button>` : ''}
-            <button type="button" onclick="openQuickDatePopover(event,'${list.id}','${task.id}','')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular ${badge ? 'font-semibold' : 'text-tert'}" style="${badge ? (overdue ? 'background: rgba(255,59,48,0.14); color: var(--ios-red);' : 'background: var(--bg-secondary); color: var(--text-secondary);') : ''}" title="日程設定">
-              ${badge ? escapeHtml(badge) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>'}
+            <button type="button" onclick="openQuickDatePopover(event,'${list.id}','${task.id}','')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${badge || (task.recurrence && task.recurrence.frequency !== 'none') ? 'font-semibold' : 'text-tert'}" style="${badge || (task.recurrence && task.recurrence.frequency !== 'none') ? (overdue ? 'background: rgba(255,59,48,0.14); color: var(--ios-red);' : 'background: var(--bg-secondary); color: var(--text-secondary);') : ''}" title="日程・繰り返し設定">
+              ${task.recurrence && task.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
+              ${badge ? escapeHtml(badge) : (task.recurrence && task.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(task.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
             </button>
             <button type="button" onclick="addSubTask('${list.id}','${task.id}')" class="text-tert px-0.5 text-xs shrink-0" title="子タスク追加">↳</button>
             <button type="button" onclick="deleteTask('${list.id}','${task.id}')" class="text-tert px-0.5 text-xs shrink-0" title="削除">×</button>
@@ -1133,8 +1386,9 @@
                   ${sFocus ? renderInlineTextarea(list.id, task.id, sub.id, sub.text, sFont) :
                     `<div onclick="startInlineEdit(this,'${list.id}','${task.id}','${sub.id}',${sFont})" class="w-full cursor-text line-clamp-2 leading-[1.32] ${sub.done ? 'line-through text-tert' : ''}" style="font-size:${sFont}px; ${!sub.done && sOver ? 'color: var(--ios-red);' : ''}">${escapeHtml(sub.text || ' ')}</div>`}
                 </div>
-                <button type="button" onclick="openQuickDatePopover(event,'${list.id}','${task.id}','${sub.id}')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular ${sBadge ? 'font-semibold' : 'text-tert'}" style="${sBadge ? (sOver ? 'background: rgba(255,59,48,0.14); color: var(--ios-red);' : 'background: var(--bg-secondary); color: var(--text-secondary);') : ''}">
-                  ${sBadge ? escapeHtml(sBadge) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>'}
+                <button type="button" onclick="openQuickDatePopover(event,'${list.id}','${task.id}','${sub.id}')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none') ? 'font-semibold' : 'text-tert'}" style="${sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none') ? (sOver ? 'background: rgba(255,59,48,0.14); color: var(--ios-red);' : 'background: var(--bg-secondary); color: var(--text-secondary);') : ''}">
+                  ${sub.recurrence && sub.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
+                  ${sBadge ? escapeHtml(sBadge) : (sub.recurrence && sub.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(sub.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
                 </button>
                 <button type="button" onclick="deleteSubTask('${list.id}','${task.id}','${sub.id}')" class="text-tert px-0.5 text-xs shrink-0">×</button>
               </div>`;
@@ -1252,6 +1506,7 @@
         mode: 'task', listId, taskId, subId, title: t.text || '日時設定',
         startDate: t.startDate || '', startTime: t.startTime || '',
         dueDate: t.dueDate || '', dueTime: t.dueTime || '',
+        recurrence: t.recurrence ? { ...t.recurrence } : { frequency: 'none', excludeHolidays: false, monthlyEndOfMonth: false, baseMode: 'scheduled', endDate: '' },
         editingEnd, calYear: ym.year, calMonth: ym.month
       };
       renderScheduleModal();
@@ -1264,6 +1519,7 @@
         mode: 'draft', listId, title: '新規タスクの日時設定',
         startDate: d.startDate || '', startTime: d.startTime || '',
         dueDate: d.dueDate || '', dueTime: d.dueTime || '',
+        recurrence: d.recurrence ? { ...d.recurrence } : { frequency: 'none', excludeHolidays: false, monthlyEndOfMonth: false, baseMode: 'scheduled', endDate: '' },
         editingEnd, calYear: ym.year, calMonth: ym.month
       };
       renderScheduleModal();
@@ -1297,6 +1553,25 @@
     function clearAllSchedule() {
       if (!schedCtx) return;
       schedCtx.startDate = schedCtx.startTime = schedCtx.dueDate = schedCtx.dueTime = '';
+      schedCtx.recurrence = { frequency: 'none', excludeHolidays: false, monthlyEndOfMonth: false, baseMode: 'scheduled', endDate: '' };
+      renderScheduleModal();
+    }
+    function setSchedRecFrequency(freq) {
+      if (!schedCtx) return;
+      schedCtx.recurrence.frequency = freq;
+      renderScheduleModal();
+    }
+    function updateSchedRecOption() {
+      if (!schedCtx) return;
+      schedCtx.recurrence.excludeHolidays = !!document.getElementById('sched-rec-exclude-holidays')?.checked;
+      schedCtx.recurrence.monthlyEndOfMonth = !!document.getElementById('sched-rec-eom')?.checked;
+      schedCtx.recurrence.baseMode = document.getElementById('sched-rec-base')?.value || 'scheduled';
+      schedCtx.recurrence.endDate = document.getElementById('sched-rec-end')?.value || '';
+      renderScheduleModal();
+    }
+    function clearSchedRecEndDate() {
+      if (!schedCtx) return;
+      schedCtx.recurrence.endDate = '';
       renderScheduleModal();
     }
     function onScheduleDatePicked(val) {
@@ -1412,15 +1687,34 @@
       document.getElementById('sched-minute-grid').innerHTML = [0,5,10,15,20,25,30,35,40,45,50,55].map(m =>
         `<button type="button" onclick="setScheduleTime('${pad2(selH ?? 9)}:${pad2(m)}')" class="h-7 rounded-[7px] text-[12px] tabular font-semibold" style="${selM === m ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);'}">:${pad2(m)}</button>`
       ).join('');
+
+      // 繰り返し設定UIの描画
+      const rec = schedCtx.recurrence || { frequency: 'none', excludeHolidays: false, monthlyEndOfMonth: false, baseMode: 'scheduled', endDate: '' };
+      document.getElementById('sched-rec-summary').textContent = recurrenceSummary(rec);
+      const freqs = [['none','なし'],['daily','日'],['weekly','週'],['monthly','月'],['weekdays','平日'],['yearly','年']];
+      document.getElementById('sched-rec-freq-grid').innerHTML = freqs.map(([k, lbl]) =>
+        `<button type="button" onclick="setSchedRecFrequency('${k}')" class="py-1.5 rounded-[7px] text-[11px] font-semibold" style="${rec.frequency === k ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);'}">${lbl}</button>`
+      ).join('');
+      const isRecActive = rec.frequency && rec.frequency !== 'none';
+      document.getElementById('sched-rec-options').classList.toggle('hidden', !isRecActive);
+      document.getElementById('sched-rec-holiday-row').classList.toggle('hidden', rec.frequency !== 'weekdays');
+      document.getElementById('sched-rec-eom-row').classList.toggle('hidden', rec.frequency !== 'monthly');
+      document.getElementById('sched-rec-exclude-holidays').checked = !!rec.excludeHolidays;
+      document.getElementById('sched-rec-eom').checked = !!rec.monthlyEndOfMonth;
+      document.getElementById('sched-rec-base').value = rec.baseMode || 'scheduled';
+      document.getElementById('sched-rec-end').value = rec.endDate || '';
     }
     function saveScheduleModal() {
       if (!schedCtx) return;
       const s = schedCtx.startDate, st = s ? schedCtx.startTime : '';
       const d = schedCtx.dueDate, dt = d ? schedCtx.dueTime : '';
       if (s && d && (d < s || (d === s && st && dt && dt < st))) { showToast('終了日時は開始日時以降を指定してください', 'warning'); return; }
+      const rec = (schedCtx.recurrence && schedCtx.recurrence.frequency && schedCtx.recurrence.frequency !== 'none')
+        ? { ...schedCtx.recurrence, endDate: schedCtx.recurrence.endDate || undefined }
+        : undefined;
       if (schedCtx.mode === 'draft') {
         const dr = getDraft(schedCtx.listId);
-        dr.startDate = s; dr.startTime = st; dr.dueDate = d; dr.dueTime = dt;
+        dr.startDate = s; dr.startTime = st; dr.dueDate = d; dr.dueTime = dt; dr.recurrence = rec || null;
       } else {
         const list = todoLists().find(l => l.id === schedCtx.listId);
         const task = list?.tasks.find(t => t.id === schedCtx.taskId);
@@ -1429,6 +1723,7 @@
           pushHistory();
           target.startDate = s || undefined; target.startTime = st || undefined;
           target.dueDate = d || undefined; target.dueTime = dt || undefined;
+          if (rec) target.recurrence = rec; else delete target.recurrence;
           if (!schedCtx.subId) applySortIfNeeded(list);
           persistData();
         }
@@ -1553,6 +1848,9 @@
       document.getElementById('set-hide-done').checked = state.prefs.hideCompleted;
       document.getElementById('set-density').value = state.prefs.density;
       document.getElementById('set-density-val').textContent = `${state.prefs.density}%`;
+      const cw = Number(state.prefs.columnWidth) || 345;
+      document.getElementById('set-colwidth').value = cw;
+      document.getElementById('set-colwidth-val').textContent = `${cw}px`;
       document.getElementById('modal-settings').classList.remove('hidden');
     }
     function closeSettingsModal() { document.getElementById('modal-settings').classList.add('hidden'); }
@@ -1565,6 +1863,8 @@
       state.prefs.hideCompleted = document.getElementById('set-hide-done').checked;
       state.prefs.density = Number(document.getElementById('set-density').value);
       document.getElementById('set-density-val').textContent = `${state.prefs.density}%`;
+      state.prefs.columnWidth = Number(document.getElementById('set-colwidth').value);
+      document.getElementById('set-colwidth-val').textContent = `${state.prefs.columnWidth}px`;
       todoLists().forEach(l => { l.hideCompleted = state.prefs.hideCompleted; l.taskDensity = state.prefs.density; });
       applyAppearance(); savePrefs(); persistData(); renderAll();
     }
