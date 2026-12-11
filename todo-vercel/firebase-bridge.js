@@ -84,17 +84,17 @@ function updateHeaderAccountUI() {
     const name = currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'アカウント');
     if (label) label.textContent = name;
     if (icon) icon.className = 'fa-solid fa-user-check text-emerald-500 text-xs';
-    if (btn) btn.title = `${currentUser.email || name}（アカウント管理）`;
+    if (btn) btn.title = `${currentUser.email || name}（アカウント設定）`;
     if (statusBox && statusLabel) {
       statusBox.className = 'inline-flex items-center h-7 px-2.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 transition-all duration-300 shrink-0 leading-none';
       const dot = statusBox.querySelector('#sync-dot');
       if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0 mr-1.5';
-      statusLabel.innerHTML = `<span class="inline-flex items-center whitespace-nowrap leading-none"><span>Firebase同期</span><span class="font-mono text-[10px] ml-1 opacity-80">(${formatSyncTime()})</span></span>`;
+      statusLabel.textContent = `同期:${formatSyncTime()}`;
     }
   } else {
     if (label) label.textContent = 'ログイン';
     if (icon) icon.className = 'fa-regular fa-circle-user text-slate-500 dark:text-slate-300 text-xs';
-    if (btn) btn.title = 'Firebaseログイン・アカウント作成';
+    if (btn) btn.title = 'ログイン・アカウント作成';
   }
   renderAccountModalState();
 }
@@ -182,11 +182,11 @@ async function startFirestoreSync(user) {
         payloadJson: jsonStr,
         lastModified: new Date().toISOString()
       }, { merge: true });
-      toast('ローカルデータをFirebaseへ初期同期しました', 'success');
+      toast('ローカルデータをクラウドへ初期同期しました', 'success');
     }
   } catch (e) {
-    console.error('Initial Firestore sync error:', e);
-    toast('Firestore読込エラー: セキュリティルールを確認してください', 'error');
+    console.error('Initial sync error:', e);
+    toast('クラウド読込エラーが発生しました', 'error');
   }
 
   unsubscribeDoc = onSnapshot(ref, (snap) => {
@@ -214,7 +214,7 @@ async function pushPayloadToFirestore(payloadObj, immediate = false) {
       return true;
     } catch (e) {
       console.error('Firestore save error:', e);
-      toast('Firebaseへの保存に失敗しました', 'error');
+      toast('クラウドへの保存に失敗しました', 'error');
       return false;
     }
   };
@@ -254,6 +254,8 @@ window.TodoFirebase = {
   },
 
   closeModal() {
+    // Firebase設定済みかつ未ログイン時はログイン必須のため閉じない
+    if (auth && !currentUser) return;
     document.getElementById('modal-account')?.classList.add('hidden');
   },
 
@@ -290,7 +292,7 @@ window.TodoFirebase = {
   },
 
   async loginWithGoogle() {
-    if (!auth) { toast('Firebase設定が未完了です', 'warning'); return; }
+    if (!auth) { toast('サーバー設定が未完了です', 'warning'); return; }
     try {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
@@ -303,7 +305,7 @@ window.TodoFirebase = {
   },
 
   async submitEmailAuth() {
-    if (!auth) { toast('Firebase設定が未完了です', 'warning'); return; }
+    if (!auth) { toast('サーバー設定が未完了です', 'warning'); return; }
     const email = (document.getElementById('fb-auth-email')?.value || '').trim();
     const pw = document.getElementById('fb-auth-password')?.value || '';
     const displayName = (document.getElementById('fb-auth-name')?.value || '').trim();
@@ -396,7 +398,7 @@ window.TodoFirebase = {
   async syncNow() {
     if (!currentUser || typeof window.__buildCurrentPayload !== 'function') return;
     const ok = await pushPayloadToFirestore(window.__buildCurrentPayload(), true);
-    if (ok) toast('Firebaseへ同期しました', 'success');
+    if (ok) toast('クラウドへ同期しました', 'success');
   },
 
   async logout() {
@@ -456,10 +458,15 @@ async function initFirebaseBridge() {
       currentUser = user || null;
       updateHeaderAccountUI();
       if (user) {
+        document.getElementById('modal-account')?.classList.add('hidden');
         await startFirestoreSync(user);
-      } else if (unsubscribeDoc) {
-        unsubscribeDoc();
-        unsubscribeDoc = null;
+      } else {
+        if (unsubscribeDoc) {
+          unsubscribeDoc();
+          unsubscribeDoc = null;
+        }
+        // 未ログイン時は自動的にログイン画面を表示（ログイン必須）
+        document.getElementById('modal-account')?.classList.remove('hidden');
       }
     });
   } catch (e) {
