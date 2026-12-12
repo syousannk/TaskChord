@@ -589,7 +589,7 @@
         </div>
 
         <div>
-          <div class="ios-section-title">外観・表示・タスク操作</div>
+          <div class="ios-section-title">外観・表示</div>
           <div class="ios-group">
             <div class="ios-row">
               <span class="flex items-center">外観モード<span class="info-tip-icon" data-tip="ライトモード・ダークモード、または端末本体の外観設定に合わせるかを選びます。">i</span></span>
@@ -603,6 +603,23 @@
               <span class="flex items-center">外観モードをアプリ版と連携<span class="info-tip-icon" data-tip="オンにすると外観モードの変更をアプリ版とWeb版で同期します。オフにすると端末ごとに独立して設定できます。">i</span></span>
               <input id="set-sync-appearance" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
             </div>
+            <div class="ios-row">
+              <span class="flex items-center">完了タスクを非表示（全タブ共通）<span class="info-tip-icon" data-tip="オンにすると完了済みの親タスク・子タスクをすべてのタブで一時的に非表示にします。">i</span></span>
+              <input id="set-hide-done" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
+            </div>
+            <div class="ios-row flex-col !items-stretch gap-2">
+              <div class="flex justify-between">
+                <span class="flex items-center">文字サイズ・行間（全タブ共通）<span class="info-tip-icon" data-tip="タスク一覧の文字サイズと行間を全タブ一括で設定します。">i</span></span>
+                <span id="set-density-val" class="text-[13px] font-semibold tabular" style="color: var(--ios-blue);">65%</span>
+              </div>
+              <input id="set-density" type="range" min="0" max="100" step="1" oninput="updateSettingsFromUI()" class="w-full" style="accent-color: var(--ios-blue);" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="ios-section-title">タスク操作</div>
+          <div class="ios-group">
             <div class="ios-row">
               <span class="flex items-center">新規タスクの追加位置<span class="info-tip-icon" data-tip="新しくタスクを追加したときにリストの一番上に追加するか一番下に追加するかを設定します。">i</span></span>
               <select id="set-insert-pos" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[14px] outline-none text-right">
@@ -625,12 +642,21 @@
                 <option value="parentOnly">親タスクのみ変更（連動しない）</option>
               </select>
             </div>
+            <button type="button" onclick="deleteCompletedTasks(null)" class="ios-row w-full text-left font-medium" style="color: var(--ios-red);">
+              <span>全タブの完了タスクを一括削除</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="ios-section-title">タスクの並び順</div>
+          <div class="ios-group">
             <div class="ios-row">
               <span class="flex items-center">全タブ共通の並び順を設定<span class="info-tip-icon" data-tip="オンにすると全タブを指定の並び順に変更します。その後タブごとに個別変更した並び順はそのまま保持されます。">i</span></span>
               <input id="set-global-sort-enabled" type="checkbox" class="ios-switch" onchange="onToggleGlobalSortUI()" />
             </div>
             <div id="set-global-sort-wrap" class="hidden">
-              <div class="ios-row">
+              <div class="ios-row hairline-soft-t">
                 <span class="flex items-center">共通の並び順<span class="info-tip-icon" data-tip="全タブ共通で適用する並び替え基準を選びます。">i</span></span>
                 <select id="set-global-sort-mode" onchange="onChangeGlobalSortModeUI()" class="bg-transparent text-sec text-[14px] outline-none text-right">
                   <option value="manual">手動</option>
@@ -640,21 +666,19 @@
                   <option value="alphabetical">名前順</option>
                 </select>
               </div>
-              <button type="button" onclick="applyGlobalSortToAllTabs()" class="ios-row w-full text-left font-medium" style="color: var(--ios-blue);">
-                <span>全タブの並び順を共通設定に一括で戻す</span>
-              </button>
-            </div>
-            <div class="ios-row">
-              <span class="flex items-center">完了タスクを非表示（全タブ共通）<span class="info-tip-icon" data-tip="オンにすると完了済みの親タスク・子タスクをすべてのタブで一時的に非表示にします。">i</span></span>
-              <input id="set-hide-done" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
-            </div>
-            <div class="ios-row flex-col !items-stretch gap-2">
-              <div class="flex justify-between">
-                <span class="flex items-center">文字サイズ・行間（全タブ共通）<span class="info-tip-icon" data-tip="タスク一覧の文字サイズと行間を全タブ一括で設定します。">i</span></span>
-                <span id="set-density-val" class="text-[13px] font-semibold tabular" style="color: var(--ios-blue);">65%</span>
+              <div class="ios-row hairline-soft-t flex-col !items-start gap-1">
+                <button type="button" onclick="applyGlobalSortToAllTabs(true)" class="w-full text-left font-medium" style="color: var(--ios-blue);">
+                  <span>全タブの並び順を共通設定に一括で戻す</span>
+                </button>
+                <div id="set-global-sort-feedback" class="hidden text-[12px] font-medium" style="color: var(--ios-green);"></div>
               </div>
-              <input id="set-density" type="range" min="0" max="100" step="1" oninput="updateSettingsFromUI()" class="w-full" style="accent-color: var(--ios-blue);" />
             </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="ios-section-title">タブの配色</div>
+          <div class="ios-group">
             <div class="ios-row">
               <span class="flex items-center">タブ作成時に使用中の色を除外<span class="info-tip-icon" data-tip="新しいタブを作成するときに、すでに他のタブで使われている色を候補から除外します。">i</span></span>
               <input id="set-exclude-used" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
@@ -667,9 +691,6 @@
               <button type="button" onclick="autoAssignDistinctColors()" class="text-left font-medium flex-1" style="color: var(--ios-blue);">全リストを似た色が並ばないように自動配色</button>
               <span class="info-tip-icon" data-tip="現在のすべてのリストに対して、隣り合うタブ同士が似た色にならないように自動で再配色します。">i</span>
             </div>
-            <button type="button" onclick="deleteCompletedTasks(null)" class="ios-row w-full text-left font-medium" style="color: var(--ios-red);">
-              <span>全タブの完了タスクを一括削除</span>
-            </button>
           </div>
         </div>
 
@@ -2999,10 +3020,17 @@
       if (state.prefs.globalSortEnabled) applyGlobalSortToAllTabs(false);
       else if (state.prefs.syncSettings) persistData();
     }
+    let globalSortFeedbackTimer = null;
     function applyGlobalSortToAllTabs(showResetToast = true) {
-      const mode = state.prefs.globalSortMode || 'manual';
+      const sel = document.getElementById('set-global-sort-mode');
+      const mode = (sel && sel.value) || state.prefs.globalSortMode || 'manual';
+      state.prefs.globalSortMode = mode;
+      state.prefs.sortModes = state.prefs.sortModes || {};
       const lists = todoLists();
       let didPush = false;
+      for (const st of SMART_TABS) {
+        state.prefs.sortModes[st.id] = mode;
+      }
       for (const l of lists) {
         state.prefs.sortModes[l.id] = mode;
         if (mode !== 'manual' && (l.tasks || []).length > 1) {
@@ -3011,10 +3039,20 @@
         }
       }
       savePrefs();
-      if (didPush || state.prefs.syncSettings) persistData();
+      persistData();
       renderAll();
       const labels = { manual: '手動', incompleteFirst: '未完了を上に', dueDateAsc: '終了日順', startDateAsc: '開始日順', alphabetical: '名前順' };
-      showToast(`全タブの並び順を「${labels[mode] || mode}」に${showResetToast ? '戻しました' : '設定しました'}`, 'success');
+      const msg = `全タブの並び順を「${labels[mode] || mode}」に${showResetToast ? '戻しました' : '設定しました'}`;
+      showToast(msg, 'success');
+      if (showResetToast) {
+        const fb = document.getElementById('set-global-sort-feedback');
+        if (fb) {
+          fb.textContent = `✓ ${msg}`;
+          fb.classList.remove('hidden');
+          clearTimeout(globalSortFeedbackTimer);
+          globalSortFeedbackTimer = setTimeout(() => fb.classList.add('hidden'), 2500);
+        }
+      }
     }
     function updateSettingsFromUI() {
       const prevSyncSettings = !!state.prefs.syncSettings;
