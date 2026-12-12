@@ -109,6 +109,28 @@
     }
     input.ios-switch:checked::after { transform: translateX(18px); }
 
+    /* 設定項目の「i」インフォメーションアイコン＆ホバーツールチップ */
+    .info-tip-icon {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 15px; height: 15px; border-radius: 999px;
+      border: 1px solid var(--text-tertiary); color: var(--text-secondary);
+      font-size: 10px; font-weight: 700; font-style: normal; line-height: 1;
+      margin-left: 5px; cursor: help; flex-shrink: 0; user-select: none;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .info-tip-icon:hover {
+      background-color: var(--mono-btn-bg); color: var(--mono-btn-fg); border-color: transparent;
+    }
+    #setting-info-tooltip {
+      position: fixed; z-index: 9999; max-width: 260px;
+      padding: 8px 11px; border-radius: 10px;
+      font-size: 12px; line-height: 1.45;
+      background: var(--bg-surface); color: var(--text-primary);
+      border: 1px solid var(--separator);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      pointer-events: none;
+    }
+
     /* iOS風セグメントコントロール */
     .ios-segmented {
       display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
@@ -517,19 +539,18 @@
           <div class="ios-section-title">端末間の設定連動</div>
           <div class="ios-group">
             <div class="ios-row">
-              <span>設定をアプリ版と連動する</span>
+              <span class="flex items-center">設定をアプリ版と連動する<span class="info-tip-icon" data-tip="オンにすると共通設定をアプリ版とWeb版で自動連動します（外観モード連携も自動でオンになります）。オフにするとそれぞれ別々に設定できます。">i</span></span>
               <input id="set-sync-settings" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
             </div>
           </div>
-          <div class="px-3 pt-1.5 text-[11px] text-tert leading-relaxed">オンにすると集約タブ表示・追加位置・カレンダー操作・完了連動・共通並び順・色除外などをアプリ版と自動連動します。オフにするとそれぞれ別々に設定できます。</div>
         </div>
 
         <div>
           <div class="ios-section-title">集約カラム・タブの表示</div>
           <div class="ios-group">
-            <div class="ios-row"><span>全タスク</span><input id="set-smart-all" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
-            <div class="ios-row"><span>期限切れ</span><input id="set-smart-overdue" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
-            <div class="ios-row"><span>今日のタスク</span><input id="set-smart-today" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
+            <div class="ios-row"><span class="flex items-center">全タスク<span class="info-tip-icon" data-tip="すべてのタブに登録されたタスクを一覧表示する集約カラム・タブを表示します。">i</span></span><input id="set-smart-all" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
+            <div class="ios-row"><span class="flex items-center">期限切れ<span class="info-tip-icon" data-tip="終了日時を過ぎた未完了タスクだけを集めた集約カラム・タブを表示します。">i</span></span><input id="set-smart-overdue" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
+            <div class="ios-row"><span class="flex items-center">今日のタスク<span class="info-tip-icon" data-tip="今日が開始日・終了日、または期間内に今日を含むタスクを集めた集約カラム・タブを表示します。">i</span></span><input id="set-smart-today" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
           </div>
         </div>
 
@@ -537,7 +558,7 @@
           <div class="ios-section-title">外観・表示・タスク操作</div>
           <div class="ios-group">
             <div class="ios-row">
-              <span>外観モード</span>
+              <span class="flex items-center">外観モード<span class="info-tip-icon" data-tip="ライトモード・ダークモード、または端末本体の外観設定に合わせるかを選びます。">i</span></span>
               <select id="set-appearance" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[14px] outline-none text-right">
                 <option value="system">端末の設定に合わせる</option>
                 <option value="light">ライト</option>
@@ -545,38 +566,38 @@
               </select>
             </div>
             <div class="ios-row">
-              <span>外観モードをアプリ版と連携</span>
+              <span class="flex items-center">外観モードをアプリ版と連携<span class="info-tip-icon" data-tip="オンにすると外観モードの変更をアプリ版とWeb版で同期します。オフにすると端末ごとに独立して設定できます。">i</span></span>
               <input id="set-sync-appearance" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
             </div>
             <div class="ios-row">
-              <span>新規タスクの追加位置</span>
+              <span class="flex items-center">新規タスクの追加位置<span class="info-tip-icon" data-tip="新しくタスクを追加したときにリストの一番上に入れるか一番下に入れるかを設定します。">i</span></span>
               <select id="set-insert-pos" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[14px] outline-none text-right">
                 <option value="bottom">一番下に追加</option>
                 <option value="top">一番上に追加</option>
               </select>
             </div>
             <div class="ios-row">
-              <span>タスクのカレンダー操作</span>
+              <span class="flex items-center">タスクのカレンダー操作<span class="info-tip-icon" data-tip="登録済みタスクのカレンダーをクリックしたときに、クイックメニューを開くか詳細設定画面を直接開くかを選びます。">i</span></span>
               <select id="set-cal-tap" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[14px] outline-none text-right">
                 <option value="quick">クイック</option>
                 <option value="detail">詳細設定</option>
               </select>
             </div>
             <div class="ios-row">
-              <span>親タスク完了時の子連動</span>
-              <select id="set-parent-complete-sync" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[13px] outline-none text-right max-w-[58%]">
+              <span class="flex items-center">親タスク完了時の子連動<span class="info-tip-icon" data-tip="親タスクを完了／未完了にしたときに、配下の子タスクを連動して切り替える方法を選びます。">i</span></span>
+              <select id="set-parent-complete-sync" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[13px] outline-none text-right max-w-[54%]">
                 <option value="completeChildrenKeepOnUncheck">完了時のみ子も完了（未完了は親のみ）</option>
                 <option value="syncBoth">完了・未完了どちらも子と連動</option>
                 <option value="parentOnly">親タスクのみ変更（連動しない）</option>
               </select>
             </div>
             <div class="ios-row">
-              <span>全タブ共通の並び順を設定</span>
+              <span class="flex items-center">全タブ共通の並び順を設定<span class="info-tip-icon" data-tip="オンにすると全タブを指定の並び順に変更します。その後タブごとに個別変更した並び順はそのまま保持されます。">i</span></span>
               <input id="set-global-sort-enabled" type="checkbox" class="ios-switch" onchange="onToggleGlobalSortUI()" />
             </div>
             <div id="set-global-sort-wrap" class="hidden">
               <div class="ios-row">
-                <span>共通の並び順</span>
+                <span class="flex items-center">共通の並び順<span class="info-tip-icon" data-tip="全タブ共通で適用する並び替え基準を選びます。">i</span></span>
                 <select id="set-global-sort-mode" onchange="onChangeGlobalSortModeUI()" class="bg-transparent text-sec text-[14px] outline-none text-right">
                   <option value="manual">手動</option>
                   <option value="incompleteFirst">未完了を上に</option>
@@ -590,29 +611,22 @@
               </button>
             </div>
             <div class="ios-row">
-              <span>完了タスクを非表示（全タブ共通）</span>
+              <span class="flex items-center">完了タスクを非表示（全タブ共通）<span class="info-tip-icon" data-tip="オンにすると完了済みの親タスク・子タスクをすべてのタブで一時的に非表示にします。">i</span></span>
               <input id="set-hide-done" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
             </div>
             <div class="ios-row flex-col !items-stretch gap-2">
               <div class="flex justify-between">
-                <span>文字サイズ・行間（全タブ共通）</span>
+                <span class="flex items-center">文字サイズ・行間（全タブ共通）<span class="info-tip-icon" data-tip="タスク一覧の文字サイズと行間を全タブ一括で調整します。">i</span></span>
                 <span id="set-density-val" class="text-[13px] font-semibold tabular" style="color: var(--ios-blue);">65%</span>
               </div>
               <input id="set-density" type="range" min="0" max="100" step="1" oninput="updateSettingsFromUI()" class="w-full" style="accent-color: var(--ios-blue);" />
             </div>
-            <div class="ios-row flex-col !items-stretch gap-2">
-              <div class="flex justify-between">
-                <span>タブ（カラム）の横幅（PC）</span>
-                <span id="set-colwidth-val" class="text-[13px] font-semibold tabular" style="color: var(--ios-blue);">345px</span>
-              </div>
-              <input id="set-colwidth" type="range" min="240" max="560" step="5" oninput="updateSettingsFromUI()" class="w-full" style="accent-color: var(--ios-blue);" />
-            </div>
             <div class="ios-row">
-              <span>タブ作成時に使用中の色を除外</span>
+              <span class="flex items-center">タブ作成時に使用中の色を除外<span class="info-tip-icon" data-tip="新しいタブを作成するときに、すでに他のタブで使われている色を候補から除外します。">i</span></span>
               <input id="set-exclude-used" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
             </div>
             <div class="ios-row">
-              <span>他タブと似た色を避ける</span>
+              <span class="flex items-center">他タブと似た色を避ける<span class="info-tip-icon" data-tip="他のタブと色味が近い色を候補から省き、見分けやすい配色を選びやすくします。">i</span></span>
               <input id="set-avoid-similar" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
             </div>
             <button type="button" onclick="autoAssignDistinctColors()" class="ios-row w-full text-left font-medium" style="color: var(--ios-blue);">
@@ -621,6 +635,19 @@
             <button type="button" onclick="deleteCompletedTasks(null)" class="ios-row w-full text-left font-medium" style="color: var(--ios-red);">
               <span>全タブの完了タスクを一括削除</span>
             </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="ios-section-title">Web版独自の設定</div>
+          <div class="ios-group">
+            <div class="ios-row flex-col !items-stretch gap-2">
+              <div class="flex justify-between">
+                <span class="flex items-center">タブ（カラム）の横幅（PC）<span class="info-tip-icon" data-tip="PCなど画面の広いデバイスで横に並べる各タブ（カラム）の横幅を調整します。Web版のみの設定です。">i</span></span>
+                <span id="set-colwidth-val" class="text-[13px] font-semibold tabular" style="color: var(--ios-blue);">345px</span>
+              </div>
+              <input id="set-colwidth" type="range" min="240" max="560" step="5" oninput="updateSettingsFromUI()" class="w-full" style="accent-color: var(--ios-blue);" />
+            </div>
           </div>
         </div>
       </div>
@@ -640,6 +667,7 @@
 
   <!-- 5. クイック日程ポップオーバー（開始日→終了日→下にカレンダー設定） -->
   <div id="quick-date-popover" class="hidden fixed z-50 surface rounded-[14px] hairline p-1.5 w-52 text-[13px] space-y-0.5" style="box-shadow: 0 12px 32px rgba(0,0,0,0.18);"></div>
+  <div id="setting-info-tooltip" class="hidden"></div>
 
   <!-- 6. アカウント設定・ログインモーダル（Enterキー認証対応・iOS Form調） -->
   <div id="modal-account" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3" onclick="window.TodoFirebase?.closeModal()">
@@ -2718,7 +2746,44 @@
       syncSettingsModalUI();
       document.getElementById('modal-settings').classList.remove('hidden');
     }
-    function closeSettingsModal() { document.getElementById('modal-settings').classList.add('hidden'); }
+    function closeSettingsModal() {
+      hideSettingInfoTooltip();
+      document.getElementById('modal-settings').classList.add('hidden');
+    }
+    function showSettingInfoTooltip(targetEl) {
+      const tip = document.getElementById('setting-info-tooltip');
+      const text = targetEl?.getAttribute('data-tip');
+      if (!tip || !text) return;
+      tip.textContent = text;
+      tip.classList.remove('hidden');
+      const rect = targetEl.getBoundingClientRect();
+      const tipW = Math.min(260, tip.offsetWidth || 240);
+      const tipH = tip.offsetHeight || 60;
+      const left = Math.max(10, Math.min(window.innerWidth - tipW - 10, rect.left + rect.width / 2 - tipW / 2));
+      const top = rect.top - tipH - 8 >= 10 ? rect.top - tipH - 8 : rect.bottom + 8;
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    }
+    function hideSettingInfoTooltip() {
+      document.getElementById('setting-info-tooltip')?.classList.add('hidden');
+    }
+    document.addEventListener('mouseover', (e) => {
+      const icon = e.target?.closest?.('.info-tip-icon');
+      if (icon) showSettingInfoTooltip(icon);
+    });
+    document.addEventListener('mouseout', (e) => {
+      const icon = e.target?.closest?.('.info-tip-icon');
+      if (icon) hideSettingInfoTooltip();
+    });
+    document.addEventListener('click', (e) => {
+      const icon = e.target?.closest?.('.info-tip-icon');
+      if (icon) {
+        e.stopPropagation();
+        showSettingInfoTooltip(icon);
+      } else {
+        hideSettingInfoTooltip();
+      }
+    });
     function onToggleGlobalSortUI() {
       const enabled = document.getElementById('set-global-sort-enabled').checked;
       state.prefs.globalSortEnabled = enabled;
