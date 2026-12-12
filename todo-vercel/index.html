@@ -186,6 +186,12 @@
         <span class="hidden sm:inline text-[12px]" id="label-global-hide-done">すべて</span>
       </button>
 
+      <!-- 文字・行間サイズ調整トグル（全タブ共通） -->
+      <button id="btn-header-density" type="button" onclick="toggleHeaderDensityBar()" class="h-8 px-2.5 rounded-[9px] surface-secondary text-xs font-medium flex items-center gap-1 transition active:opacity-70" title="文字・行間サイズ調整（全タブ共通）">
+        <span class="font-bold text-[12px] leading-none">Aa</span>
+        <span id="header-density-badge" class="hidden sm:inline text-[11px] tabular text-sec">65%</span>
+      </button>
+
       <!-- アカウント設定 -->
       <button id="btn-account-modal" type="button" onclick="window.TodoFirebase?.openModal()" class="h-8 px-2.5 rounded-[9px] surface-secondary text-xs font-medium flex items-center gap-1.5 transition active:opacity-70" title="アカウント設定">
         <span id="header-account-icon-wrap" class="flex items-center">
@@ -200,6 +206,16 @@
       </button>
     </div>
   </header>
+
+  <!-- 文字・行間サイズ調整バー（全タブ共通・ツールバーのAaボタンで開閉） -->
+  <div id="header-density-bar" class="hidden chrome-bar hairline-b px-3 py-2 flex items-center gap-3 shrink-0 z-25">
+    <span class="text-[12px] text-sec font-medium whitespace-nowrap">文字・行間（全タブ）</span>
+    <input id="header-density-slider" type="range" min="0" max="100" step="1" oninput="onHeaderDensityInput(this.value)" class="flex-1 max-w-sm" style="accent-color: var(--mono-btn-bg);" />
+    <span id="header-density-val" class="text-[12px] font-semibold tabular min-w-[36px] text-right">65%</span>
+    <button type="button" onclick="toggleHeaderDensityBar()" class="w-6 h-6 rounded-full surface-secondary flex items-center justify-center text-sec shrink-0" title="閉じる">
+      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
 
   <!-- PC用 表示タブ絞り込みチップバー（添付UI準拠） -->
   <div id="desktop-filter-bar" class="hidden md:flex items-center gap-2 px-3 h-11 chrome-bar hairline-b overflow-x-auto thin-scroll shrink-0 z-20"></div>
@@ -513,6 +529,10 @@
               </select>
             </div>
             <div class="ios-row">
+              <span>外観モードをアプリ版と連携</span>
+              <input id="set-sync-appearance" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
+            </div>
+            <div class="ios-row">
               <span>新規タスクの追加位置</span>
               <select id="set-insert-pos" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[14px] outline-none text-right">
                 <option value="bottom">一番下に追加</option>
@@ -755,6 +775,7 @@
       redoStack: [],
       prefs: {
         appearance: 'system',
+        syncAppearance: false,
         insertPos: 'bottom',
         hideCompleted: false,
         density: 65,
@@ -1047,14 +1068,21 @@
       document.documentElement.classList.toggle('dark', dark);
     }
 
+    let lastRemoteAppearanceMode = null;
     function buildPayload() {
+      const settingsObj = {
+        darkMode: document.documentElement.classList.contains('dark'),
+        activeTodoId: state.activeTodoId.startsWith('__smart_') ? (todoLists()[0]?.id || '') : state.activeTodoId
+      };
+      if (state.prefs.syncAppearance) {
+        settingsObj.appearanceMode = state.prefs.appearance || 'system';
+      } else if (lastRemoteAppearanceMode) {
+        settingsObj.appearanceMode = lastRemoteAppearanceMode;
+      }
       return {
         version: 2,
         lastModified: new Date().toISOString(),
-        settings: {
-          darkMode: document.documentElement.classList.contains('dark'),
-          activeTodoId: state.activeTodoId.startsWith('__smart_') ? (todoLists()[0]?.id || '') : state.activeTodoId
-        },
+        settings: settingsObj,
         customTags: state.customTags || [],
         items: state.items
       };
@@ -1076,6 +1104,16 @@
       }
       state.items = parsed.items;
       if (Array.isArray(parsed.customTags)) state.customTags = parsed.customTags;
+      if (parsed.settings && typeof parsed.settings.appearanceMode === 'string') {
+        lastRemoteAppearanceMode = parsed.settings.appearanceMode;
+        if (state.prefs.syncAppearance && ['system', 'light', 'dark'].includes(parsed.settings.appearanceMode)) {
+          if (state.prefs.appearance !== parsed.settings.appearanceMode) {
+            state.prefs.appearance = parsed.settings.appearanceMode;
+            savePrefs();
+            applyAppearance();
+          }
+        }
+      }
       try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(parsed)); } catch (e) {}
       ensureActiveTab();
       if (!skipRender) renderAll();
@@ -1692,6 +1730,7 @@
     function renderAll() {
       ensureActiveTab();
       updateGlobalHideUI();
+      updateHeaderDensityUI();
       renderDesktopFilterBar();
 
       const isDesktop = window.innerWidth >= 768;
@@ -2527,6 +2566,37 @@
       todoLists().forEach(l => l.hideCompleted = state.prefs.hideCompleted);
       savePrefs(); persistData(); renderAll();
     }
+    function toggleHeaderDensityBar() {
+      const bar = document.getElementById('header-density-bar');
+      if (!bar) return;
+      bar.classList.toggle('hidden');
+      updateHeaderDensityUI();
+    }
+    function onHeaderDensityInput(val) {
+      const n = Math.max(0, Math.min(100, Number(val) || 65));
+      state.prefs.density = n;
+      todoLists().forEach(l => l.taskDensity = n);
+      savePrefs();
+      updateHeaderDensityUI();
+      renderAll();
+    }
+    function updateHeaderDensityUI() {
+      const n = Math.max(0, Math.min(100, Number(state.prefs.density) || 65));
+      const slider = document.getElementById('header-density-slider');
+      const valEl = document.getElementById('header-density-val');
+      const badge = document.getElementById('header-density-badge');
+      const btn = document.getElementById('btn-header-density');
+      const bar = document.getElementById('header-density-bar');
+      if (slider) slider.value = n;
+      if (valEl) valEl.textContent = `${n}%`;
+      if (badge) badge.textContent = `${n}%`;
+      if (btn && bar) {
+        const open = !bar.classList.contains('hidden');
+        btn.style.background = open ? 'var(--mono-btn-bg)' : '';
+        btn.style.color = open ? 'var(--mono-btn-fg)' : '';
+        if (badge) badge.style.color = open ? 'var(--mono-btn-fg)' : '';
+      }
+    }
     function updateGlobalHideUI() {
       const h = state.prefs.hideCompleted;
       const ic = document.getElementById('icon-global-hide-done');
@@ -2541,6 +2611,7 @@
       document.getElementById('set-smart-overdue').checked = state.prefs.showSmartOverdue;
       document.getElementById('set-smart-today').checked = state.prefs.showSmartToday;
       document.getElementById('set-appearance').value = state.prefs.appearance;
+      document.getElementById('set-sync-appearance').checked = !!state.prefs.syncAppearance;
       document.getElementById('set-insert-pos').value = state.prefs.insertPos;
       document.getElementById('set-cal-tap').value = state.prefs.calendarTapBehavior || 'quick';
       document.getElementById('set-parent-complete-sync').value = state.prefs.parentCompleteSubtaskBehavior || 'completeChildrenKeepOnUncheck';
@@ -2589,8 +2660,14 @@
       state.prefs.showSmartAll = document.getElementById('set-smart-all').checked;
       state.prefs.showSmartOverdue = document.getElementById('set-smart-overdue').checked;
       state.prefs.showSmartToday = document.getElementById('set-smart-today').checked;
+      const prevAppearance = state.prefs.appearance;
+      const prevSyncAppearance = !!state.prefs.syncAppearance;
       state.prefs.appearance = document.getElementById('set-appearance').value;
+      state.prefs.syncAppearance = document.getElementById('set-sync-appearance').checked;
       state.prefs.insertPos = document.getElementById('set-insert-pos').value;
+      if (state.prefs.syncAppearance && (state.prefs.appearance !== prevAppearance || !prevSyncAppearance)) {
+        persistData();
+      }
       state.prefs.calendarTapBehavior = document.getElementById('set-cal-tap').value || 'quick';
       state.prefs.parentCompleteSubtaskBehavior = document.getElementById('set-parent-complete-sync').value || 'completeChildrenKeepOnUncheck';
       state.prefs.hideCompleted = document.getElementById('set-hide-done').checked;
