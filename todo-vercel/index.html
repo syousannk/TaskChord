@@ -729,6 +729,7 @@
     };
 
     let focusTargetAfterRender = null;
+    let draftFocusTargetAfterRender = null; // { listId, idx, cursorPos }
     let editingListId = null;
     let selectedListColor = 'amber';
     let schedCtx = null;
@@ -1000,6 +1001,17 @@
       ensureActiveTab();
       if (!skipRender) renderAll();
     };
+    window.__clearLocalTodoData = function () {
+      state.items = [];
+      state.customTags = [];
+      state.undoStack = [];
+      state.redoStack = [];
+      state.draftNew = {};
+      state.activeTodoId = '';
+      try { localStorage.removeItem(LOCAL_STORAGE_KEY); } catch (e) {}
+      updateUndoButtons();
+      renderAll();
+    };
 
     function enabledSmartTabs() {
       return SMART_TABS.filter(st =>
@@ -1213,13 +1225,27 @@
         subs[sIdx].text = b;
         const newId = `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
         subs.splice(sIdx + 1, 0, { id: newId, text: a, done: false });
-        focusTargetAfterRender = { listId, taskId, subId: newId };
+        focusTargetAfterRender = { listId, taskId, subId: newId, cursorPos: 0 };
       } else {
         list.tasks[tIdx].text = b;
         const newId = `task-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
         list.tasks.splice(tIdx + 1, 0, { id: newId, text: a, done: false, subtasksCollapsed: false, subtasks: [] });
-        focusTargetAfterRender = { listId, taskId: newId, subId: null };
+        focusTargetAfterRender = { listId, taskId: newId, subId: null, cursorPos: 0 };
       }
+      persistData(); renderAll();
+    }
+    function mergeSubTaskWithPrevious(listId, taskId, subId, currentText) {
+      const list = todoLists().find(l => l.id === listId);
+      const task = list?.tasks.find(t => t.id === taskId);
+      const subs = task?.subtasks || [];
+      const sIdx = subs.findIndex(s => s.id === subId);
+      if (sIdx <= 0) return;
+      pushHistory();
+      const prev = subs[sIdx - 1];
+      const joinPos = (prev.text || '').length;
+      prev.text = (prev.text || '') + (currentText || '');
+      subs.splice(sIdx, 1);
+      focusTargetAfterRender = { listId, taskId, subId: prev.id, cursorPos: joinPos };
       persistData(); renderAll();
     }
 
@@ -1406,7 +1432,7 @@
                 ${(draft.subtasks || []).length ? `<div class="space-y-1 pl-3">${draft.subtasks.map((st, idx) => `
                   <div class="flex items-center gap-1">
                     <span class="text-tert text-[10px]">↳</span>
-                    <input type="text" value="${escapeHtml(st)}" oninput="state.draftNew['${list.id}'].subtasks[${idx}] = this.value" placeholder="子タスクを入力..." class="flex-1 h-7 px-2 text-[12px] rounded-[7px] surface-secondary outline-none" />
+                    <input type="text" data-draft-list="${list.id}" data-draft-idx="${idx}" value="${escapeHtml(st)}" oninput="state.draftNew['${list.id}'].subtasks[${idx}] = this.value" onkeydown="handleDraftSubKeydown(event,'${list.id}',${idx})" placeholder="子タスクを入力..." class="flex-1 h-7 px-2 text-[12px] rounded-[7px] surface-secondary outline-none" />
                     <button type="button" onclick="state.draftNew['${list.id}'].subtasks.splice(${idx},1); renderAll();" class="text-tert px-1">×</button>
                   </div>`).join('')}</div>` : ''}
                 <div class="grid grid-cols-2 gap-1.5 text-[11px]">
@@ -1505,15 +1531,65 @@
         const before = ta.value.slice(0, ta.selectionStart), after = ta.value.slice(ta.selectionEnd);
         ta.onblur = null;
         splitOnEnter(listId, taskId, subId, before, after);
+      } else if (e.key === 'Backspace' && !e.isComposing && subId) {
+        const ta = e.target;
+        if (ta.selectionStart === 0 && ta.selectionEnd === 0) {
+          e.preventDefault();
+          ta.onblur = null;
+          mergeSubTaskWithPrevious(listId, taskId, subId, ta.value);
+        }
+      }
+    }
+    function handleDraftSubKeydown(e, listId, idx) {
+      if (e.isComposing) return;
+      const input = e.target;
+      const subs = getDraft(listId).subtasks;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const before = input.value.slice(0, input.selectionStart);
+        const after = input.value.slice(input.selectionEnd);
+        subs[idx] = before;
+        subs.splice(idx + 1, 0, after);
+        draftFocusTargetAfterRender = { listId, idx: idx + 1, cursorPos: 0 };
+        renderAll();
+      } else if (e.key === 'Backspace' && input.selectionStart === 0 && input.selectionEnd === 0 && idx > 0) {
+        e.preventDefault();
+        const prevText = subs[idx - 1] || '';
+        const curText = input.value || '';
+        subs[idx - 1] = prevText + curText;
+        subs.splice(idx, 1);
+        draftFocusTargetAfterRender = { listId, idx: idx - 1, cursorPos: prevText.length };
+        renderAll();
       }
     }
     function applyPendingFocus() {
-      if (!focusTargetAfterRender) return;
-      focusTargetAfterRender = null;
-      const ta = document.getElementById('active-inline-editor');
-      if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+      if (focusTargetAfterRender) {
+        const pos = focusTargetAfterRender.cursorPos;
+        focusTargetAfterRender = null;
+        const ta = document.getElementById('active-inline-editor');
+        if (ta) {
+          ta.focus();
+          const p = (typeof pos === 'number') ? Math.max(0, Math.min(pos, ta.value.length)) : ta.value.length;
+          ta.setSelectionRange(p, p);
+        }
+      }
+      if (draftFocusTargetAfterRender) {
+        const { listId, idx, cursorPos } = draftFocusTargetAfterRender;
+        draftFocusTargetAfterRender = null;
+        const el = document.querySelector(`input[data-draft-list="${listId}"][data-draft-idx="${idx}"]`);
+        if (el) {
+          el.focus();
+          const p = (typeof cursorPos === 'number') ? Math.max(0, Math.min(cursorPos, el.value.length)) : el.value.length;
+          el.setSelectionRange(p, p);
+        }
+      }
     }
-    function addDraftSubTask(listId) { getDraft(listId).subtasks.push(''); renderAll(); }
+    function addDraftSubTask(listId) {
+      const subs = getDraft(listId).subtasks;
+      subs.push('');
+      draftFocusTargetAfterRender = { listId, idx: subs.length - 1, cursorPos: 0 };
+      renderAll();
+    }
 
     function renderMobileTabs() {
       const strip = document.getElementById('mobile-tabs-strip');

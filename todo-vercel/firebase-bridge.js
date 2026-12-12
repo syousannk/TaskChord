@@ -411,6 +411,9 @@ window.TodoFirebase = {
     if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
     await signOut(auth);
     lastUploadedJson = '';
+    if (typeof window.__clearLocalTodoData === 'function') {
+      window.__clearLocalTodoData();
+    }
     toast('ログアウトしました', 'info');
     this.closeModal();
   },
@@ -440,6 +443,9 @@ window.TodoFirebase = {
       } catch (e) {}
       await deleteUser(currentUser);
       lastUploadedJson = '';
+      if (typeof window.__clearLocalTodoData === 'function') {
+        window.__clearLocalTodoData();
+      }
       toast('アカウントとデータを削除しました', 'info');
       this.closeModal();
     } catch (e) {
