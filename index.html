@@ -87,6 +87,39 @@
       word-break: break-word;
       overflow-wrap: anywhere;
     }
+    .drop-parent-before,
+    .drop-parent-after,
+    .drop-sub-before,
+    .drop-sub-after {
+      position: relative;
+    }
+    .drop-parent-before::before,
+    .drop-parent-after::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--ios-blue);
+      pointer-events: none;
+      z-index: 20;
+    }
+    .drop-parent-before::before { top: -1.5px; }
+    .drop-parent-after::after { bottom: -1.5px; }
+    .drop-sub-before::before,
+    .drop-sub-after::after {
+      content: "";
+      position: absolute;
+      left: 28px;
+      right: 12px;
+      height: 3px;
+      background: var(--ios-blue);
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .drop-sub-before::before { top: -1.5px; }
+    .drop-sub-after::after { bottom: -1.5px; }
 
     /* iOS風トグルスイッチ */
     input.ios-switch {
@@ -1588,6 +1621,7 @@
       el.style.outlineOffset = '';
       el.style.borderTop = '';
       el.style.borderBottom = '';
+      el.classList.remove('drop-parent-before', 'drop-parent-after', 'drop-sub-before', 'drop-sub-after');
     }
     function findTaskById(taskId) {
       for (const l of todoLists()) {
@@ -1612,17 +1646,17 @@
       }
       if (draggedHasSubtasks) {
         if (relY < 0.5) {
-          ev.currentTarget.style.borderTop = '3px solid var(--ios-blue)';
+          ev.currentTarget.classList.add('drop-parent-before');
           ev.currentTarget.dataset.dropZone = 'before';
         } else {
-          ev.currentTarget.style.borderBottom = '3px solid var(--ios-blue)';
+          ev.currentTarget.classList.add('drop-parent-after');
           ev.currentTarget.dataset.dropZone = 'after';
         }
       } else if (relY < 0.3) {
-        ev.currentTarget.style.borderTop = '3px solid var(--ios-blue)';
+        ev.currentTarget.classList.add('drop-parent-before');
         ev.currentTarget.dataset.dropZone = 'before';
       } else if (relY > 0.7) {
-        ev.currentTarget.style.borderBottom = '3px solid var(--ios-blue)';
+        ev.currentTarget.classList.add('drop-parent-after');
         ev.currentTarget.dataset.dropZone = 'after';
       } else {
         ev.currentTarget.style.outline = '2px solid var(--ios-blue)';
@@ -1780,27 +1814,24 @@
       ev.stopPropagation();
       const rect = ev.currentTarget.getBoundingClientRect();
       const relY = (ev.clientY - rect.top) / Math.max(1, rect.height);
-      ev.currentTarget.style.borderTop = '';
-      ev.currentTarget.style.borderBottom = '';
+      clearDropVisual(ev.currentTarget);
       if (relY >= 0.5) {
-        ev.currentTarget.style.borderBottom = '2.5px solid var(--ios-blue)';
+        ev.currentTarget.classList.add('drop-sub-after');
         ev.currentTarget.dataset.subDropZone = 'after';
       } else {
-        ev.currentTarget.style.borderTop = '2.5px solid var(--ios-blue)';
+        ev.currentTarget.classList.add('drop-sub-before');
         ev.currentTarget.dataset.subDropZone = 'before';
       }
     }
     function onSubRowDragLeave(ev) {
-      ev.currentTarget.style.borderTop = '';
-      ev.currentTarget.style.borderBottom = '';
+      clearDropVisual(ev.currentTarget);
       delete ev.currentTarget.dataset.subDropZone;
     }
     function onSubRowDrop(ev, targetListId, targetParentId, targetSubId) {
       ev.preventDefault();
       ev.stopPropagation();
       const insertAfter = ev.currentTarget.dataset.subDropZone === 'after';
-      ev.currentTarget.style.borderTop = '';
-      ev.currentTarget.style.borderBottom = '';
+      clearDropVisual(ev.currentTarget);
       delete ev.currentTarget.dataset.subDropZone;
       const raw = draggingPayload || (ev.dataTransfer && ev.dataTransfer.getData('text/plain'));
       draggingPayload = null;
