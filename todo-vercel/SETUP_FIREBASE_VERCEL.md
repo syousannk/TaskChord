@@ -39,9 +39,15 @@
 
 ---
 
-## 3. iPhoneアプリ（MyApp）の接続設定
-1. Xcode プロジェクトに `MyApp/` 内の **全7ファイル**（新規追加の `FirebaseService.swift` を含む）を追加・上書きしてビルドします。
+## 3. iPhoneアプリ（MyApp）への組み込み（ユーザー側の設定は一切不要）
+1. Xcode プロジェクトに `MyApp/` 内の **全7ファイル**（`FirebaseService.swift` を含む）を追加・上書きします。
    - ※ 外部SDK（SPM / CocoaPods）の導入は不要です。
-2. iPhoneアプリを起動し、右上の **人型アイコン（アカウント）** をタップします。
-3. **Firebase / Vercel 接続設定** に Vercel のURL（`https://your-todo.vercel.app`）を入力し、**「VercelからFirebase設定を自動取得」** をタップします。
-4. **Googleでログイン / 登録** または **メールアドレス＋パスワード** でアカウント作成・ログインすれば、Web版とiPhoneアプリでTodoデータが自動同期されます。
+2. ビルド前に **`MyApp/FirebaseService.swift`** の先頭にある `AppBackendConfig` へ、手順2で発行された Vercel のURLを1行だけ記入します（APIキーとProject IDは空欄のままでもVercelの `/api/config` から自動取得されます。直接記入しても構いません）:
+   ```swift
+   enum AppBackendConfig {
+       static let defaultVercelAppUrl = "https://your-todo.vercel.app"
+       static let defaultFirebaseApiKey = ""
+       static let defaultFirebaseProjectId = ""
+   }
+   ```
+3. これだけでビルド後のアプリでは **接続設定欄が自動的に非表示** になり、ユーザーは右上の人型アイコンから **「Googleでログイン / 登録」** または **「メールアドレス＋パスワード」** でログインするだけで、Web版とiPhoneアプリのTodoが自動同期されます。
