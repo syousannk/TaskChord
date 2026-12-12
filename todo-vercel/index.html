@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#1d6ff2" />
+  <meta name="theme-color" content="#111111" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = { darkMode: 'class' };
@@ -25,10 +25,14 @@
       --text-tertiary: #8e8e93;
       --separator: rgba(60, 60, 67, 0.16);
       --separator-soft: rgba(60, 60, 67, 0.09);
-      --ios-blue: #007aff;
-      --ios-green: #34c759;
+      --ios-blue: #18181b;
+      --mono-btn-bg: #18181b;
+      --mono-btn-fg: #ffffff;
+      --mono-btn-border: transparent;
+      --mono-soft: rgba(24, 24, 27, 0.09);
+      --ios-green: #18181b;
       --ios-red: #ff3b30;
-      --ios-orange: #ff9500;
+      --ios-orange: #52525b;
       --seg-track: rgba(118, 118, 128, 0.12);
       --seg-thumb: #ffffff;
     }
@@ -43,12 +47,16 @@
       --text-tertiary: #636366;
       --separator: rgba(84, 84, 88, 0.55);
       --separator-soft: rgba(84, 84, 88, 0.32);
-      --ios-blue: #0a84ff;
-      --ios-green: #30d158;
+      --ios-blue: #e5e5ea;
+      --mono-btn-bg: #3a3a3c;
+      --mono-btn-fg: #ffffff;
+      --mono-btn-border: rgba(255, 255, 255, 0.22);
+      --mono-soft: rgba(255, 255, 255, 0.12);
+      --ios-green: #636366;
       --ios-red: #ff453a;
-      --ios-orange: #ff9f0a;
+      --ios-orange: #a1a1aa;
       --seg-track: rgba(118, 118, 128, 0.24);
-      --seg-thumb: #636366;
+      --seg-thumb: #48484a;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -167,8 +175,8 @@
         </button>
       </div>
 
-      <!-- PC用 リスト追加 -->
-      <button type="button" onclick="openListModal(null)" class="hidden md:inline-flex items-center gap-1 h-8 px-3 rounded-[9px] text-white text-xs font-semibold transition active:opacity-80" style="background: var(--ios-blue);" title="新しいリストを作成">
+      <!-- PC用 リスト追加（黒系統一） -->
+      <button type="button" onclick="openListModal(null)" class="hidden md:inline-flex items-center gap-1 h-8 px-3 rounded-[9px] text-xs font-semibold transition active:opacity-80" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg); border: 1px solid var(--mono-btn-border);" title="新しいリストを作成">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         <span>リスト追加</span>
       </button>
@@ -374,7 +382,7 @@
         <div class="grid grid-cols-2 gap-2">
           <div id="sched-card-start" onclick="setScheduleSide(false)" class="cursor-pointer rounded-[11px] px-2.5 py-2 border-[1.5px] transition">
             <div class="flex items-center justify-between text-[11px] font-semibold mb-0.5">
-              <span class="flex items-center gap-1">開始日時 <span id="sched-badge-start" class="hidden px-1.5 py-[1px] rounded-full text-white text-[9px]" style="background: var(--ios-blue);">編集中</span></span>
+              <span class="flex items-center gap-1">開始日時 <span id="sched-badge-start" class="hidden px-1.5 py-[1px] rounded-full text-[9px]" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">編集中</span></span>
               <button type="button" onclick="event.stopPropagation(); clearScheduleSide(false)" class="text-tert">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 12.3a1 1 0 0 1-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 0 1-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 0 1 1.4-1.4l2.3 2.3 2.3-2.3a1 1 0 0 1 1.4 1.4L13.4 12Z"/></svg>
               </button>
@@ -383,7 +391,7 @@
           </div>
           <div id="sched-card-due" onclick="setScheduleSide(true)" class="cursor-pointer rounded-[11px] px-2.5 py-2 border-[1.5px] transition">
             <div class="flex items-center justify-between text-[11px] font-semibold mb-0.5">
-              <span class="flex items-center gap-1">終了日時 <span id="sched-badge-due" class="hidden px-1.5 py-[1px] rounded-full text-white text-[9px]" style="background: var(--ios-blue);">編集中</span></span>
+              <span class="flex items-center gap-1">終了日時 <span id="sched-badge-due" class="hidden px-1.5 py-[1px] rounded-full text-[9px]" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">編集中</span></span>
               <button type="button" onclick="event.stopPropagation(); clearScheduleSide(true)" class="text-tert">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 12.3a1 1 0 0 1-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 0 1-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 0 1 1.4-1.4l2.3 2.3 2.3-2.3a1 1 0 0 1 1.4 1.4L13.4 12Z"/></svg>
               </button>
@@ -411,14 +419,14 @@
           <button type="button" onclick="adjustScheduleDate('day', 1)" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">+1日</button>
           <button type="button" onclick="adjustScheduleDate('day', 7)" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">+1週</button>
           <button type="button" onclick="adjustScheduleDate('month', 1)" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">+1月</button>
-          <button type="button" onclick="copyOppositeDate()" class="py-1.5 rounded-[7px] font-semibold" style="background: rgba(0,122,255,0.12); color: var(--ios-blue);">同日</button>
+          <button type="button" onclick="copyOppositeDate()" class="py-1.5 rounded-[7px] font-semibold" style="background: var(--mono-soft); color: var(--text-primary);">同日</button>
         </div>
 
         <div class="flex items-center gap-2 pt-1">
           <button type="button" onclick="clearAllSchedule()" class="px-3 py-2 rounded-[10px] text-xs font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">すべてクリア</button>
           <div class="flex-1"></div>
           <button type="button" onclick="closeScheduleModal()" class="px-4 py-2 rounded-[10px] surface-secondary text-sec text-xs font-semibold">キャンセル</button>
-          <button type="button" onclick="saveScheduleModal()" class="px-5 py-2 rounded-[10px] text-white text-xs font-semibold" style="background: var(--ios-blue);">完了</button>
+          <button type="button" onclick="saveScheduleModal()" class="px-5 py-2 rounded-[10px] text-xs font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg); border: 1px solid var(--mono-btn-border);">完了</button>
         </div>
       </div>
     </div>
@@ -564,7 +572,7 @@
         <!-- 未ログインパネル -->
         <div id="fb-guest-panel" class="space-y-4">
           <div class="text-center py-2 space-y-1">
-            <div class="w-12 h-12 mx-auto rounded-[13px] flex items-center justify-center text-white" style="background: var(--ios-blue);">
+            <div class="w-12 h-12 mx-auto rounded-[13px] flex items-center justify-center" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg); border: 1px solid var(--mono-btn-border);">
               <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
             </div>
             <div class="font-semibold text-[16px] pt-1">ログインしてTodoを利用</div>
@@ -598,7 +606,7 @@
               </div>
             </div>
 
-            <button id="fb-email-submit-btn" type="submit" class="w-full h-11 rounded-[12px] text-white font-semibold text-[14px] transition active:opacity-80" style="background: var(--ios-blue);">メールでログイン</button>
+            <button id="fb-email-submit-btn" type="submit" class="w-full h-11 rounded-[12px] font-semibold text-[14px] transition active:opacity-80" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg); border: 1px solid var(--mono-btn-border);">メールでログイン</button>
 
             <div class="text-center">
               <button id="fb-reset-pw-btn" type="button" onclick="window.TodoFirebase?.sendPasswordReset()" class="text-[12px]" style="color: var(--ios-blue);">パスワード再設定メールを送信</button>
@@ -612,7 +620,7 @@
             <div class="ios-row flex-col !items-start gap-0.5">
               <div class="flex items-center justify-between w-full">
                 <span id="fb-profile-name-display" class="font-semibold text-[15px]">-</span>
-                <span id="fb-profile-provider-display" class="text-[11px] px-2 py-0.5 rounded-full font-semibold" style="background: rgba(52,199,89,0.16); color: var(--ios-green);">-</span>
+                <span id="fb-profile-provider-display" class="text-[11px] px-2 py-0.5 rounded-full font-semibold surface-secondary">-</span>
               </div>
               <span id="fb-profile-email-display" class="text-[12px] text-sec">-</span>
             </div>
@@ -1263,7 +1271,7 @@
       const isAll = activeFilters.length === 0;
       const totalTasks = lists.reduce((acc, l) => acc + (l.tasks || []).length, 0);
 
-      const allPill = `<button type="button" onclick="toggleDesktopTabFilter(null)" class="h-7 px-3 rounded-full text-[12px] font-semibold shrink-0 transition flex items-center gap-1.5" style="${isAll ? 'background: var(--ios-blue); color: #fff;' : 'background: var(--bg-surface); border: 1px solid var(--separator); color: var(--text-primary);'}">すべて <span class="tabular opacity-90">(${totalTasks})</span></button>`;
+      const allPill = `<button type="button" onclick="toggleDesktopTabFilter(null)" class="h-7 px-3 rounded-full text-[12px] font-semibold shrink-0 transition flex items-center gap-1.5" style="${isAll ? 'background: var(--mono-btn-bg); color: var(--mono-btn-fg); border: 1px solid var(--mono-btn-border);' : 'background: var(--bg-surface); border: 1px solid var(--separator); color: var(--text-primary);'}">すべて <span class="tabular opacity-90">(${totalTasks})</span></button>`;
 
       const smartPills = smarts.map(st => {
         const sel = activeFilters.includes(st.id);
@@ -1754,12 +1762,12 @@
         const isToday = iso === tIso;
 
         let style = '';
-        if (isActive) style = 'background: var(--ios-blue); color: #ffffff; font-weight: 700;';
-        else if (isOther) style = 'background: rgba(0,122,255,0.2); color: var(--ios-blue); font-weight: 700;';
-        else if (inRange) style = 'background: rgba(0,122,255,0.09);';
-        else if (isToday) style = 'color: var(--ios-blue); font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--ios-blue);';
+        if (isActive) style = 'background: var(--mono-btn-bg); color: var(--mono-btn-fg); border: 1px solid var(--mono-btn-border); font-weight: 700;';
+        else if (isOther) style = 'background: var(--mono-soft); color: var(--text-primary); font-weight: 700;';
+        else if (inRange) style = 'background: var(--mono-soft);';
+        else if (isToday) style = 'color: var(--text-primary); font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--text-primary);';
         else if (wd === 0) style = 'color: var(--ios-red);';
-        else if (wd === 6) style = 'color: var(--ios-blue);';
+        else if (wd === 6) style = 'color: var(--text-secondary);';
 
         cells += `<button type="button" onclick="onScheduleDatePicked('${iso}')" class="mx-auto w-9 h-9 rounded-full text-[13px] tabular flex items-center justify-center transition active:scale-95" style="${style}">${day}</button>`;
       }
@@ -1776,28 +1784,29 @@
 
       document.getElementById('sched-val-start').textContent = fmtJaDateTime(schedCtx.startDate, schedCtx.startTime) || '未設定';
       document.getElementById('sched-val-due').textContent = fmtJaDateTime(schedCtx.dueDate, schedCtx.dueTime) || '未設定';
-      document.getElementById('sched-card-start').style.borderColor = !isEnd ? 'var(--ios-blue)' : 'var(--separator)';
-      document.getElementById('sched-card-start').style.background = !isEnd ? 'rgba(0,122,255,0.08)' : 'var(--bg-surface)';
-      document.getElementById('sched-card-due').style.borderColor = isEnd ? 'var(--ios-blue)' : 'var(--separator)';
-      document.getElementById('sched-card-due').style.background = isEnd ? 'rgba(0,122,255,0.08)' : 'var(--bg-surface)';
+      document.getElementById('sched-card-start').style.borderColor = !isEnd ? 'var(--text-primary)' : 'var(--separator)';
+      document.getElementById('sched-card-start').style.background = !isEnd ? 'var(--mono-soft)' : 'var(--bg-surface)';
+      document.getElementById('sched-card-due').style.borderColor = isEnd ? 'var(--text-primary)' : 'var(--separator)';
+      document.getElementById('sched-card-due').style.background = isEnd ? 'var(--mono-soft)' : 'var(--bg-surface)';
       document.getElementById('sched-badge-start').classList.toggle('hidden', isEnd);
       document.getElementById('sched-badge-due').classList.toggle('hidden', !isEnd);
 
+      const activeBtnStyle = 'background:var(--mono-btn-bg); color:var(--mono-btn-fg); border:1px solid var(--mono-btn-border);';
       const presets = ['08:30', '09:00', '10:00', '12:00', '13:00', '15:00', '17:00', '18:00', '20:00', '21:00'];
       document.getElementById('sched-time-presets').innerHTML = presets.map(p =>
-        `<button type="button" onclick="setScheduleTime('${p}')" class="px-2.5 py-1 rounded-full text-[12px] tabular font-semibold shrink-0" style="${curTime === p ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);'}">${p}</button>`
+        `<button type="button" onclick="setScheduleTime('${p}')" class="px-2.5 py-1 rounded-full text-[12px] tabular font-semibold shrink-0" style="${curTime === p ? activeBtnStyle : 'background:var(--bg-secondary);'}">${p}</button>`
       ).join('');
 
       const [selH, selM] = curTime ? curTime.split(':').map(Number) : [null, null];
       const rows = [['深夜', [0,1,2,3,4,5]], ['午前', [6,7,8,9,10,11]], ['午後', [12,13,14,15,16,17]], ['夜間', [18,19,20,21,22,23]]];
       document.getElementById('sched-hour-grid').innerHTML = rows.map(([lbl, hrs]) =>
         `<div class="flex items-center gap-1"><span class="w-7 text-[10px] text-sec font-semibold">${lbl}</span>${hrs.map(h =>
-          `<button type="button" onclick="setScheduleTime('${pad2(h)}:${pad2(selM ?? 0)}')" class="flex-1 h-7 rounded-[7px] text-[12px] tabular font-semibold" style="${selH === h ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);'}">${h}</button>`
+          `<button type="button" onclick="setScheduleTime('${pad2(h)}:${pad2(selM ?? 0)}')" class="flex-1 h-7 rounded-[7px] text-[12px] tabular font-semibold" style="${selH === h ? activeBtnStyle : 'background:var(--bg-secondary);'}">${h}</button>`
         ).join('')}</div>`
       ).join('');
 
       document.getElementById('sched-minute-grid').innerHTML = [0,5,10,15,20,25,30,35,40,45,50,55].map(m =>
-        `<button type="button" onclick="setScheduleTime('${pad2(selH ?? 9)}:${pad2(m)}')" class="h-7 rounded-[7px] text-[12px] tabular font-semibold" style="${selM === m ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);'}">:${pad2(m)}</button>`
+        `<button type="button" onclick="setScheduleTime('${pad2(selH ?? 9)}:${pad2(m)}')" class="h-7 rounded-[7px] text-[12px] tabular font-semibold" style="${selM === m ? activeBtnStyle : 'background:var(--bg-secondary);'}">:${pad2(m)}</button>`
       ).join('');
 
       // 繰り返し設定UIの描画
@@ -1805,7 +1814,7 @@
       document.getElementById('sched-rec-summary').textContent = recurrenceSummary(rec);
       const freqs = [['none','なし'],['daily','日'],['weekly','週'],['monthly','月'],['weekdays','平日'],['yearly','年']];
       document.getElementById('sched-rec-freq-grid').innerHTML = freqs.map(([k, lbl]) =>
-        `<button type="button" onclick="setSchedRecFrequency('${k}')" class="py-1.5 rounded-[7px] text-[11px] font-semibold" style="${rec.frequency === k ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);'}">${lbl}</button>`
+        `<button type="button" onclick="setSchedRecFrequency('${k}')" class="py-1.5 rounded-[7px] text-[11px] font-semibold" style="${rec.frequency === k ? activeBtnStyle : 'background:var(--bg-secondary);'}">${lbl}</button>`
       ).join('');
       const isRecActive = rec.frequency && rec.frequency !== 'none';
       document.getElementById('sched-rec-options').classList.toggle('hidden', !isRecActive);
@@ -1818,15 +1827,15 @@
       document.getElementById('sched-rec-exclude-holidays').checked = !!rec.excludeHolidays;
 
       const isEom = !!rec.monthlyEndOfMonth;
-      document.getElementById('sched-rec-month-day-btn').style.cssText = !isEom ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);';
-      document.getElementById('sched-rec-month-eom-btn').style.cssText = isEom ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);';
+      document.getElementById('sched-rec-month-day-btn').style.cssText = !isEom ? activeBtnStyle : 'background:var(--bg-secondary);';
+      document.getElementById('sched-rec-month-eom-btn').style.cssText = isEom ? activeBtnStyle : 'background:var(--bg-secondary);';
       document.getElementById('sched-rec-dom-row').classList.toggle('hidden', isEom);
       const fallbackDay = (parseIso(schedCtx.dueDate || schedCtx.startDate) || new Date()).getDate();
       document.getElementById('sched-rec-dom-label').textContent = `毎月 ${Number(rec.monthlyDayOfMonth) || fallbackDay}日`;
 
       const isSchedBase = (rec.baseMode || 'scheduled') === 'scheduled';
-      document.getElementById('sched-rec-base-scheduled').style.cssText = isSchedBase ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);';
-      document.getElementById('sched-rec-base-completed').style.cssText = !isSchedBase ? 'background:var(--ios-blue); color:#fff;' : 'background:var(--bg-secondary);';
+      document.getElementById('sched-rec-base-scheduled').style.cssText = isSchedBase ? activeBtnStyle : 'background:var(--bg-secondary);';
+      document.getElementById('sched-rec-base-completed').style.cssText = !isSchedBase ? activeBtnStyle : 'background:var(--bg-secondary);';
       document.getElementById('sched-rec-end').value = rec.endDate || '';
     }
     function saveScheduleModal() {

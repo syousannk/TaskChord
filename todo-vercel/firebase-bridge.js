@@ -85,11 +85,11 @@ function updateHeaderAccountUI() {
     const name = currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'アカウント');
     if (label) label.textContent = name;
     if (iconWrap) {
-      iconWrap.innerHTML = '<svg class="w-4 h-4" style="color: var(--ios-green);" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 4a3.2 3.2 0 1 1-3.2 3.2A3.2 3.2 0 0 1 12 6Zm0 13.4a7.3 7.3 0 0 1-5.8-2.9 6.3 6.3 0 0 1 11.6 0A7.3 7.3 0 0 1 12 19.4Z"/></svg>';
+      iconWrap.innerHTML = '<svg class="w-4 h-4" style="color: var(--text-primary);" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 4a3.2 3.2 0 1 1-3.2 3.2A3.2 3.2 0 0 1 12 6Zm0 13.4a7.3 7.3 0 0 1-5.8-2.9 6.3 6.3 0 0 1 11.6 0A7.3 7.3 0 0 1 12 19.4Z"/></svg>';
     }
     if (btn) btn.title = `${currentUser.email || name}（アカウント設定）`;
     if (statusBox && statusLabel) {
-      if (dot) dot.style.background = 'var(--ios-green)';
+      if (dot) dot.style.background = 'var(--text-primary)';
       statusLabel.textContent = `同期:${formatSyncTime()}`;
     }
   } else {
@@ -97,7 +97,7 @@ function updateHeaderAccountUI() {
     if (iconWrap) {
       iconWrap.innerHTML = '<svg class="w-4 h-4 text-sec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>';
     }
-    if (dot) dot.style.background = 'var(--ios-orange)';
+    if (dot) dot.style.background = 'var(--text-tertiary)';
     if (btn) btn.title = 'ログイン・アカウント作成';
   }
   renderAccountModalState();
