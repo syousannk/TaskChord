@@ -1169,22 +1169,30 @@
           lastRemoteSyncedSettings = parsed.settings.syncedSettings;
           if (state.prefs.syncSettings) {
             const s = parsed.settings.syncedSettings;
-            if (typeof s.showSmartAll === 'boolean') state.prefs.showSmartAll = s.showSmartAll;
-            if (typeof s.showSmartOverdue === 'boolean') state.prefs.showSmartOverdue = s.showSmartOverdue;
-            if (typeof s.showSmartToday === 'boolean') state.prefs.showSmartToday = s.showSmartToday;
-            if (typeof s.globalHideCompleted === 'boolean') state.prefs.hideCompleted = s.globalHideCompleted;
-            if (typeof s.globalTaskDensity === 'number') state.prefs.density = Math.max(0, Math.min(100, s.globalTaskDensity));
-            if (typeof s.excludeUsedColors === 'boolean') state.prefs.excludeUsedColors = s.excludeUsedColors;
-            if (typeof s.avoidSimilarTabColors === 'boolean') state.prefs.avoidSimilarColors = s.avoidSimilarTabColors;
-            if (typeof s.newTaskInsertPosition === 'string') state.prefs.insertPos = s.newTaskInsertPosition;
-            if (typeof s.calendarTapBehavior === 'string') state.prefs.calendarTapBehavior = s.calendarTapBehavior;
-            if (typeof s.parentCompleteSubtaskBehavior === 'string') state.prefs.parentCompleteSubtaskBehavior = s.parentCompleteSubtaskBehavior;
-            if (typeof s.globalSortEnabled === 'boolean') state.prefs.globalSortEnabled = s.globalSortEnabled;
-            if (typeof s.globalSortMode === 'string') state.prefs.globalSortMode = s.globalSortMode;
-            prefsChanged = true;
+            if (typeof s.showSmartAll === 'boolean' && state.prefs.showSmartAll !== s.showSmartAll) { state.prefs.showSmartAll = s.showSmartAll; prefsChanged = true; }
+            if (typeof s.showSmartOverdue === 'boolean' && state.prefs.showSmartOverdue !== s.showSmartOverdue) { state.prefs.showSmartOverdue = s.showSmartOverdue; prefsChanged = true; }
+            if (typeof s.showSmartToday === 'boolean' && state.prefs.showSmartToday !== s.showSmartToday) { state.prefs.showSmartToday = s.showSmartToday; prefsChanged = true; }
+            if (typeof s.globalHideCompleted === 'boolean' && state.prefs.hideCompleted !== s.globalHideCompleted) { state.prefs.hideCompleted = s.globalHideCompleted; prefsChanged = true; }
+            if (typeof s.globalTaskDensity === 'number') {
+              const clampedD = Math.max(0, Math.min(100, s.globalTaskDensity));
+              if (Math.abs((Number(state.prefs.density) || 65) - clampedD) > 0.1) { state.prefs.density = clampedD; prefsChanged = true; }
+            }
+            if (typeof s.excludeUsedColors === 'boolean' && state.prefs.excludeUsedColors !== s.excludeUsedColors) { state.prefs.excludeUsedColors = s.excludeUsedColors; prefsChanged = true; }
+            if (typeof s.avoidSimilarTabColors === 'boolean' && state.prefs.avoidSimilarColors !== s.avoidSimilarTabColors) { state.prefs.avoidSimilarColors = s.avoidSimilarTabColors; prefsChanged = true; }
+            if (typeof s.newTaskInsertPosition === 'string' && state.prefs.insertPos !== s.newTaskInsertPosition) { state.prefs.insertPos = s.newTaskInsertPosition; prefsChanged = true; }
+            if (typeof s.calendarTapBehavior === 'string' && state.prefs.calendarTapBehavior !== s.calendarTapBehavior) { state.prefs.calendarTapBehavior = s.calendarTapBehavior; prefsChanged = true; }
+            if (typeof s.parentCompleteSubtaskBehavior === 'string' && state.prefs.parentCompleteSubtaskBehavior !== s.parentCompleteSubtaskBehavior) { state.prefs.parentCompleteSubtaskBehavior = s.parentCompleteSubtaskBehavior; prefsChanged = true; }
+            if (typeof s.globalSortEnabled === 'boolean' && state.prefs.globalSortEnabled !== s.globalSortEnabled) { state.prefs.globalSortEnabled = s.globalSortEnabled; prefsChanged = true; }
+            if (typeof s.globalSortMode === 'string' && state.prefs.globalSortMode !== s.globalSortMode) { state.prefs.globalSortMode = s.globalSortMode; prefsChanged = true; }
           }
         }
-        if (prefsChanged) savePrefs();
+        if (prefsChanged) {
+          savePrefs();
+          // 設定モーダルを開いている最中なら、開いたまま画面上のトグル・値も即座に反映
+          const sm = document.getElementById('modal-settings');
+          if (sm && !sm.classList.contains('hidden')) syncSettingsModalUI();
+          if (!skipRender) showToast('他端末の設定変更を反映しました', 'info');
+        }
       }
       try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(parsed)); } catch (e) {}
       ensureActiveTab();
@@ -2679,7 +2687,7 @@
         : `<svg class="w-3.5 h-3.5 text-sec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
       if (lb) lb.textContent = h ? '完了非表示' : 'すべて';
     }
-    function openSettingsModal() {
+    function syncSettingsModalUI() {
       document.getElementById('set-sync-settings').checked = !!state.prefs.syncSettings;
       document.getElementById('set-smart-all').checked = state.prefs.showSmartAll;
       document.getElementById('set-smart-overdue').checked = state.prefs.showSmartOverdue;
@@ -2700,6 +2708,9 @@
       document.getElementById('set-colwidth-val').textContent = `${cw}px`;
       document.getElementById('set-exclude-used').checked = !!state.prefs.excludeUsedColors;
       document.getElementById('set-avoid-similar').checked = !!state.prefs.avoidSimilarColors;
+    }
+    function openSettingsModal() {
+      syncSettingsModalUI();
       document.getElementById('modal-settings').classList.remove('hidden');
     }
     function closeSettingsModal() { document.getElementById('modal-settings').classList.add('hidden'); }
