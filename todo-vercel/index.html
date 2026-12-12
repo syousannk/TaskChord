@@ -509,6 +509,17 @@
       </div>
       <div class="p-4 space-y-5 text-[14px]">
         <div>
+          <div class="ios-section-title">端末間の設定連動</div>
+          <div class="ios-group">
+            <div class="ios-row">
+              <span>設定をアプリ版と連動する</span>
+              <input id="set-sync-settings" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
+            </div>
+          </div>
+          <div class="px-3 pt-1.5 text-[11px] text-tert leading-relaxed">オンにすると集約タブ表示・追加位置・カレンダー操作・完了連動・共通並び順・色除外などをアプリ版と自動連動します。オフにするとそれぞれ別々に設定できます。</div>
+        </div>
+
+        <div>
           <div class="ios-section-title">集約カラム・タブの表示</div>
           <div class="ios-group">
             <div class="ios-row"><span>全タスク</span><input id="set-smart-all" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
@@ -590,6 +601,14 @@
                 <span id="set-colwidth-val" class="text-[13px] font-semibold tabular" style="color: var(--ios-blue);">345px</span>
               </div>
               <input id="set-colwidth" type="range" min="240" max="560" step="5" oninput="updateSettingsFromUI()" class="w-full" style="accent-color: var(--ios-blue);" />
+            </div>
+            <div class="ios-row">
+              <span>タブ作成時に使用中の色を除外</span>
+              <input id="set-exclude-used" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
+            </div>
+            <div class="ios-row">
+              <span>他タブと似た色を避ける</span>
+              <input id="set-avoid-similar" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
             </div>
             <button type="button" onclick="autoAssignDistinctColors()" class="ios-row w-full text-left font-medium" style="color: var(--ios-blue);">
               <span>全リストを似た色が並ばないように自動配色</span>
@@ -776,6 +795,7 @@
       prefs: {
         appearance: 'system',
         syncAppearance: false,
+        syncSettings: false,
         insertPos: 'bottom',
         hideCompleted: false,
         density: 65,
@@ -1069,15 +1089,36 @@
     }
 
     let lastRemoteAppearanceMode = null;
+    let lastRemoteSyncedSettings = null;
     function buildPayload() {
       const settingsObj = {
         darkMode: document.documentElement.classList.contains('dark'),
-        activeTodoId: state.activeTodoId.startsWith('__smart_') ? (todoLists()[0]?.id || '') : state.activeTodoId
+        activeTodoId: state.activeTodoId.startsWith('__smart_') ? (todoLists()[0]?.id || '') : state.activeTodoId,
+        syncAppearance: !!state.prefs.syncAppearance,
+        syncSettings: !!state.prefs.syncSettings
       };
       if (state.prefs.syncAppearance) {
         settingsObj.appearanceMode = state.prefs.appearance || 'system';
       } else if (lastRemoteAppearanceMode) {
         settingsObj.appearanceMode = lastRemoteAppearanceMode;
+      }
+      if (state.prefs.syncSettings) {
+        settingsObj.syncedSettings = {
+          showSmartAll: !!state.prefs.showSmartAll,
+          showSmartOverdue: !!state.prefs.showSmartOverdue,
+          showSmartToday: !!state.prefs.showSmartToday,
+          globalHideCompleted: !!state.prefs.hideCompleted,
+          globalTaskDensity: Number(state.prefs.density) || 65,
+          excludeUsedColors: !!state.prefs.excludeUsedColors,
+          avoidSimilarTabColors: !!state.prefs.avoidSimilarColors,
+          newTaskInsertPosition: state.prefs.insertPos || 'bottom',
+          calendarTapBehavior: state.prefs.calendarTapBehavior || 'quick',
+          parentCompleteSubtaskBehavior: state.prefs.parentCompleteSubtaskBehavior || 'completeChildrenKeepOnUncheck',
+          globalSortEnabled: !!state.prefs.globalSortEnabled,
+          globalSortMode: state.prefs.globalSortMode || 'manual'
+        };
+      } else if (lastRemoteSyncedSettings) {
+        settingsObj.syncedSettings = lastRemoteSyncedSettings;
       }
       return {
         version: 2,
@@ -1104,15 +1145,46 @@
       }
       state.items = parsed.items;
       if (Array.isArray(parsed.customTags)) state.customTags = parsed.customTags;
-      if (parsed.settings && typeof parsed.settings.appearanceMode === 'string') {
-        lastRemoteAppearanceMode = parsed.settings.appearanceMode;
-        if (state.prefs.syncAppearance && ['system', 'light', 'dark'].includes(parsed.settings.appearanceMode)) {
-          if (state.prefs.appearance !== parsed.settings.appearanceMode) {
-            state.prefs.appearance = parsed.settings.appearanceMode;
-            savePrefs();
-            applyAppearance();
+      if (parsed.settings) {
+        let prefsChanged = false;
+        if (typeof parsed.settings.syncAppearance === 'boolean' && parsed.settings.syncAppearance !== !!state.prefs.syncAppearance) {
+          state.prefs.syncAppearance = parsed.settings.syncAppearance;
+          prefsChanged = true;
+        }
+        if (typeof parsed.settings.appearanceMode === 'string') {
+          lastRemoteAppearanceMode = parsed.settings.appearanceMode;
+          if (state.prefs.syncAppearance && ['system', 'light', 'dark'].includes(parsed.settings.appearanceMode)) {
+            if (state.prefs.appearance !== parsed.settings.appearanceMode) {
+              state.prefs.appearance = parsed.settings.appearanceMode;
+              prefsChanged = true;
+              applyAppearance();
+            }
           }
         }
+        if (typeof parsed.settings.syncSettings === 'boolean' && parsed.settings.syncSettings !== !!state.prefs.syncSettings) {
+          state.prefs.syncSettings = parsed.settings.syncSettings;
+          prefsChanged = true;
+        }
+        if (parsed.settings.syncedSettings && typeof parsed.settings.syncedSettings === 'object') {
+          lastRemoteSyncedSettings = parsed.settings.syncedSettings;
+          if (state.prefs.syncSettings) {
+            const s = parsed.settings.syncedSettings;
+            if (typeof s.showSmartAll === 'boolean') state.prefs.showSmartAll = s.showSmartAll;
+            if (typeof s.showSmartOverdue === 'boolean') state.prefs.showSmartOverdue = s.showSmartOverdue;
+            if (typeof s.showSmartToday === 'boolean') state.prefs.showSmartToday = s.showSmartToday;
+            if (typeof s.globalHideCompleted === 'boolean') state.prefs.hideCompleted = s.globalHideCompleted;
+            if (typeof s.globalTaskDensity === 'number') state.prefs.density = Math.max(0, Math.min(100, s.globalTaskDensity));
+            if (typeof s.excludeUsedColors === 'boolean') state.prefs.excludeUsedColors = s.excludeUsedColors;
+            if (typeof s.avoidSimilarTabColors === 'boolean') state.prefs.avoidSimilarColors = s.avoidSimilarTabColors;
+            if (typeof s.newTaskInsertPosition === 'string') state.prefs.insertPos = s.newTaskInsertPosition;
+            if (typeof s.calendarTapBehavior === 'string') state.prefs.calendarTapBehavior = s.calendarTapBehavior;
+            if (typeof s.parentCompleteSubtaskBehavior === 'string') state.prefs.parentCompleteSubtaskBehavior = s.parentCompleteSubtaskBehavior;
+            if (typeof s.globalSortEnabled === 'boolean') state.prefs.globalSortEnabled = s.globalSortEnabled;
+            if (typeof s.globalSortMode === 'string') state.prefs.globalSortMode = s.globalSortMode;
+            prefsChanged = true;
+          }
+        }
+        if (prefsChanged) savePrefs();
       }
       try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(parsed)); } catch (e) {}
       ensureActiveTab();
@@ -2577,6 +2649,7 @@
       state.prefs.density = n;
       todoLists().forEach(l => l.taskDensity = n);
       savePrefs();
+      if (state.prefs.syncSettings) persistData();
       updateHeaderDensityUI();
       renderAll();
     }
@@ -2607,6 +2680,7 @@
       if (lb) lb.textContent = h ? '完了非表示' : 'すべて';
     }
     function openSettingsModal() {
+      document.getElementById('set-sync-settings').checked = !!state.prefs.syncSettings;
       document.getElementById('set-smart-all').checked = state.prefs.showSmartAll;
       document.getElementById('set-smart-overdue').checked = state.prefs.showSmartOverdue;
       document.getElementById('set-smart-today').checked = state.prefs.showSmartToday;
@@ -2624,6 +2698,8 @@
       const cw = Number(state.prefs.columnWidth) || 345;
       document.getElementById('set-colwidth').value = cw;
       document.getElementById('set-colwidth-val').textContent = `${cw}px`;
+      document.getElementById('set-exclude-used').checked = !!state.prefs.excludeUsedColors;
+      document.getElementById('set-avoid-similar').checked = !!state.prefs.avoidSimilarColors;
       document.getElementById('modal-settings').classList.remove('hidden');
     }
     function closeSettingsModal() { document.getElementById('modal-settings').classList.add('hidden'); }
@@ -2633,11 +2709,13 @@
       document.getElementById('set-global-sort-wrap').classList.toggle('hidden', !enabled);
       savePrefs();
       if (enabled) applyGlobalSortToAllTabs(false);
+      else if (state.prefs.syncSettings) persistData();
     }
     function onChangeGlobalSortModeUI() {
       state.prefs.globalSortMode = document.getElementById('set-global-sort-mode').value || 'manual';
       savePrefs();
       if (state.prefs.globalSortEnabled) applyGlobalSortToAllTabs(false);
+      else if (state.prefs.syncSettings) persistData();
     }
     function applyGlobalSortToAllTabs(showResetToast = true) {
       const mode = state.prefs.globalSortMode || 'manual';
@@ -2651,23 +2729,19 @@
         }
       }
       savePrefs();
-      if (didPush) persistData();
+      if (didPush || state.prefs.syncSettings) persistData();
       renderAll();
       const labels = { manual: '手動', incompleteFirst: '未完了を上に', dueDateAsc: '終了日順', startDateAsc: '開始日順', alphabetical: '名前順' };
       showToast(`全タブの並び順を「${labels[mode] || mode}」に${showResetToast ? '戻しました' : '設定しました'}`, 'success');
     }
     function updateSettingsFromUI() {
+      state.prefs.syncSettings = document.getElementById('set-sync-settings').checked;
       state.prefs.showSmartAll = document.getElementById('set-smart-all').checked;
       state.prefs.showSmartOverdue = document.getElementById('set-smart-overdue').checked;
       state.prefs.showSmartToday = document.getElementById('set-smart-today').checked;
-      const prevAppearance = state.prefs.appearance;
-      const prevSyncAppearance = !!state.prefs.syncAppearance;
       state.prefs.appearance = document.getElementById('set-appearance').value;
       state.prefs.syncAppearance = document.getElementById('set-sync-appearance').checked;
       state.prefs.insertPos = document.getElementById('set-insert-pos').value;
-      if (state.prefs.syncAppearance && (state.prefs.appearance !== prevAppearance || !prevSyncAppearance)) {
-        persistData();
-      }
       state.prefs.calendarTapBehavior = document.getElementById('set-cal-tap').value || 'quick';
       state.prefs.parentCompleteSubtaskBehavior = document.getElementById('set-parent-complete-sync').value || 'completeChildrenKeepOnUncheck';
       state.prefs.hideCompleted = document.getElementById('set-hide-done').checked;
@@ -2675,6 +2749,8 @@
       document.getElementById('set-density-val').textContent = `${state.prefs.density}%`;
       state.prefs.columnWidth = Number(document.getElementById('set-colwidth').value);
       document.getElementById('set-colwidth-val').textContent = `${state.prefs.columnWidth}px`;
+      state.prefs.excludeUsedColors = document.getElementById('set-exclude-used').checked;
+      state.prefs.avoidSimilarColors = document.getElementById('set-avoid-similar').checked;
       todoLists().forEach(l => { l.hideCompleted = state.prefs.hideCompleted; l.taskDensity = state.prefs.density; });
       applyAppearance(); savePrefs(); persistData(); renderAll();
     }
