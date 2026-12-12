@@ -551,6 +551,7 @@
             <div class="ios-row"><span class="flex items-center">全タスク<span class="info-tip-icon" data-tip="すべてのタブに登録されたタスクを一覧表示する集約カラム・タブを表示します。">i</span></span><input id="set-smart-all" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
             <div class="ios-row"><span class="flex items-center">期限切れ<span class="info-tip-icon" data-tip="終了日時を過ぎた未完了タスクだけを集めた集約カラム・タブを表示します。">i</span></span><input id="set-smart-overdue" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
             <div class="ios-row"><span class="flex items-center">今日のタスク<span class="info-tip-icon" data-tip="今日が開始日・終了日、又は期間内に今日を含むタスクを集めた集約カラム・タブを表示します。">i</span></span><input id="set-smart-today" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
+            <div class="ios-row"><span class="flex items-center">「今日のタスク」に期限切れを表示<span class="info-tip-icon" data-tip="オンにすると、「今日のタスク」に期限切れの未完了タスクもあわせて表示します。">i</span></span><input id="set-overdue-in-today" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
           </div>
         </div>
 
@@ -838,6 +839,7 @@
         showSmartAll: true,
         showSmartOverdue: true,
         showSmartToday: true,
+        showOverdueInToday: false,
         excludeUsedColors: true,
         avoidSimilarColors: true,
         calendarTapBehavior: 'quick',
@@ -1198,6 +1200,7 @@
           showSmartAll: !!state.prefs.showSmartAll,
           showSmartOverdue: !!state.prefs.showSmartOverdue,
           showSmartToday: !!state.prefs.showSmartToday,
+          showOverdueInToday: !!state.prefs.showOverdueInToday,
           globalHideCompleted: !!state.prefs.hideCompleted,
           globalTaskDensity: Number(state.prefs.density) || 65,
           excludeUsedColors: !!state.prefs.excludeUsedColors,
@@ -1263,6 +1266,7 @@
             if (typeof s.showSmartAll === 'boolean' && state.prefs.showSmartAll !== s.showSmartAll) { state.prefs.showSmartAll = s.showSmartAll; prefsChanged = true; }
             if (typeof s.showSmartOverdue === 'boolean' && state.prefs.showSmartOverdue !== s.showSmartOverdue) { state.prefs.showSmartOverdue = s.showSmartOverdue; prefsChanged = true; }
             if (typeof s.showSmartToday === 'boolean' && state.prefs.showSmartToday !== s.showSmartToday) { state.prefs.showSmartToday = s.showSmartToday; prefsChanged = true; }
+            if (typeof s.showOverdueInToday === 'boolean' && state.prefs.showOverdueInToday !== s.showOverdueInToday) { state.prefs.showOverdueInToday = s.showOverdueInToday; prefsChanged = true; }
             if (typeof s.globalHideCompleted === 'boolean' && state.prefs.hideCompleted !== s.globalHideCompleted) { state.prefs.hideCompleted = s.globalHideCompleted; prefsChanged = true; }
             if (typeof s.globalTaskDensity === 'number') {
               const clampedD = Math.max(0, Math.min(100, s.globalTaskDensity));
@@ -1585,6 +1589,13 @@
       el.style.borderTop = '';
       el.style.borderBottom = '';
     }
+    function findTaskById(taskId) {
+      for (const l of todoLists()) {
+        const idx = (l.tasks || []).findIndex(t => t.id === taskId);
+        if (idx >= 0) return { list: l, idx, task: l.tasks[idx] };
+      }
+      return null;
+    }
     function onParentRowDragOver(ev, targetTaskId) {
       if (!draggingPayload) return;
       const p = parseDragPayload(draggingPayload);
@@ -1594,16 +1605,102 @@
       const rect = ev.currentTarget.getBoundingClientRect();
       const relY = (ev.clientY - rect.top) / Math.max(1, rect.height);
       clearDropVisual(ev.currentTarget);
-      if (relY < 0.25) {
+      let draggedHasSubtasks = false;
+      if (p && p.kind === 'parent') {
+        const found = findTaskById(p.taskId);
+        if (found && (found.task.subtasks || []).length > 0) draggedHasSubtasks = true;
+      }
+      if (draggedHasSubtasks) {
+        if (relY < 0.5) {
+          ev.currentTarget.style.borderTop = '3px solid var(--ios-blue)';
+          ev.currentTarget.dataset.dropZone = 'before';
+        } else {
+          ev.currentTarget.style.borderBottom = '3px solid var(--ios-blue)';
+          ev.currentTarget.dataset.dropZone = 'after';
+        }
+      } else if (relY < 0.3) {
         ev.currentTarget.style.borderTop = '3px solid var(--ios-blue)';
         ev.currentTarget.dataset.dropZone = 'before';
-      } else if (relY > 0.75) {
+      } else if (relY > 0.7) {
         ev.currentTarget.style.borderBottom = '3px solid var(--ios-blue)';
         ev.currentTarget.dataset.dropZone = 'after';
       } else {
         ev.currentTarget.style.outline = '2px solid var(--ios-blue)';
         ev.currentTarget.style.outlineOffset = '-2px';
         ev.currentTarget.dataset.dropZone = 'inside';
+      }
+    }
+    function onEmptyListDragOver(ev, targetListId) {
+      if (!draggingPayload) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev.currentTarget.style.outline = '2px dashed var(--ios-blue)';
+      ev.currentTarget.style.outlineOffset = '-8px';
+      ev.currentTarget.style.background = 'rgba(0, 122, 255, 0.06)';
+    }
+    function onEmptyListDragLeave(ev) {
+      ev.currentTarget.style.outline = '';
+      ev.currentTarget.style.outlineOffset = '';
+      ev.currentTarget.style.background = '';
+    }
+    function onListBottomDragOver(ev, targetListId) {
+      if (!draggingPayload) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev.currentTarget.style.borderTop = '3px solid var(--ios-blue)';
+      ev.currentTarget.style.background = 'rgba(0, 122, 255, 0.05)';
+    }
+    function onListBottomDragLeave(ev) {
+      ev.currentTarget.style.borderTop = '';
+      ev.currentTarget.style.background = '';
+    }
+    function onListBottomDrop(ev, targetListId) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev.currentTarget.style.outline = '';
+      ev.currentTarget.style.outlineOffset = '';
+      ev.currentTarget.style.borderTop = '';
+      ev.currentTarget.style.background = '';
+      const raw = draggingPayload || (ev.dataTransfer && ev.dataTransfer.getData('text/plain'));
+      draggingPayload = null;
+      const p = parseDragPayload(raw);
+      if (!p) return;
+      const dstList = todoLists().find(l => l.id === targetListId);
+      if (!dstList) return;
+      dstList.tasks = dstList.tasks || [];
+
+      if (p.kind === 'parent') {
+        const found = findTaskById(p.taskId);
+        if (!found) return;
+        const sameList = found.list.id === dstList.id;
+        if (sameList && found.idx === dstList.tasks.length - 1) return;
+        pushHistory();
+        const [moved] = found.list.tasks.splice(found.idx, 1);
+        dstList.tasks.push(moved);
+        state.prefs.sortModes[dstList.id] = 'manual';
+        savePrefs(); persistData(); renderAll();
+        if (!sameList) showToast(`「${dstList.title}」へ移動しました`, 'success');
+      } else if (p.kind === 'sub') {
+        let srcList = null, srcTask = null, sIdx = -1;
+        for (const l of todoLists()) {
+          const t = (l.tasks || []).find(x => x.id === p.parentTaskId);
+          if (t) { sIdx = (t.subtasks || []).findIndex(s => s.id === p.subTaskId); if (sIdx >= 0) { srcList = l; srcTask = t; break; } }
+        }
+        if (!srcTask || sIdx < 0) return;
+        const sameList = srcList && srcList.id === dstList.id;
+        pushHistory();
+        const [sub] = srcTask.subtasks.splice(sIdx, 1);
+        dstList.tasks.push({
+          id: `task-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
+          text: sub.text || '', done: !!sub.done,
+          startDate: sub.startDate, startTime: sub.startTime,
+          dueDate: sub.dueDate, dueTime: sub.dueTime,
+          reminderOffsets: sub.reminderOffsets, reminderTarget: sub.reminderTarget,
+          recurrence: sub.recurrence, subtasksCollapsed: false, subtasks: []
+        });
+        state.prefs.sortModes[dstList.id] = 'manual';
+        savePrefs(); persistData(); renderAll();
+        showToast(sameList ? '親タスクとして移動しました' : `「${dstList.title}」へ移動しました`, sameList ? 'info' : 'success');
       }
     }
     function onParentRowDragLeave(ev) {
@@ -1831,7 +1928,11 @@
           let match = false;
           if (smartId === '__smart_all__') match = true;
           else if (smartId === '__smart_overdue__') match = isOverdue(task.done, task.dueDate, task.dueTime) || (task.subtasks || []).some(s => isOverdue(s.done, s.dueDate, s.dueTime));
-          else if (smartId === '__smart_today__') match = isTodayTarget(task.startDate, task.dueDate) || (task.subtasks || []).some(s => isTodayTarget(s.startDate, s.dueDate));
+          else if (smartId === '__smart_today__') {
+            const todayMatch = isTodayTarget(task.startDate, task.dueDate) || (task.subtasks || []).some(s => isTodayTarget(s.startDate, s.dueDate));
+            const overdueMatch = state.prefs.showOverdueInToday && (isOverdue(task.done, task.dueDate, task.dueTime) || (task.subtasks || []).some(s => isOverdue(s.done, s.dueDate, s.dueTime)));
+            match = todayMatch || overdueMatch;
+          }
           if (match) res.push({ list, task });
         }
       }
@@ -2000,9 +2101,9 @@
                 </div>
               </div>
 
-              <div data-col-scroll-id="${list.id}" class="flex-1 overflow-y-auto thin-scroll">
-                ${filtered.length === 0 ? `<div class="py-12 text-center text-[12px] text-tert">タスクがありません</div>` :
-                  filtered.map(task => renderTaskBlock(list, task, fontSize, padY, twoLineMinH, false, list.id)).join('')}
+              <div data-col-scroll-id="${list.id}" class="flex-1 overflow-y-auto thin-scroll flex flex-col">
+                ${filtered.length === 0 ? `<div class="flex-1 min-h-[160px] flex items-center justify-center p-4 text-center text-[12px] text-tert transition-colors" ondragover="onEmptyListDragOver(event,'${list.id}')" ondragleave="onEmptyListDragLeave(event)" ondrop="onListBottomDrop(event,'${list.id}')">タスクがありません</div>` :
+                  filtered.map(task => renderTaskBlock(list, task, fontSize, padY, twoLineMinH, false, list.id)).join('') + `<div class="flex-1 min-h-[56px] transition-colors" ondragover="onListBottomDragOver(event,'${list.id}')" ondragleave="onListBottomDragLeave(event)" ondrop="onListBottomDrop(event,'${list.id}')"></div>`}
               </div>
 
               <!-- 常時カレンダー表示＋クイック設定＋子タスク同時追加フォーム -->
@@ -2793,6 +2894,7 @@
       document.getElementById('set-smart-all').checked = state.prefs.showSmartAll;
       document.getElementById('set-smart-overdue').checked = state.prefs.showSmartOverdue;
       document.getElementById('set-smart-today').checked = state.prefs.showSmartToday;
+      document.getElementById('set-overdue-in-today').checked = !!state.prefs.showOverdueInToday;
       document.getElementById('set-appearance').value = state.prefs.appearance;
       document.getElementById('set-sync-appearance').checked = !!state.prefs.syncAppearance;
       document.getElementById('set-insert-pos').value = state.prefs.insertPos;
@@ -2889,6 +2991,7 @@
       state.prefs.showSmartAll = document.getElementById('set-smart-all').checked;
       state.prefs.showSmartOverdue = document.getElementById('set-smart-overdue').checked;
       state.prefs.showSmartToday = document.getElementById('set-smart-today').checked;
+      state.prefs.showOverdueInToday = document.getElementById('set-overdue-in-today').checked;
       state.prefs.appearance = document.getElementById('set-appearance').value;
       if (!prevSyncSettings && state.prefs.syncSettings) {
         state.prefs.syncAppearance = true;
