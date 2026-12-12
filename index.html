@@ -30,7 +30,7 @@
       --mono-btn-fg: #ffffff;
       --mono-btn-border: transparent;
       --mono-soft: rgba(24, 24, 27, 0.09);
-      --ios-green: #18181b;
+      --ios-green: #34c759;
       --ios-red: #ff3b30;
       --ios-orange: #52525b;
       --seg-track: rgba(118, 118, 128, 0.12);
@@ -52,7 +52,7 @@
       --mono-btn-fg: #ffffff;
       --mono-btn-border: rgba(255, 255, 255, 0.22);
       --mono-soft: rgba(255, 255, 255, 0.12);
-      --ios-green: #636366;
+      --ios-green: #30d158;
       --ios-red: #ff453a;
       --ios-orange: #a1a1aa;
       --seg-track: rgba(118, 118, 128, 0.24);
@@ -89,20 +89,25 @@
     }
 
     /* iOS風トグルスイッチ */
-    .ios-switch {
+    input.ios-switch {
       position: relative; width: 44px; height: 26px; flex-shrink: 0;
       appearance: none; -webkit-appearance: none;
-      background: rgba(120, 120, 128, 0.28);
-      border-radius: 999px; cursor: pointer; transition: background 0.2s ease;
+      background-color: rgba(120, 120, 128, 0.32);
+      border-radius: 999px; cursor: pointer; transition: background-color 0.2s ease;
     }
-    .ios-switch:checked { background: var(--ios-green); }
-    .ios-switch::after {
+    input.ios-switch:checked {
+      background-color: #34c759 !important;
+    }
+    .dark input.ios-switch:checked {
+      background-color: #30d158 !important;
+    }
+    input.ios-switch::after {
       content: ""; position: absolute; top: 2px; left: 2px;
       width: 22px; height: 22px; border-radius: 50%;
       background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.22);
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .ios-switch:checked::after { transform: translateX(18px); }
+    input.ios-switch:checked::after { transform: translateX(18px); }
 
     /* iOS風セグメントコントロール */
     .ios-segmented {
@@ -2746,12 +2751,18 @@
       showToast(`全タブの並び順を「${labels[mode] || mode}」に${showResetToast ? '戻しました' : '設定しました'}`, 'success');
     }
     function updateSettingsFromUI() {
+      const prevSyncSettings = !!state.prefs.syncSettings;
       state.prefs.syncSettings = document.getElementById('set-sync-settings').checked;
       state.prefs.showSmartAll = document.getElementById('set-smart-all').checked;
       state.prefs.showSmartOverdue = document.getElementById('set-smart-overdue').checked;
       state.prefs.showSmartToday = document.getElementById('set-smart-today').checked;
       state.prefs.appearance = document.getElementById('set-appearance').value;
-      state.prefs.syncAppearance = document.getElementById('set-sync-appearance').checked;
+      if (!prevSyncSettings && state.prefs.syncSettings) {
+        state.prefs.syncAppearance = true;
+        document.getElementById('set-sync-appearance').checked = true;
+      } else {
+        state.prefs.syncAppearance = document.getElementById('set-sync-appearance').checked;
+      }
       state.prefs.insertPos = document.getElementById('set-insert-pos').value;
       state.prefs.calendarTapBehavior = document.getElementById('set-cal-tap').value || 'quick';
       state.prefs.parentCompleteSubtaskBehavior = document.getElementById('set-parent-complete-sync').value || 'completeChildrenKeepOnUncheck';
