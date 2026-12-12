@@ -153,9 +153,12 @@ function applyRemotePayload(payloadStr) {
     const parsed = JSON.parse(payloadStr);
     if (!parsed || !Array.isArray(parsed.items)) return;
 
-    // 入力中（フォーカス中）はUI崩れを避けるためローカルキャッシュのみ更新
-    const activeTag = document.activeElement?.tagName;
-    const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
+    // 文字入力中のみUI崩れを避けるため描画を抑制（チェックボックス・スライダー等の設定操作は除外）
+    const activeEl = document.activeElement;
+    const isTyping = !!(activeEl && (
+      activeEl.tagName === 'TEXTAREA' ||
+      (activeEl.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button', 'submit', 'color'].includes((activeEl.type || '').toLowerCase()))
+    ));
 
     if (typeof window.__applyFirebasePayload === 'function') {
       window.__applyFirebasePayload(parsed, isTyping);
