@@ -634,9 +634,9 @@
                 <option value="detail">詳細設定</option>
               </select>
             </div>
-            <div class="ios-row">
-              <span class="flex items-center">親タスク完了時の子連動<span class="info-tip-icon" data-tip="親タスクを完了／未完了にしたときに、配下の子タスクを連動して切り替える方法を選びます。">i</span></span>
-              <select id="set-parent-complete-sync" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[13px] outline-none text-right max-w-[54%]">
+            <div class="ios-row flex-col !items-stretch gap-1.5">
+              <span class="flex items-center">親タスク完了時の子タスク連動<span class="info-tip-icon" data-tip="親タスクを完了／未完了にしたときに、配下の子タスクを連動して切り替える方法を選びます。">i</span></span>
+              <select id="set-parent-complete-sync" onchange="updateSettingsFromUI()" class="w-full bg-transparent text-sec text-[13px] outline-none text-left">
                 <option value="completeChildrenKeepOnUncheck">完了時のみ子も完了（未完了は親のみ）</option>
                 <option value="syncBoth">完了・未完了どちらも子と連動</option>
                 <option value="parentOnly">親タスクのみ変更（連動しない）</option>
