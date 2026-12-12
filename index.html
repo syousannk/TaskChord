@@ -2126,8 +2126,8 @@
             return (task.text || '').toLowerCase().includes(q) || (task.subtasks || []).some(s => (s.text || '').toLowerCase().includes(q));
           });
           const draft = getDraft(list.id);
-          const sLabel = fmtJaDateTime(draft.startDate, draft.startTime) || 'カレンダー';
-          const dLabel = fmtJaDateTime(draft.dueDate, draft.dueTime) || 'カレンダー';
+          const sLabel = fmtJaDateTime(draft.startDate, draft.startTime) || '未選択';
+          const dLabel = fmtJaDateTime(draft.dueDate, draft.dueTime) || '未選択';
 
           return `
             <section class="surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
@@ -2164,7 +2164,7 @@
                 <div class="flex items-center gap-1.5">
                   <input type="text" value="${escapeHtml(draft.text)}" oninput="state.draftNew['${list.id}'].text = this.value" onkeydown="if(event.key==='Enter' && !event.isComposing){ event.preventDefault(); addTaskToList('${list.id}'); }" placeholder="新しいタスクを入力..." class="flex-1 min-w-0 h-8 px-2.5 text-[13px] rounded-[9px] surface-secondary outline-none" />
                   <button type="button" onclick="addDraftSubTask('${list.id}')" class="h-8 px-2 rounded-[9px] surface-secondary text-sec text-[11px] font-semibold shrink-0" title="子タスクを同時追加">↳+</button>
-                  <button type="button" onclick="addTaskToList('${list.id}')" class="h-8 px-3 rounded-[9px] text-white text-[12px] font-semibold shrink-0" style="background:${hex};">追加</button>
+                  <button type="button" onpointerdown="startAddBtnLongPress(event,'${list.id}')" onpointerup="cancelAddBtnLongPress()" onpointerleave="cancelAddBtnLongPress()" onpointercancel="cancelAddBtnLongPress()" oncontextmenu="event.preventDefault()" onclick="handleAddBtnClick(event,'${list.id}')" class="h-8 px-3 rounded-[9px] text-white text-[12px] font-semibold shrink-0 select-none" style="background:${hex};" title="追加（長押しで入力クリア）">追加</button>
                 </div>
                 ${(draft.subtasks || []).length ? `<div class="space-y-1 pl-3">${draft.subtasks.map((st, idx) => `
                   <div class="flex items-center gap-1">
@@ -2477,16 +2477,52 @@
       const d = parseIso(iso) || new Date();
       return { year: d.getFullYear(), month: d.getMonth() };
     }
+    let addBtnLongPressTimer = null;
+    let addBtnLongPressFired = false;
+    function startAddBtnLongPress(ev, listId) {
+      cancelAddBtnLongPress();
+      addBtnLongPressFired = false;
+      addBtnLongPressTimer = setTimeout(() => {
+        addBtnLongPressTimer = null;
+        addBtnLongPressFired = true;
+        if (confirm('入力をクリアしますか？\n（タスク名・子タスク・開始日時・終了日時をクリアします）')) {
+          state.draftNew[listId] = {
+            text: '', startDate: '', startTime: '', dueDate: '', dueTime: '',
+            recurrence: null, subtasks: []
+          };
+          renderAll();
+          showToast('入力をクリアしました', 'info');
+        }
+      }, 450);
+    }
+    function cancelAddBtnLongPress() {
+      if (addBtnLongPressTimer) {
+        clearTimeout(addBtnLongPressTimer);
+        addBtnLongPressTimer = null;
+      }
+    }
+    function handleAddBtnClick(ev, listId) {
+      if (addBtnLongPressFired) {
+        addBtnLongPressFired = false;
+        ev.preventDefault();
+        return;
+      }
+      addTaskToList(listId);
+    }
     function openScheduleModalForTask(listId, taskId, subId) {
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
       const t = subId ? task?.subtasks?.find(s => s.id === subId) : task;
       if (!t) return;
       const editingEnd = (!t.startDate || !!t.dueDate);
-      const ym = initCalendarMonthFrom(editingEnd ? t.dueDate : t.startDate);
+      let startDate = t.startDate || '';
+      let dueDate = t.dueDate || '';
+      if (editingEnd && !dueDate) dueDate = todayIso();
+      if (!editingEnd && !startDate) startDate = todayIso();
+      const ym = initCalendarMonthFrom(editingEnd ? dueDate : startDate);
       schedCtx = {
         mode: 'task', listId, taskId, subId, title: t.text || '日時設定',
-        startDate: t.startDate || '', startTime: t.startTime || '',
-        dueDate: t.dueDate || '', dueTime: t.dueTime || '',
+        startDate, startTime: t.startTime || '',
+        dueDate, dueTime: t.dueTime || '',
         recurrence: t.recurrence
           ? { interval: 1, monthlyDayOfMonth: null, ...t.recurrence }
           : { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' },
@@ -2497,11 +2533,15 @@
     }
     function openScheduleModalForDraft(listId, editingEnd) {
       const d = getDraft(listId);
-      const ym = initCalendarMonthFrom(editingEnd ? d.dueDate : d.startDate);
+      let startDate = d.startDate || '';
+      let dueDate = d.dueDate || '';
+      if (editingEnd && !dueDate) dueDate = todayIso();
+      if (!editingEnd && !startDate) startDate = todayIso();
+      const ym = initCalendarMonthFrom(editingEnd ? dueDate : startDate);
       schedCtx = {
         mode: 'draft', listId, title: '新規タスクの日時設定',
-        startDate: d.startDate || '', startTime: d.startTime || '',
-        dueDate: d.dueDate || '', dueTime: d.dueTime || '',
+        startDate, startTime: d.startTime || '',
+        dueDate, dueTime: d.dueTime || '',
         recurrence: d.recurrence
           ? { interval: 1, monthlyDayOfMonth: null, ...d.recurrence }
           : { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' },
