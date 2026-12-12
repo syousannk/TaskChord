@@ -1056,15 +1056,27 @@
       if (window.TodoFirebase && window.TodoFirebase.isSignedIn()) window.TodoFirebase.pushPayload(payload);
     }
 
+    let pendingFirebasePayload = null;
     window.__buildCurrentPayload = buildPayload;
     window.__applyFirebasePayload = function (parsed, skipRender) {
       if (!parsed || !Array.isArray(parsed.items)) return;
+      const activeEl = document.activeElement;
+      if (activeEl && (activeEl.id === 'active-inline-editor' || activeEl.hasAttribute('data-draft-list'))) {
+        pendingFirebasePayload = parsed;
+        return;
+      }
       state.items = parsed.items;
       if (Array.isArray(parsed.customTags)) state.customTags = parsed.customTags;
       try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(parsed)); } catch (e) {}
       ensureActiveTab();
       if (!skipRender) renderAll();
     };
+    function flushPendingFirebasePayload() {
+      if (!pendingFirebasePayload) return;
+      const p = pendingFirebasePayload;
+      pendingFirebasePayload = null;
+      window.__applyFirebasePayload(p, false);
+    }
     window.__clearLocalTodoData = function () {
       state.items = [];
       state.customTags = [];
@@ -1210,15 +1222,65 @@
       persistData(); renderAll();
       showToast(`完了タスクを${count}件削除しました`, 'info');
     }
-    function addSubTask(listId, taskId) {
+    function flushActiveInlineEditorBeforeAction() {
+      const ta = document.getElementById('active-inline-editor');
+      if (!ta) return;
+      const lId = ta.getAttribute('data-edit-list');
+      const tId = ta.getAttribute('data-edit-task');
+      const sId = ta.getAttribute('data-edit-sub') || '';
+      const val = (ta.value || '').trim();
+      ta.onblur = null;
+      const list = todoLists().find(l => l.id === lId);
+      const task = list?.tasks.find(t => t.id === tId);
+      if (!task) return;
+      if (sId) {
+        const sub = (task.subtasks || []).find(s => s.id === sId);
+        if (sub && sub.text !== val) sub.text = val;
+      } else {
+        if (task.text !== val) task.text = val;
+      }
+    }
+    function addSubTask(listId, taskId, colId) {
+      flushActiveInlineEditorBeforeAction();
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
       if (!task) return;
       pushHistory(); task.subtasksCollapsed = false;
       const id = `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
       task.subtasks = task.subtasks || [];
       task.subtasks.push({ id, text: '', done: false });
-      focusTargetAfterRender = { listId, taskId, subId: id };
+      focusTargetAfterRender = { colId: colId || listId, listId, taskId, subId: id, cursorPos: 0 };
       persistData(); renderAll();
+    }
+    function promoteSubTaskToParent(listId, taskId, subId, colId) {
+      flushActiveInlineEditorBeforeAction();
+      const list = todoLists().find(l => l.id === listId);
+      const tIdx = list?.tasks.findIndex(t => t.id === taskId);
+      if (tIdx == null || tIdx < 0) return;
+      const subs = list.tasks[tIdx].subtasks || [];
+      const sIdx = subs.findIndex(s => s.id === subId);
+      if (sIdx < 0) return;
+      pushHistory();
+      const [sub] = subs.splice(sIdx, 1);
+      const newTaskId = `task-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
+      list.tasks.splice(tIdx + 1, 0, {
+        id: newTaskId,
+        text: sub.text || '',
+        done: !!sub.done,
+        startDate: sub.startDate,
+        startTime: sub.startTime,
+        dueDate: sub.dueDate,
+        dueTime: sub.dueTime,
+        reminderOffsets: sub.reminderOffsets,
+        reminderTarget: sub.reminderTarget,
+        recurrence: sub.recurrence,
+        subtasksCollapsed: false,
+        subtasks: []
+      });
+      if (!sub.text) {
+        focusTargetAfterRender = { colId: colId || listId, listId, taskId: newTaskId, subId: null, cursorPos: 0 };
+      }
+      persistData(); renderAll();
+      showToast('親タスクに昇格しました', 'info');
     }
     function toggleSubTask(listId, taskId, subId) {
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
@@ -1271,6 +1333,7 @@
       } else {
         if (task.text !== trimmed) { pushHistory(); task.text = trimmed; applySortIfNeeded(list); persistData(); }
       }
+      pendingFirebasePayload = null;
       renderAll();
     }
     let draggingParentTaskId = null;
@@ -1330,12 +1393,11 @@
       persistData(); renderAll();
       showToast('子タスクとして移動しました', 'success');
     }
-    function splitOnEnter(listId, taskId, subId, beforeText, afterText) {
+    function splitOnEnter(listId, taskId, subId, beforeText, afterText, colId) {
       const list = todoLists().find(l => l.id === listId);
       const tIdx = list?.tasks.findIndex(t => t.id === taskId);
       if (tIdx == null || tIdx < 0) return;
       const b = beforeText.trim(), a = afterText.trim();
-      if (!b && !a) { commitInlineEdit(listId, taskId, subId, ''); return; }
       pushHistory();
       if (subId) {
         const subs = list.tasks[tIdx].subtasks || [];
@@ -1344,27 +1406,34 @@
         subs[sIdx].text = b;
         const newId = `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
         subs.splice(sIdx + 1, 0, { id: newId, text: a, done: false });
-        focusTargetAfterRender = { listId, taskId, subId: newId, cursorPos: 0 };
+        focusTargetAfterRender = { colId: colId || listId, listId, taskId, subId: newId, cursorPos: 0 };
       } else {
         list.tasks[tIdx].text = b;
         const newId = `task-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
         list.tasks.splice(tIdx + 1, 0, { id: newId, text: a, done: false, subtasksCollapsed: false, subtasks: [] });
-        focusTargetAfterRender = { listId, taskId: newId, subId: null, cursorPos: 0 };
+        focusTargetAfterRender = { colId: colId || listId, listId, taskId: newId, subId: null, cursorPos: 0 };
       }
+      pendingFirebasePayload = null;
       persistData(); renderAll();
     }
-    function mergeSubTaskWithPrevious(listId, taskId, subId, currentText) {
+    function mergeSubTaskWithPrevious(listId, taskId, subId, currentText, colId, prevSubId) {
       const list = todoLists().find(l => l.id === listId);
       const task = list?.tasks.find(t => t.id === taskId);
       const subs = task?.subtasks || [];
       const sIdx = subs.findIndex(s => s.id === subId);
       if (sIdx <= 0) return;
+      let prevIdx = sIdx - 1;
+      if (prevSubId) {
+        const explicitIdx = subs.findIndex(s => s.id === prevSubId);
+        if (explicitIdx >= 0 && explicitIdx < sIdx) prevIdx = explicitIdx;
+      }
       pushHistory();
-      const prev = subs[sIdx - 1];
+      const prev = subs[prevIdx];
       const joinPos = (prev.text || '').length;
       prev.text = (prev.text || '') + (currentText || '');
       subs.splice(sIdx, 1);
-      focusTargetAfterRender = { listId, taskId, subId: prev.id, cursorPos: joinPos };
+      focusTargetAfterRender = { colId: colId || listId, listId, taskId, subId: prev.id, cursorPos: joinPos };
+      pendingFirebasePayload = null;
       persistData(); renderAll();
     }
 
@@ -1501,7 +1570,7 @@
               </div>
               <div data-col-scroll-id="${st.id}" class="flex-1 overflow-y-auto thin-scroll">
                 ${filtered.length === 0 ? `<div class="py-12 text-center text-[12px] text-tert">該当するタスクはありません</div>` :
-                  filtered.map(({ list, task }) => renderTaskBlock(list, task, fontSize, padY, twoLineMinH, true)).join('')}
+                  filtered.map(({ list, task }) => renderTaskBlock(list, task, fontSize, padY, twoLineMinH, true, st.id)).join('')}
               </div>
             </section>`;
         } else {
@@ -1545,7 +1614,7 @@
 
               <div data-col-scroll-id="${list.id}" class="flex-1 overflow-y-auto thin-scroll">
                 ${filtered.length === 0 ? `<div class="py-12 text-center text-[12px] text-tert">タスクがありません</div>` :
-                  filtered.map(task => renderTaskBlock(list, task, fontSize, padY, twoLineMinH, false)).join('')}
+                  filtered.map(task => renderTaskBlock(list, task, fontSize, padY, twoLineMinH, false, list.id)).join('')}
               </div>
 
               <!-- 常時カレンダー表示＋クイック設定＋子タスク同時追加フォーム -->
@@ -1592,28 +1661,33 @@
       applyPendingFocus();
     }
 
-    function renderTaskBlock(list, task, fontSize, padY, twoLineMinH, showListBadge) {
+    function renderTaskBlock(list, task, fontSize, padY, twoLineMinH, showListBadge, colId) {
+      const targetColId = colId || list.id;
       const hex = getColorHex(list.color);
       const overdue = isOverdue(task.done, task.dueDate, task.dueTime);
       const badge = badgeText(task.startDate, task.startTime, task.dueDate, task.dueTime);
       const subs = state.prefs.hideCompleted ? (task.subtasks || []).filter(s => !s.done) : (task.subtasks || []);
       const subDone = (task.subtasks || []).filter(s => s.done).length;
-      const isFocus = focusTargetAfterRender && focusTargetAfterRender.listId === list.id && focusTargetAfterRender.taskId === task.id && !focusTargetAfterRender.subId;
+      const isFocus = focusTargetAfterRender
+        && (!focusTargetAfterRender.colId || focusTargetAfterRender.colId === targetColId)
+        && focusTargetAfterRender.listId === list.id
+        && focusTargetAfterRender.taskId === task.id
+        && !focusTargetAfterRender.subId;
 
       const canDragToSub = (task.subtasks || []).length === 0;
       return `
-        <div class="hairline-b">
+        <div class="hairline-b"
+          ondragover="onParentDragOver(event,'${task.id}')"
+          ondragleave="onParentDragLeave(event)"
+          ondrop="onParentDrop(event,'${list.id}','${task.id}')">
           <div class="flex items-center gap-2 px-3" style="padding-top:${padY}px; padding-bottom:${padY}px;"
-            ${canDragToSub ? `draggable="true" ondragstart="onParentDragStart(event,'${task.id}')"` : ''}
-            ondragover="onParentDragOver(event,'${task.id}')"
-            ondragleave="onParentDragLeave(event)"
-            ondrop="onParentDrop(event,'${list.id}','${task.id}')">
+            ${canDragToSub ? `draggable="true" ondragstart="onParentDragStart(event,'${task.id}')"` : ''}>
             <button type="button" onclick="toggleTask('${list.id}','${task.id}')" class="shrink-0 flex items-center">${checkboxSvg(task.done, hex, 18)}</button>
             <div class="flex-1 min-w-0 flex flex-col justify-center" style="min-height:${twoLineMinH}px;">
               ${showListBadge ? `<div class="flex items-center gap-1 text-[10px] text-sec mb-0.5"><span class="w-1.5 h-1.5 rounded-full" style="background:${hex};"></span><span>${escapeHtml(list.title)}</span></div>` : ''}
               <div class="flex items-center w-full">
-                ${isFocus ? renderInlineTextarea(list.id, task.id, '', task.text, fontSize) :
-                  `<div onclick="startInlineEdit(this,'${list.id}','${task.id}','',${fontSize})" class="w-full cursor-text line-clamp-2 leading-[1.32] ${task.text ? (task.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${fontSize}px; ${task.text && !task.done && overdue ? 'color: var(--ios-red);' : ''}">${escapeHtml(task.text || 'タスク名を入力...')}</div>`}
+                ${isFocus ? renderInlineTextarea(list.id, task.id, '', task.text, fontSize, targetColId, '') :
+                  `<div onclick="startInlineEdit(this,'${list.id}','${task.id}','',${fontSize},'${targetColId}','')" class="w-full cursor-text line-clamp-2 leading-[1.32] ${task.text ? (task.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${fontSize}px; ${task.text && !task.done && overdue ? 'color: var(--ios-red);' : ''}">${escapeHtml(task.text || 'タスク名を入力...')}</div>`}
               </div>
             </div>
             ${(task.subtasks || []).length ? `
@@ -1624,62 +1698,70 @@
               ${task.recurrence && task.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
               ${badge ? escapeHtml(badge) : (task.recurrence && task.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(task.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
             </button>
-            <button type="button" onclick="addSubTask('${list.id}','${task.id}')" class="text-tert px-0.5 text-xs shrink-0" title="子タスク追加">↳</button>
+            <button type="button" onmousedown="event.preventDefault()" onclick="addSubTask('${list.id}','${task.id}','${targetColId}')" class="text-tert px-0.5 text-xs shrink-0" title="子タスク追加">↳</button>
             <button type="button" onclick="deleteTask('${list.id}','${task.id}')" class="text-tert px-0.5 text-xs shrink-0" title="削除">×</button>
           </div>
 
-          ${!task.subtasksCollapsed && subs.length ? subs.map(sub => {
+          ${!task.subtasksCollapsed && subs.length ? subs.map((sub, sIdx) => {
             const sOver = isOverdue(sub.done, sub.dueDate, sub.dueTime);
             const sBadge = badgeText(sub.startDate, sub.startTime, sub.dueDate, sub.dueTime);
             const sFont = Math.max(10.5, Number(fontSize) * 0.92).toFixed(1);
             const sMinH = Math.ceil(Number(sFont) * 1.32 * 2 + 2);
-            const sFocus = focusTargetAfterRender && focusTargetAfterRender.listId === list.id && focusTargetAfterRender.taskId === task.id && focusTargetAfterRender.subId === sub.id;
+            const prevSubId = sIdx > 0 ? subs[sIdx - 1].id : '';
+            const sFocus = focusTargetAfterRender
+              && (!focusTargetAfterRender.colId || focusTargetAfterRender.colId === targetColId)
+              && focusTargetAfterRender.listId === list.id
+              && focusTargetAfterRender.taskId === task.id
+              && focusTargetAfterRender.subId === sub.id;
             return `
               <div class="flex items-center gap-2 pl-7 pr-3 hairline-soft-t" style="padding-top:${Math.max(1, padY - 1)}px; padding-bottom:${Math.max(1, padY - 1)}px; background: rgba(120,120,128,0.04);">
                 <span class="text-tert text-[10px] shrink-0">↳</span>
                 <button type="button" onclick="toggleSubTask('${list.id}','${task.id}','${sub.id}')" class="shrink-0 flex items-center">${checkboxSvg(sub.done, hex, 16)}</button>
                 <div class="flex-1 min-w-0 flex items-center" style="min-height:${sMinH}px;">
-                  ${sFocus ? renderInlineTextarea(list.id, task.id, sub.id, sub.text, sFont) :
-                    `<div onclick="startInlineEdit(this,'${list.id}','${task.id}','${sub.id}',${sFont})" class="w-full cursor-text line-clamp-2 leading-[1.32] ${sub.text ? (sub.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${sFont}px; ${sub.text && !sub.done && sOver ? 'color: var(--ios-red);' : ''}">${escapeHtml(sub.text || 'サブタスクを入力...')}</div>`}
+                  ${sFocus ? renderInlineTextarea(list.id, task.id, sub.id, sub.text, sFont, targetColId, prevSubId) :
+                    `<div onclick="startInlineEdit(this,'${list.id}','${task.id}','${sub.id}',${sFont},'${targetColId}','${prevSubId}')" class="w-full cursor-text line-clamp-2 leading-[1.32] ${sub.text ? (sub.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${sFont}px; ${sub.text && !sub.done && sOver ? 'color: var(--ios-red);' : ''}">${escapeHtml(sub.text || 'サブタスクを入力...')}</div>`}
                 </div>
                 <button type="button" onclick="openQuickDatePopover(event,'${list.id}','${task.id}','${sub.id}')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none') ? 'font-semibold' : 'text-tert'}" style="${sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none') ? (sOver ? 'background: rgba(255,59,48,0.14); color: var(--ios-red);' : 'background: var(--bg-secondary); color: var(--text-secondary);') : ''}">
                   ${sub.recurrence && sub.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
                   ${sBadge ? escapeHtml(sBadge) : (sub.recurrence && sub.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(sub.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
                 </button>
+                <button type="button" onmousedown="event.preventDefault()" onclick="promoteSubTaskToParent('${list.id}','${task.id}','${sub.id}','${targetColId}')" class="text-tert px-0.5 text-xs shrink-0" title="親タスクに昇格">↰</button>
                 <button type="button" onclick="deleteSubTask('${list.id}','${task.id}','${sub.id}')" class="text-tert px-0.5 text-xs shrink-0">×</button>
               </div>`;
           }).join('') : ''}
         </div>`;
     }
 
-    function renderInlineTextarea(listId, taskId, subId, text, fontSize) {
-      return `<textarea id="active-inline-editor" rows="1" placeholder="${subId ? 'サブタスクを入力...' : 'タスク名を入力...'}"
-        onkeydown="handleInlineKeydown(event,'${listId}','${taskId}','${subId}')"
+    function renderInlineTextarea(listId, taskId, subId, text, fontSize, colId, prevSubId) {
+      const cId = colId || listId;
+      const pSub = prevSubId || '';
+      return `<textarea id="active-inline-editor" data-edit-list="${listId}" data-edit-task="${taskId}" data-edit-sub="${subId || ''}" rows="1" placeholder="${subId ? 'サブタスクを入力...' : 'タスク名を入力...'}"
+        onkeydown="handleInlineKeydown(event,'${listId}','${taskId}','${subId}','${cId}','${pSub}')"
         onblur="commitInlineEdit('${listId}','${taskId}','${subId}', this.value)"
         class="w-full bg-transparent outline-none resize-none leading-[1.32]" style="font-size:${fontSize}px; border-bottom: 1.5px solid var(--ios-blue);">${escapeHtml(text || '')}</textarea>`;
     }
-    function startInlineEdit(el, listId, taskId, subId, fontSize) {
+    function startInlineEdit(el, listId, taskId, subId, fontSize, colId, prevSubId) {
       const list = todoLists().find(l => l.id === listId);
       const task = list?.tasks.find(t => t.id === taskId);
       const curText = subId ? (task?.subtasks?.find(s => s.id === subId)?.text || '') : (task?.text || '');
       const parent = el.parentElement;
-      parent.innerHTML = renderInlineTextarea(listId, taskId, subId, curText, fontSize);
+      parent.innerHTML = renderInlineTextarea(listId, taskId, subId, curText, fontSize, colId, prevSubId);
       const ta = parent.querySelector('textarea');
-      if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+      if (ta) { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); }
     }
-    function handleInlineKeydown(e, listId, taskId, subId) {
+    function handleInlineKeydown(e, listId, taskId, subId, colId, prevSubId) {
       if (e.key === 'Enter' && !e.isComposing) {
         e.preventDefault();
         const ta = e.target;
         const before = ta.value.slice(0, ta.selectionStart), after = ta.value.slice(ta.selectionEnd);
         ta.onblur = null;
-        splitOnEnter(listId, taskId, subId, before, after);
+        splitOnEnter(listId, taskId, subId, before, after, colId);
       } else if (e.key === 'Backspace' && !e.isComposing && subId) {
         const ta = e.target;
         if (ta.selectionStart === 0 && ta.selectionEnd === 0) {
           e.preventDefault();
           ta.onblur = null;
-          mergeSubTaskWithPrevious(listId, taskId, subId, ta.value);
+          mergeSubTaskWithPrevious(listId, taskId, subId, ta.value, colId, prevSubId);
         }
       }
     }
