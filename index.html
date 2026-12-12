@@ -667,9 +667,10 @@
                 </select>
               </div>
               <div class="ios-row hairline-soft-t flex-col !items-start gap-1">
-                <button type="button" onclick="applyGlobalSortToAllTabs(true)" class="w-full text-left font-medium" style="color: var(--ios-blue);">
-                  <span>全タブの並び順を共通設定に一括で戻す</span>
-                </button>
+                <div class="flex items-center w-full">
+                  <button type="button" onclick="applyGlobalSortToAllTabs(true)" class="text-left font-medium flex-1" style="color: var(--ios-blue);">全タブの並び順を共通設定にリセット</button>
+                  <span class="info-tip-icon" data-tip="すべてのタブの並び順を「共通の並び順」にリセットします。">i</span>
+                </div>
                 <div id="set-global-sort-feedback" class="hidden text-[12px] font-medium" style="color: var(--ios-green);"></div>
               </div>
             </div>
@@ -839,8 +840,8 @@
     </div>
   </div>
 
-  <!-- トースト通知 -->
-  <div id="toast-container" class="fixed bottom-16 md:bottom-5 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+  <!-- トースト通知（タスクリスト内の一番下に表示） -->
+  <div id="toast-container" class="fixed bottom-[168px] md:bottom-[116px] left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
     const LOCAL_STORAGE_KEY = 'bookmarks_canvas_data_v2';
@@ -3042,7 +3043,7 @@
       persistData();
       renderAll();
       const labels = { manual: '手動', incompleteFirst: '未完了を上に', dueDateAsc: '終了日順', startDateAsc: '開始日順', alphabetical: '名前順' };
-      const msg = `全タブの並び順を「${labels[mode] || mode}」に${showResetToast ? '戻しました' : '設定しました'}`;
+      const msg = `全タブの並び順を「${labels[mode] || mode}」に${showResetToast ? 'リセットしました' : '設定しました'}`;
       showToast(msg, 'success');
       if (showResetToast) {
         const fb = document.getElementById('set-global-sort-feedback');
