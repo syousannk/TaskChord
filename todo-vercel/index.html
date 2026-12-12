@@ -527,6 +527,14 @@
               </select>
             </div>
             <div class="ios-row">
+              <span>親タスク完了時の子連動</span>
+              <select id="set-parent-complete-sync" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[13px] outline-none text-right max-w-[58%]">
+                <option value="completeChildrenKeepOnUncheck">完了時のみ子も完了（未完了は親のみ）</option>
+                <option value="syncBoth">完了・未完了どちらも子と連動</option>
+                <option value="parentOnly">親タスクのみ変更（連動しない）</option>
+              </select>
+            </div>
+            <div class="ios-row">
               <span>全タブ共通の並び順を設定</span>
               <input id="set-global-sort-enabled" type="checkbox" class="ios-switch" onchange="onToggleGlobalSortUI()" />
             </div>
@@ -758,6 +766,7 @@
         excludeUsedColors: true,
         avoidSimilarColors: true,
         calendarTapBehavior: 'quick',
+        parentCompleteSubtaskBehavior: 'completeChildrenKeepOnUncheck',
         globalSortEnabled: false,
         globalSortMode: 'manual',
         sortModes: {}
@@ -1170,6 +1179,17 @@
       const willComplete = !task.done;
       task.done = willComplete;
 
+      const syncMode = state.prefs.parentCompleteSubtaskBehavior || 'completeChildrenKeepOnUncheck';
+      if (syncMode === 'completeChildrenKeepOnUncheck') {
+        if (willComplete && Array.isArray(task.subtasks)) {
+          task.subtasks.forEach(s => { if (!s.done) s.done = true; });
+        }
+      } else if (syncMode === 'syncBoth') {
+        if (Array.isArray(task.subtasks)) {
+          task.subtasks.forEach(s => { s.done = willComplete; });
+        }
+      }
+
       if (willComplete && task.recurrence && task.recurrence.frequency && task.recurrence.frequency !== 'none') {
         const rule = { ...task.recurrence };
         delete task.recurrence;
@@ -1452,28 +1472,43 @@
       if (p && p.kind === 'sub' && p.subTaskId === targetSubId) return;
       ev.preventDefault();
       ev.stopPropagation();
-      ev.currentTarget.style.borderTop = '2.5px solid var(--ios-blue)';
+      const rect = ev.currentTarget.getBoundingClientRect();
+      const relY = (ev.clientY - rect.top) / Math.max(1, rect.height);
+      ev.currentTarget.style.borderTop = '';
+      ev.currentTarget.style.borderBottom = '';
+      if (relY >= 0.5) {
+        ev.currentTarget.style.borderBottom = '2.5px solid var(--ios-blue)';
+        ev.currentTarget.dataset.subDropZone = 'after';
+      } else {
+        ev.currentTarget.style.borderTop = '2.5px solid var(--ios-blue)';
+        ev.currentTarget.dataset.subDropZone = 'before';
+      }
     }
     function onSubRowDragLeave(ev) {
       ev.currentTarget.style.borderTop = '';
+      ev.currentTarget.style.borderBottom = '';
+      delete ev.currentTarget.dataset.subDropZone;
     }
     function onSubRowDrop(ev, targetListId, targetParentId, targetSubId) {
       ev.preventDefault();
       ev.stopPropagation();
+      const insertAfter = ev.currentTarget.dataset.subDropZone === 'after';
       ev.currentTarget.style.borderTop = '';
+      ev.currentTarget.style.borderBottom = '';
+      delete ev.currentTarget.dataset.subDropZone;
       const raw = draggingPayload || (ev.dataTransfer && ev.dataTransfer.getData('text/plain'));
       draggingPayload = null;
       const p = parseDragPayload(raw);
       if (!p) return;
       if (p.kind === 'sub') {
         if (p.subTaskId === targetSubId) return;
-        moveSubTaskAcross(p.parentTaskId, p.subTaskId, targetListId, targetParentId, targetSubId);
+        moveSubTaskAcross(p.parentTaskId, p.subTaskId, targetListId, targetParentId, targetSubId, insertAfter);
       } else if (p.kind === 'parent') {
         if (p.taskId === targetParentId) return;
-        demoteParentToSubTask(p.taskId, targetListId, targetParentId, targetSubId);
+        demoteParentToSubTask(p.taskId, targetListId, targetParentId, targetSubId, insertAfter);
       }
     }
-    function moveSubTaskAcross(srcParentId, srcSubId, targetListId, targetParentId, beforeSubId) {
+    function moveSubTaskAcross(srcParentId, srcSubId, targetListId, targetParentId, targetSubId, insertAfter = false) {
       let srcTask = null, srcIdx = -1;
       for (const l of todoLists()) {
         const t = (l.tasks || []).find(x => x.id === srcParentId);
@@ -1486,9 +1521,9 @@
       const [sub] = srcTask.subtasks.splice(srcIdx, 1);
       dstTask.subtasksCollapsed = false;
       dstTask.subtasks = dstTask.subtasks || [];
-      if (beforeSubId) {
-        const bIdx = dstTask.subtasks.findIndex(s => s.id === beforeSubId);
-        if (bIdx >= 0) dstTask.subtasks.splice(bIdx, 0, sub);
+      if (targetSubId) {
+        const tIdx = dstTask.subtasks.findIndex(s => s.id === targetSubId);
+        if (tIdx >= 0) dstTask.subtasks.splice(insertAfter ? tIdx + 1 : tIdx, 0, sub);
         else dstTask.subtasks.push(sub);
       } else {
         dstTask.subtasks.push(sub);
@@ -1496,7 +1531,7 @@
       persistData(); renderAll();
       if (srcParentId !== targetParentId) showToast('子タスクを移動しました', 'success');
     }
-    function demoteParentToSubTask(sourceTaskId, targetListId, targetTaskId, beforeSubId = null) {
+    function demoteParentToSubTask(sourceTaskId, targetListId, targetTaskId, targetSubId = null, insertAfter = false) {
       let srcList = null, srcIdx = -1;
       for (const l of todoLists()) {
         const idx = (l.tasks || []).findIndex(t => t.id === sourceTaskId);
@@ -1526,9 +1561,9 @@
         reminderTarget: removed.reminderTarget,
         recurrence: removed.recurrence
       };
-      if (beforeSubId) {
-        const bIdx = dstTask.subtasks.findIndex(s => s.id === beforeSubId);
-        if (bIdx >= 0) dstTask.subtasks.splice(bIdx, 0, newSub);
+      if (targetSubId) {
+        const tIdx = dstTask.subtasks.findIndex(s => s.id === targetSubId);
+        if (tIdx >= 0) dstTask.subtasks.splice(insertAfter ? tIdx + 1 : tIdx, 0, newSub);
         else dstTask.subtasks.push(newSub);
       } else {
         dstTask.subtasks.push(newSub);
@@ -2508,6 +2543,7 @@
       document.getElementById('set-appearance').value = state.prefs.appearance;
       document.getElementById('set-insert-pos').value = state.prefs.insertPos;
       document.getElementById('set-cal-tap').value = state.prefs.calendarTapBehavior || 'quick';
+      document.getElementById('set-parent-complete-sync').value = state.prefs.parentCompleteSubtaskBehavior || 'completeChildrenKeepOnUncheck';
       document.getElementById('set-global-sort-enabled').checked = !!state.prefs.globalSortEnabled;
       document.getElementById('set-global-sort-mode').value = state.prefs.globalSortMode || 'manual';
       document.getElementById('set-global-sort-wrap').classList.toggle('hidden', !state.prefs.globalSortEnabled);
@@ -2556,6 +2592,7 @@
       state.prefs.appearance = document.getElementById('set-appearance').value;
       state.prefs.insertPos = document.getElementById('set-insert-pos').value;
       state.prefs.calendarTapBehavior = document.getElementById('set-cal-tap').value || 'quick';
+      state.prefs.parentCompleteSubtaskBehavior = document.getElementById('set-parent-complete-sync').value || 'completeChildrenKeepOnUncheck';
       state.prefs.hideCompleted = document.getElementById('set-hide-done').checked;
       state.prefs.density = Number(document.getElementById('set-density').value);
       document.getElementById('set-density-val').textContent = `${state.prefs.density}%`;
