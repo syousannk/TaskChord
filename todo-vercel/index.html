@@ -231,7 +231,7 @@
 
   <!-- 1. 日時設定モーダル（常時表示の日本語グラフィカルカレンダー＋24時間ダイレクトUI＋下部固定ドック） -->
   <div id="modal-schedule" class="hidden fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center sm:p-4" onclick="closeScheduleModal()">
-    <div class="surface-grouped w-full sm:max-w-[430px] h-[94vh] sm:h-[90vh] sm:rounded-[18px] rounded-t-[18px] hairline overflow-hidden flex flex-col" onclick="event.stopPropagation()">
+    <div class="surface-grouped w-full sm:max-w-[430px] max-h-[94vh] sm:max-h-[90vh] sm:rounded-[18px] rounded-t-[18px] hairline overflow-hidden flex flex-col" onclick="event.stopPropagation()">
       <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
         <span id="sched-modal-title" class="font-semibold text-[15px] truncate">日時設定</span>
         <button type="button" onclick="closeScheduleModal()" class="w-7 h-7 rounded-full surface-secondary flex items-center justify-center text-sec">
@@ -240,7 +240,7 @@
       </div>
 
       <!-- 上部スクロール領域：常時表示グラフィカルカレンダー＋ダイレクト時間入力 -->
-      <div class="flex-1 overflow-y-auto p-3 space-y-3 thin-scroll">
+      <div id="sched-scroll-body" class="min-h-0 overflow-y-auto p-3 space-y-3 thin-scroll">
         <!-- iOS Graphical DatePicker 準拠の月間カレンダー -->
         <div class="surface rounded-[14px] p-3">
           <div class="flex items-center justify-between mb-2">
@@ -1336,31 +1336,167 @@
       pendingFirebasePayload = null;
       renderAll();
     }
-    let draggingParentTaskId = null;
-    function onParentDragStart(ev, taskId) {
-      draggingParentTaskId = taskId;
-      try { ev.dataTransfer.setData('text/plain', taskId); ev.dataTransfer.effectAllowed = 'move'; } catch (_) {}
+    let draggingPayload = null;
+    function parseDragPayload(raw) {
+      if (!raw) return null;
+      const parts = String(raw).split('|');
+      if (parts[0] === 'parent' && parts[1]) return { kind: 'parent', taskId: parts[1] };
+      if (parts[0] === 'sub' && parts[1] && parts[2]) return { kind: 'sub', parentTaskId: parts[1], subTaskId: parts[2] };
+      return { kind: 'parent', taskId: raw };
     }
-    function onParentDragOver(ev, targetTaskId) {
-      if (!draggingParentTaskId || draggingParentTaskId === targetTaskId) return;
+    function onTaskDragStart(ev, payload) {
+      ev.stopPropagation();
+      draggingPayload = payload;
+      try { ev.dataTransfer.setData('text/plain', payload); ev.dataTransfer.effectAllowed = 'move'; } catch (_) {}
+    }
+    function onTaskDragEnd() { draggingPayload = null; }
+    function clearDropVisual(el) {
+      el.style.outline = '';
+      el.style.outlineOffset = '';
+      el.style.borderTop = '';
+      el.style.borderBottom = '';
+    }
+    function onParentRowDragOver(ev, targetTaskId) {
+      if (!draggingPayload) return;
+      const p = parseDragPayload(draggingPayload);
+      if (p && p.kind === 'parent' && p.taskId === targetTaskId) return;
       ev.preventDefault();
-      ev.currentTarget.style.outline = '2px solid var(--ios-blue)';
-      ev.currentTarget.style.outlineOffset = '-2px';
+      ev.stopPropagation();
+      const rect = ev.currentTarget.getBoundingClientRect();
+      const relY = (ev.clientY - rect.top) / Math.max(1, rect.height);
+      clearDropVisual(ev.currentTarget);
+      if (relY < 0.25) {
+        ev.currentTarget.style.borderTop = '3px solid var(--ios-blue)';
+        ev.currentTarget.dataset.dropZone = 'before';
+      } else if (relY > 0.75) {
+        ev.currentTarget.style.borderBottom = '3px solid var(--ios-blue)';
+        ev.currentTarget.dataset.dropZone = 'after';
+      } else {
+        ev.currentTarget.style.outline = '2px solid var(--ios-blue)';
+        ev.currentTarget.style.outlineOffset = '-2px';
+        ev.currentTarget.dataset.dropZone = 'inside';
+      }
     }
-    function onParentDragLeave(ev) {
-      ev.currentTarget.style.outline = '';
-      ev.currentTarget.style.outlineOffset = '';
+    function onParentRowDragLeave(ev) {
+      clearDropVisual(ev.currentTarget);
+      delete ev.currentTarget.dataset.dropZone;
     }
-    function onParentDrop(ev, targetListId, targetTaskId) {
+    function onParentRowDrop(ev, targetListId, targetTaskId) {
       ev.preventDefault();
-      ev.currentTarget.style.outline = '';
-      ev.currentTarget.style.outlineOffset = '';
-      const srcId = draggingParentTaskId || (ev.dataTransfer && ev.dataTransfer.getData('text/plain'));
-      draggingParentTaskId = null;
-      if (!srcId || srcId === targetTaskId) return;
-      demoteParentToSubTask(srcId, targetListId, targetTaskId);
+      ev.stopPropagation();
+      const zone = ev.currentTarget.dataset.dropZone || 'inside';
+      clearDropVisual(ev.currentTarget);
+      delete ev.currentTarget.dataset.dropZone;
+      const raw = draggingPayload || (ev.dataTransfer && ev.dataTransfer.getData('text/plain'));
+      draggingPayload = null;
+      const p = parseDragPayload(raw);
+      if (!p) return;
+      const dstList = todoLists().find(l => l.id === targetListId);
+      const dstIdx = dstList?.tasks?.findIndex(t => t.id === targetTaskId);
+      if (!dstList || dstIdx == null || dstIdx < 0) return;
+
+      if (zone === 'before' || zone === 'after') {
+        if (p.kind === 'parent') {
+          if (p.taskId === targetTaskId) return;
+          let srcList = null, srcIdx = -1;
+          for (const l of todoLists()) {
+            const idx = (l.tasks || []).findIndex(t => t.id === p.taskId);
+            if (idx >= 0) { srcList = l; srcIdx = idx; break; }
+          }
+          if (!srcList || srcIdx < 0) return;
+          pushHistory();
+          const [moved] = srcList.tasks.splice(srcIdx, 1);
+          let insertIdx = dstList.tasks.findIndex(t => t.id === targetTaskId);
+          if (zone === 'after') insertIdx += 1;
+          dstList.tasks.splice(Math.max(0, insertIdx), 0, moved);
+          state.prefs.sortModes[dstList.id] = 'manual';
+          savePrefs(); persistData(); renderAll();
+        } else if (p.kind === 'sub') {
+          let srcTask = null, sIdx = -1;
+          for (const l of todoLists()) {
+            const t = (l.tasks || []).find(x => x.id === p.parentTaskId);
+            if (t) { sIdx = (t.subtasks || []).findIndex(s => s.id === p.subTaskId); if (sIdx >= 0) { srcTask = t; break; } }
+          }
+          if (!srcTask || sIdx < 0) return;
+          pushHistory();
+          const [sub] = srcTask.subtasks.splice(sIdx, 1);
+          let insertIdx = dstList.tasks.findIndex(t => t.id === targetTaskId);
+          if (zone === 'after') insertIdx += 1;
+          dstList.tasks.splice(Math.max(0, insertIdx), 0, {
+            id: `task-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
+            text: sub.text || '', done: !!sub.done,
+            startDate: sub.startDate, startTime: sub.startTime,
+            dueDate: sub.dueDate, dueTime: sub.dueTime,
+            reminderOffsets: sub.reminderOffsets, reminderTarget: sub.reminderTarget,
+            recurrence: sub.recurrence, subtasksCollapsed: false, subtasks: []
+          });
+          state.prefs.sortModes[dstList.id] = 'manual';
+          savePrefs(); persistData(); renderAll();
+          showToast('親タスクとして移動しました', 'info');
+        }
+        return;
+      }
+
+      // 中央ドロップ
+      if (p.kind === 'parent') {
+        if (p.taskId === targetTaskId) return;
+        demoteParentToSubTask(p.taskId, targetListId, targetTaskId);
+      } else if (p.kind === 'sub') {
+        if (p.parentTaskId === targetTaskId) return;
+        moveSubTaskAcross(p.parentTaskId, p.subTaskId, targetListId, targetTaskId, null);
+      }
     }
-    function demoteParentToSubTask(sourceTaskId, targetListId, targetTaskId) {
+    function onSubRowDragOver(ev, targetSubId) {
+      if (!draggingPayload) return;
+      const p = parseDragPayload(draggingPayload);
+      if (p && p.kind === 'sub' && p.subTaskId === targetSubId) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev.currentTarget.style.borderTop = '2.5px solid var(--ios-blue)';
+    }
+    function onSubRowDragLeave(ev) {
+      ev.currentTarget.style.borderTop = '';
+    }
+    function onSubRowDrop(ev, targetListId, targetParentId, targetSubId) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev.currentTarget.style.borderTop = '';
+      const raw = draggingPayload || (ev.dataTransfer && ev.dataTransfer.getData('text/plain'));
+      draggingPayload = null;
+      const p = parseDragPayload(raw);
+      if (!p) return;
+      if (p.kind === 'sub') {
+        if (p.subTaskId === targetSubId) return;
+        moveSubTaskAcross(p.parentTaskId, p.subTaskId, targetListId, targetParentId, targetSubId);
+      } else if (p.kind === 'parent') {
+        if (p.taskId === targetParentId) return;
+        demoteParentToSubTask(p.taskId, targetListId, targetParentId, targetSubId);
+      }
+    }
+    function moveSubTaskAcross(srcParentId, srcSubId, targetListId, targetParentId, beforeSubId) {
+      let srcTask = null, srcIdx = -1;
+      for (const l of todoLists()) {
+        const t = (l.tasks || []).find(x => x.id === srcParentId);
+        if (t) { srcIdx = (t.subtasks || []).findIndex(s => s.id === srcSubId); if (srcIdx >= 0) { srcTask = t; break; } }
+      }
+      const dstList = todoLists().find(l => l.id === targetListId);
+      const dstTask = dstList?.tasks?.find(t => t.id === targetParentId);
+      if (!srcTask || srcIdx < 0 || !dstTask) return;
+      pushHistory();
+      const [sub] = srcTask.subtasks.splice(srcIdx, 1);
+      dstTask.subtasksCollapsed = false;
+      dstTask.subtasks = dstTask.subtasks || [];
+      if (beforeSubId) {
+        const bIdx = dstTask.subtasks.findIndex(s => s.id === beforeSubId);
+        if (bIdx >= 0) dstTask.subtasks.splice(bIdx, 0, sub);
+        else dstTask.subtasks.push(sub);
+      } else {
+        dstTask.subtasks.push(sub);
+      }
+      persistData(); renderAll();
+      if (srcParentId !== targetParentId) showToast('子タスクを移動しました', 'success');
+    }
+    function demoteParentToSubTask(sourceTaskId, targetListId, targetTaskId, beforeSubId = null) {
       let srcList = null, srcIdx = -1;
       for (const l of todoLists()) {
         const idx = (l.tasks || []).findIndex(t => t.id === sourceTaskId);
@@ -1378,7 +1514,7 @@
       const [removed] = srcList.tasks.splice(srcIdx, 1);
       dstTask.subtasksCollapsed = false;
       dstTask.subtasks = dstTask.subtasks || [];
-      dstTask.subtasks.push({
+      const newSub = {
         id: `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
         text: removed.text || '',
         done: !!removed.done,
@@ -1389,7 +1525,14 @@
         reminderOffsets: removed.reminderOffsets,
         reminderTarget: removed.reminderTarget,
         recurrence: removed.recurrence
-      });
+      };
+      if (beforeSubId) {
+        const bIdx = dstTask.subtasks.findIndex(s => s.id === beforeSubId);
+        if (bIdx >= 0) dstTask.subtasks.splice(bIdx, 0, newSub);
+        else dstTask.subtasks.push(newSub);
+      } else {
+        dstTask.subtasks.push(newSub);
+      }
       persistData(); renderAll();
       showToast('子タスクとして移動しました', 'success');
     }
@@ -1674,14 +1817,15 @@
         && focusTargetAfterRender.taskId === task.id
         && !focusTargetAfterRender.subId;
 
-      const canDragToSub = (task.subtasks || []).length === 0;
       return `
-        <div class="hairline-b"
-          ondragover="onParentDragOver(event,'${task.id}')"
-          ondragleave="onParentDragLeave(event)"
-          ondrop="onParentDrop(event,'${list.id}','${task.id}')">
+        <div class="hairline-b">
           <div class="flex items-center gap-2 px-3" style="padding-top:${padY}px; padding-bottom:${padY}px;"
-            ${canDragToSub ? `draggable="true" ondragstart="onParentDragStart(event,'${task.id}')"` : ''}>
+            draggable="true"
+            ondragstart="onTaskDragStart(event,'parent|${task.id}')"
+            ondragend="onTaskDragEnd()"
+            ondragover="onParentRowDragOver(event,'${task.id}')"
+            ondragleave="onParentRowDragLeave(event)"
+            ondrop="onParentRowDrop(event,'${list.id}','${task.id}')">
             <button type="button" onclick="toggleTask('${list.id}','${task.id}')" class="shrink-0 flex items-center">${checkboxSvg(task.done, hex, 18)}</button>
             <div class="flex-1 min-w-0 flex flex-col justify-center" style="min-height:${twoLineMinH}px;">
               ${showListBadge ? `<div class="flex items-center gap-1 text-[10px] text-sec mb-0.5"><span class="w-1.5 h-1.5 rounded-full" style="background:${hex};"></span><span>${escapeHtml(list.title)}</span></div>` : ''}
@@ -1714,7 +1858,13 @@
               && focusTargetAfterRender.taskId === task.id
               && focusTargetAfterRender.subId === sub.id;
             return `
-              <div class="flex items-center gap-2 pl-7 pr-3 hairline-soft-t" style="padding-top:${Math.max(1, padY - 1)}px; padding-bottom:${Math.max(1, padY - 1)}px; background: rgba(120,120,128,0.04);">
+              <div class="flex items-center gap-2 pl-7 pr-3 hairline-soft-t" style="padding-top:${Math.max(1, padY - 1)}px; padding-bottom:${Math.max(1, padY - 1)}px; background: rgba(120,120,128,0.04);"
+                draggable="true"
+                ondragstart="onTaskDragStart(event,'sub|${task.id}|${sub.id}')"
+                ondragend="onTaskDragEnd()"
+                ondragover="onSubRowDragOver(event,'${sub.id}')"
+                ondragleave="onSubRowDragLeave(event)"
+                ondrop="onSubRowDrop(event,'${list.id}','${task.id}','${sub.id}')">
                 <span class="text-tert text-[10px] shrink-0">↳</span>
                 <button type="button" onclick="toggleSubTask('${list.id}','${task.id}','${sub.id}')" class="shrink-0 flex items-center">${checkboxSvg(sub.done, hex, 16)}</button>
                 <div class="flex-1 min-w-0 flex items-center" style="min-height:${sMinH}px;">
@@ -1998,6 +2148,12 @@
         schedCtx.recurrence.monthlyDayOfMonth = base.getDate();
       }
       renderScheduleModal();
+      if (freq && freq !== 'none') {
+        requestAnimationFrame(() => {
+          const sc = document.getElementById('sched-scroll-body');
+          if (sc) sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' });
+        });
+      }
     }
     function adjustSchedRecInterval(delta) {
       if (!schedCtx) return;
