@@ -550,7 +550,7 @@
           <div class="ios-group">
             <div class="ios-row"><span class="flex items-center">全タスク<span class="info-tip-icon" data-tip="すべてのタブに登録されたタスクを一覧表示する集約カラム・タブを表示します。">i</span></span><input id="set-smart-all" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
             <div class="ios-row"><span class="flex items-center">期限切れ<span class="info-tip-icon" data-tip="終了日時を過ぎた未完了タスクだけを集めた集約カラム・タブを表示します。">i</span></span><input id="set-smart-overdue" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
-            <div class="ios-row"><span class="flex items-center">今日のタスク<span class="info-tip-icon" data-tip="今日が開始日・終了日、または期間内に今日を含むタスクを集めた集約カラム・タブを表示します。">i</span></span><input id="set-smart-today" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
+            <div class="ios-row"><span class="flex items-center">今日のタスク<span class="info-tip-icon" data-tip="今日が開始日・終了日、又は期間内に今日を含むタスクを集めた集約カラム・タブを表示します。">i</span></span><input id="set-smart-today" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
           </div>
         </div>
 
@@ -570,7 +570,7 @@
               <input id="set-sync-appearance" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
             </div>
             <div class="ios-row">
-              <span class="flex items-center">新規タスクの追加位置<span class="info-tip-icon" data-tip="新しくタスクを追加したときにリストの一番上に入れるか一番下に入れるかを設定します。">i</span></span>
+              <span class="flex items-center">新規タスクの追加位置<span class="info-tip-icon" data-tip="新しくタスクを追加したときにリストの一番上に追加するか一番下に追加するかを設定します。">i</span></span>
               <select id="set-insert-pos" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[14px] outline-none text-right">
                 <option value="bottom">一番下に追加</option>
                 <option value="top">一番上に追加</option>
@@ -616,7 +616,7 @@
             </div>
             <div class="ios-row flex-col !items-stretch gap-2">
               <div class="flex justify-between">
-                <span class="flex items-center">文字サイズ・行間（全タブ共通）<span class="info-tip-icon" data-tip="タスク一覧の文字サイズと行間を全タブ一括で調整します。">i</span></span>
+                <span class="flex items-center">文字サイズ・行間（全タブ共通）<span class="info-tip-icon" data-tip="タスク一覧の文字サイズと行間を全タブ一括で設定します。">i</span></span>
                 <span id="set-density-val" class="text-[13px] font-semibold tabular" style="color: var(--ios-blue);">65%</span>
               </div>
               <input id="set-density" type="range" min="0" max="100" step="1" oninput="updateSettingsFromUI()" class="w-full" style="accent-color: var(--ios-blue);" />
@@ -626,12 +626,13 @@
               <input id="set-exclude-used" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
             </div>
             <div class="ios-row">
-              <span class="flex items-center">他タブと似た色を避ける<span class="info-tip-icon" data-tip="他のタブと色味が近い色を候補から省き、見分けやすい配色を選びやすくします。">i</span></span>
+              <span class="flex items-center">他タブと似た色を避ける<span class="info-tip-icon" data-tip="他のタブと色味が近い色を候補から除外し、見分けやすい配色を選びやすくします。">i</span></span>
               <input id="set-avoid-similar" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
             </div>
-            <button type="button" onclick="autoAssignDistinctColors()" class="ios-row w-full text-left font-medium" style="color: var(--ios-blue);">
-              <span>全リストを似た色が並ばないように自動配色</span>
-            </button>
+            <div class="ios-row">
+              <button type="button" onclick="autoAssignDistinctColors()" class="text-left font-medium flex-1" style="color: var(--ios-blue);">全リストを似た色が並ばないように自動配色</button>
+              <span class="info-tip-icon" data-tip="現在のすべてのリストに対して、隣り合うタブ同士が似た色にならないように自動で再配色します。">i</span>
+            </div>
             <button type="button" onclick="deleteCompletedTasks(null)" class="ios-row w-full text-left font-medium" style="color: var(--ios-red);">
               <span>全タブの完了タスクを一括削除</span>
             </button>
@@ -1013,6 +1014,69 @@
       if (rec.frequency === 'weekdays') return rec.excludeHolidays ? '平日(祝除)' : '平日';
       if (rec.frequency === 'yearly') return n === 1 ? '毎年' : `${n}年ごと`;
       return 'なし';
+    }
+    function computeNearestDateForRecurrence(rule) {
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      if (!rule || !rule.frequency || rule.frequency === 'none') return toIso(today);
+      if (rule.frequency === 'daily' || rule.frequency === 'yearly') return toIso(today);
+      if (rule.frequency === 'weekly') {
+        if (Array.isArray(rule.weeklyDays) && rule.weeklyDays.length) {
+          const daySet = new Set(rule.weeklyDays);
+          for (let offset = 0; offset < 7; offset++) {
+            const cand = new Date(today);
+            cand.setDate(today.getDate() + offset);
+            const wd = cand.getDay() + 1;
+            if (daySet.has(wd)) return toIso(cand);
+          }
+        }
+        return toIso(today);
+      }
+      if (rule.frequency === 'monthly') {
+        const y = today.getFullYear(), m = today.getMonth();
+        const daysInCurrent = new Date(y, m + 1, 0).getDate();
+        if (rule.monthlyEndOfMonth) {
+          return toIso(new Date(y, m, daysInCurrent));
+        }
+        if (rule.monthlyDayOfMonth) {
+          const desired = Math.max(1, Math.min(31, Number(rule.monthlyDayOfMonth)));
+          const cand = new Date(y, m, Math.min(desired, daysInCurrent));
+          if (cand >= today) return toIso(cand);
+          const daysInNext = new Date(y, m + 2, 0).getDate();
+          return toIso(new Date(y, m + 1, Math.min(desired, daysInNext)));
+        }
+        return toIso(today);
+      }
+      if (rule.frequency === 'weekdays') {
+        for (let offset = 0; offset < 30; offset++) {
+          const cand = new Date(today);
+          cand.setDate(today.getDate() + offset);
+          const wd = cand.getDay();
+          const isWknd = (wd === 0 || wd === 6);
+          const isHol = !!rule.excludeHolidays && isJapaneseHoliday(cand);
+          if (!isWknd && !isHol) return toIso(cand);
+        }
+        return toIso(today);
+      }
+      return toIso(today);
+    }
+    function applyNearestDateFromRecurrenceIfNeeded() {
+      if (!schedCtx || !schedCtx.recurrence || !schedCtx.recurrence.frequency || schedCtx.recurrence.frequency === 'none') return;
+      const curVal = schedCtx.editingEnd ? schedCtx.dueDate : schedCtx.startDate;
+      const otherVal = schedCtx.editingEnd ? schedCtx.startDate : schedCtx.dueDate;
+      const shouldAutoFill = (!curVal && !otherVal) || (curVal && curVal === schedCtx.lastAutoRecDate);
+      if (!shouldAutoFill) return;
+      const nearest = computeNearestDateForRecurrence(schedCtx.recurrence);
+      if (schedCtx.editingEnd) {
+        schedCtx.dueDate = nearest;
+        if (schedCtx.startDate && schedCtx.startDate > nearest) schedCtx.startDate = nearest;
+      } else {
+        schedCtx.startDate = nearest;
+        if (schedCtx.dueDate && schedCtx.dueDate < nearest) schedCtx.dueDate = nearest;
+      }
+      schedCtx.lastAutoRecDate = nearest;
+      const ym = initCalendarMonthFrom(nearest);
+      schedCtx.calYear = ym.year;
+      schedCtx.calMonth = ym.month;
     }
     function computeNextOccurrenceDates(rule, startDate, dueDate) {
       if (!rule || !rule.frequency || rule.frequency === 'none') return null;
@@ -2334,6 +2398,7 @@
         const base = parseIso(schedCtx.dueDate || schedCtx.startDate) || new Date();
         schedCtx.recurrence.monthlyDayOfMonth = base.getDate();
       }
+      if (freq && freq !== 'none') applyNearestDateFromRecurrenceIfNeeded();
       renderScheduleModal();
       if (freq && freq !== 'none') {
         requestAnimationFrame(() => {
@@ -2355,6 +2420,7 @@
         const base = parseIso(schedCtx.dueDate || schedCtx.startDate) || new Date();
         schedCtx.recurrence.monthlyDayOfMonth = base.getDate();
       }
+      applyNearestDateFromRecurrenceIfNeeded();
       renderScheduleModal();
     }
     function adjustSchedRecDom(delta) {
@@ -2362,6 +2428,7 @@
       const base = parseIso(schedCtx.dueDate || schedCtx.startDate) || new Date();
       const cur = Number(schedCtx.recurrence.monthlyDayOfMonth) || base.getDate();
       schedCtx.recurrence.monthlyDayOfMonth = Math.max(1, Math.min(31, cur + delta));
+      applyNearestDateFromRecurrenceIfNeeded();
       renderScheduleModal();
     }
     function setSchedRecBase(mode) {
@@ -2373,6 +2440,7 @@
       if (!schedCtx) return;
       schedCtx.recurrence.excludeHolidays = !!document.getElementById('sched-rec-exclude-holidays')?.checked;
       schedCtx.recurrence.endDate = document.getElementById('sched-rec-end')?.value || '';
+      applyNearestDateFromRecurrenceIfNeeded();
       renderScheduleModal();
     }
     function clearSchedRecEndDate() {
@@ -2542,11 +2610,13 @@
       if (idx >= 0) list.splice(idx, 1); else list.push(wd);
       list.sort((a, b) => ((a + 5) % 7) - ((b + 5) % 7));
       schedCtx.recurrence.weeklyDays = list.length ? list : undefined;
+      applyNearestDateFromRecurrenceIfNeeded();
       renderScheduleModal();
     }
     function clearSchedRecWeekdays() {
       if (!schedCtx || !schedCtx.recurrence) return;
       schedCtx.recurrence.weeklyDays = undefined;
+      applyNearestDateFromRecurrenceIfNeeded();
       renderScheduleModal();
     }
     function saveScheduleModal() {

@@ -1,9 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="15" fill="#111111"/>
-  <path d="M13.5 21.1l5.4 5.4 9.6-10.8" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="33.3" y="18.8" width="17.3" height="4.6" rx="2.3" fill="#ffffff"/>
-  <circle cx="17" cy="34.6" r="2.8" fill="#ffffff"/>
-  <rect x="24.3" y="32.3" width="26.3" height="4.6" rx="2.3" fill="#ffffff"/>
-  <circle cx="17" cy="46.1" r="2.8" fill="#ffffff" fill-opacity="0.42"/>
-  <rect x="24.3" y="43.8" width="19.8" height="4.6" rx="2.3" fill="#ffffff" fill-opacity="0.42"/>
+  <rect width="64" height="64" rx="15" fill="#141416"/>
+  <!-- 1行目: チェックマーク + バー -->
+  <path d="M13.8 17.8l2.6 2.6 5.2-5.6" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="26.0" y="16.0" width="24.5" height="3.6" rx="1.8" fill="#FFFFFF"/>
+  <!-- 2行目: ドット + バー -->
+  <circle cx="17.6" cy="27.5" r="2.2" fill="#FFFFFF"/>
+  <rect x="26.0" y="25.7" width="24.5" height="3.6" rx="1.8" fill="#FFFFFF"/>
+  <!-- 3行目: 薄いドット + 短めバー -->
+  <circle cx="17.6" cy="37.2" r="2.2" fill="#FFFFFF" fill-opacity="0.42"/>
+  <rect x="26.0" y="35.4" width="17.5" height="3.6" rx="1.8" fill="#FFFFFF" fill-opacity="0.42"/>
+  <!-- 下の3色タブ -->
+  <rect x="13.5" y="47.0" width="11.2" height="4.6" rx="2.3" fill="#3B82F6"/>
+  <rect x="26.4" y="47.0" width="11.2" height="4.6" rx="2.3" fill="#22C55E"/>
+  <rect x="39.3" y="47.0" width="11.2" height="4.6" rx="2.3" fill="#F59E0B"/>
 </svg>
