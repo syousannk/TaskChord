@@ -1061,18 +1061,12 @@
     }
     function applyNearestDateFromRecurrenceIfNeeded() {
       if (!schedCtx || !schedCtx.recurrence || !schedCtx.recurrence.frequency || schedCtx.recurrence.frequency === 'none') return;
-      const curVal = schedCtx.editingEnd ? schedCtx.dueDate : schedCtx.startDate;
-      const otherVal = schedCtx.editingEnd ? schedCtx.startDate : schedCtx.dueDate;
-      const shouldAutoFill = (!curVal && !otherVal) || (curVal && curVal === schedCtx.lastAutoRecDate);
-      if (!shouldAutoFill) return;
+      const startAuto = (!schedCtx.startDate) || (schedCtx.startDate === schedCtx.lastAutoRecDate);
+      const dueAuto = (!schedCtx.dueDate) || (schedCtx.dueDate === schedCtx.lastAutoRecDate);
+      if (!startAuto && !dueAuto) return;
       const nearest = computeNearestDateForRecurrence(schedCtx.recurrence);
-      if (schedCtx.editingEnd) {
-        schedCtx.dueDate = nearest;
-        if (schedCtx.startDate && schedCtx.startDate > nearest) schedCtx.startDate = nearest;
-      } else {
-        schedCtx.startDate = nearest;
-        if (schedCtx.dueDate && schedCtx.dueDate < nearest) schedCtx.dueDate = nearest;
-      }
+      if (startAuto) schedCtx.startDate = nearest;
+      if (dueAuto) schedCtx.dueDate = nearest;
       schedCtx.lastAutoRecDate = nearest;
       const ym = initCalendarMonthFrom(nearest);
       schedCtx.calYear = ym.year;
@@ -1997,7 +1991,7 @@
                     <option value="startDateAsc" ${sortMode === 'startDateAsc' ? 'selected' : ''}>開始日順</option>
                     <option value="alphabetical" ${sortMode === 'alphabetical' ? 'selected' : ''}>名前順</option>
                   </select>
-                  <button type="button" onclick="deleteCompletedTasks('${list.id}')" class="w-6 h-6 rounded-[7px] surface flex items-center justify-center" style="color: var(--ios-red);" title="完了タスクを一括削除">
+                  <button type="button" onclick="deleteCompletedTasks('${list.id}')" class="w-6 h-6 rounded-[7px] surface flex items-center justify-center" style="color: var(--ios-red);" title="このタブの完了タスクを一括削除">
                     <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
                   </button>
                   <button type="button" onclick="openListModal('${list.id}')" class="w-6 h-6 rounded-[7px] surface flex items-center justify-center text-sec" title="リスト設定">
@@ -2026,10 +2020,12 @@
                   </div>`).join('')}</div>` : ''}
                 <div class="flex items-center gap-1.5 text-[11px]">
                   <button type="button" onclick="openScheduleModalForDraft('${list.id}', false)" class="flex-1 min-w-0 px-2 py-1.5 rounded-[8px] surface-secondary flex items-center gap-1 truncate text-left">
+                    ${draft.recurrence && draft.recurrence.frequency !== 'none' ? `<svg class="w-3 h-3 shrink-0" style="color:${hex};" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>` : ''}
                     <span class="text-tert shrink-0">開始:</span>
                     <span class="font-semibold truncate tabular ${draft.startDate ? '' : 'text-tert'}">${escapeHtml(sLabel)}</span>
                   </button>
                   <button type="button" onclick="openScheduleModalForDraft('${list.id}', true)" class="flex-1 min-w-0 px-2 py-1.5 rounded-[8px] surface-secondary flex items-center gap-1 truncate text-left">
+                    ${draft.recurrence && draft.recurrence.frequency !== 'none' ? `<svg class="w-3 h-3 shrink-0" style="color:${hex};" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>` : ''}
                     <span class="text-tert shrink-0">終了:</span>
                     <span class="font-semibold truncate tabular ${draft.dueDate ? '' : 'text-tert'}">${escapeHtml(dLabel)}</span>
                   </button>
@@ -2536,8 +2532,10 @@
       document.getElementById('sched-time-preview').textContent = curTime || '時間未設定';
       renderGraphicalCalendar();
 
-      document.getElementById('sched-val-start').textContent = fmtJaDateTime(schedCtx.startDate, schedCtx.startTime) || '未設定';
-      document.getElementById('sched-val-due').textContent = fmtJaDateTime(schedCtx.dueDate, schedCtx.dueTime) || '未設定';
+      const isRecOn = !!(schedCtx.recurrence && schedCtx.recurrence.frequency && schedCtx.recurrence.frequency !== 'none');
+      const recSvg = isRecOn ? '<svg class="w-3 h-3 shrink-0 inline-block mr-1 align-[-1px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : '';
+      document.getElementById('sched-val-start').innerHTML = recSvg + escapeHtml(fmtJaDateTime(schedCtx.startDate, schedCtx.startTime) || '未設定');
+      document.getElementById('sched-val-due').innerHTML = recSvg + escapeHtml(fmtJaDateTime(schedCtx.dueDate, schedCtx.dueTime) || '未設定');
       document.getElementById('sched-card-start').style.borderColor = !isEnd ? 'var(--text-primary)' : 'var(--separator)';
       document.getElementById('sched-card-start').style.background = !isEnd ? 'var(--mono-soft)' : 'var(--bg-surface)';
       document.getElementById('sched-card-due').style.borderColor = isEnd ? 'var(--text-primary)' : 'var(--separator)';
