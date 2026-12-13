@@ -107,7 +107,14 @@ function renderAccountModalState() {
   const guestPanel = document.getElementById('fb-guest-panel');
   const memberPanel = document.getElementById('fb-member-panel');
   const configWarn = document.getElementById('fb-config-warning');
+  const closeBtn = document.getElementById('fb-modal-close-btn');
   if (!guestPanel || !memberPanel) return;
+
+  if (closeBtn) {
+    const mustLogin = !!(auth && !currentUser);
+    closeBtn.classList.toggle('invisible', mustLogin);
+    closeBtn.classList.toggle('pointer-events-none', mustLogin);
+  }
 
   if (!auth) {
     if (configWarn) configWarn.classList.remove('hidden');
@@ -238,7 +245,7 @@ async function pushPayloadToFirestore(payloadObj, immediate = false) {
 function friendlyAuthError(err) {
   const code = err?.code || '';
   if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) {
-    return 'メールアドレスまたはパスワードが正しくありません';
+    return 'メールアドレス又はパスワードが正しくありません';
   }
   if (code.includes('email-already-in-use')) return 'このメールアドレスは既に登録されています';
   if (code.includes('weak-password')) return 'パスワードは6文字以上にしてください';
@@ -417,6 +424,7 @@ window.TodoFirebase = {
     if (typeof window.__clearLocalTodoData === 'function') {
       window.__clearLocalTodoData();
     }
+    document.getElementById('modal-settings')?.classList.add('hidden');
     toast('ログアウトしました', 'info');
     this.closeModal();
   },

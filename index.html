@@ -742,7 +742,7 @@
       <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
         <span class="min-w-[44px]"></span>
         <span class="font-semibold text-[15px] whitespace-nowrap">アカウント設定</span>
-        <button type="button" onclick="window.TodoFirebase?.closeModal()" class="min-w-[44px] text-right text-[14px] font-semibold whitespace-nowrap shrink-0" style="color: var(--ios-blue);">閉じる</button>
+        <button id="fb-modal-close-btn" type="button" onclick="window.TodoFirebase?.closeModal()" class="min-w-[44px] text-right text-[14px] font-semibold whitespace-nowrap shrink-0" style="color: var(--ios-blue);">閉じる</button>
       </div>
 
       <div class="p-4 space-y-4 text-[14px]">
@@ -752,12 +752,10 @@
 
         <!-- 未ログインパネル -->
         <div id="fb-guest-panel" class="space-y-4">
-          <div class="text-center py-2 space-y-1">
-            <div class="w-12 h-12 mx-auto rounded-[13px] flex items-center justify-center" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg); border: 1px solid var(--mono-btn-border);">
-              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-            </div>
-            <div class="font-semibold text-[16px] pt-1">ログインしてTodoを利用</div>
-            <div class="text-[12px] text-sec">Googleアカウントまたはメールアドレスでログイン・新規作成してください。</div>
+          <div class="text-center py-2 space-y-1.5">
+            <img src="/icon-192.png" alt="TaskChord" class="w-14 h-14 mx-auto rounded-[14px] shadow-sm" />
+            <div class="font-semibold text-[16px] pt-1">ログインしてアプリを利用</div>
+            <div class="text-[12px] text-sec">Googleアカウント又はメールアドレスでログイン・新規作成してください。</div>
           </div>
 
           <button type="button" onclick="window.TodoFirebase?.loginWithGoogle()" class="w-full h-11 rounded-[12px] surface hairline font-semibold text-[14px] flex items-center justify-center gap-2.5 transition active:opacity-75">
@@ -844,6 +842,62 @@
               </div>
               <button type="button" onclick="window.TodoFirebase?.deleteAccount()" class="ios-row w-full justify-center font-semibold" style="color: var(--ios-red);">アカウントを完全に削除する</button>
             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. 新規タスク用メモモーダル -->
+  <div id="modal-draft-memo" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3" onclick="closeDraftMemoModal()">
+    <div class="surface-grouped rounded-[18px] hairline w-[94vw] max-w-[400px] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
+        <span class="min-w-[44px]"></span>
+        <span class="font-semibold text-[15px]">新規タスクのメモ</span>
+        <button type="button" onclick="closeDraftMemoModal()" class="min-w-[44px] text-right text-[14px] font-semibold" style="color: var(--ios-blue);">完了</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <textarea id="draft-memo-textarea" rows="6" placeholder="タスクのメモを入力..." class="w-full p-3 text-[13px] rounded-[12px] surface hairline outline-none resize-y leading-relaxed"></textarea>
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="clearDraftMemoModal()" class="px-3.5 py-2 rounded-[10px] text-[13px] font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">クリア</button>
+          <button type="button" onclick="saveDraftMemoModal()" class="px-5 py-2 rounded-[10px] text-[13px] font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">完了</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. 登録済みタスク詳細編集モーダル（タスク名ダブルクリックで起動） -->
+  <div id="modal-task-detail" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3" onclick="closeTaskDetailModal()">
+    <div class="surface-grouped rounded-[18px] hairline w-[94vw] max-w-[420px] max-h-[90vh] overflow-y-auto flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
+        <button type="button" onclick="closeTaskDetailModal()" class="min-w-[60px] text-left text-[14px] text-sec">キャンセル</button>
+        <span id="detail-modal-heading" class="font-semibold text-[15px]">タスクの詳細編集</span>
+        <button type="button" onclick="saveTaskDetailModal()" class="min-w-[60px] text-right text-[14px] font-semibold" style="color: var(--ios-blue);">保存</button>
+      </div>
+      <div class="p-4 space-y-4 text-[14px]">
+        <div>
+          <div class="ios-section-title">タスク名</div>
+          <div class="ios-group p-2.5">
+            <textarea id="detail-title-input" rows="2" placeholder="タスク名を入力..." class="w-full bg-transparent text-[14px] outline-none resize-none leading-relaxed"></textarea>
+          </div>
+        </div>
+        <div>
+          <div class="ios-section-title">メモ</div>
+          <div class="ios-group p-2.5">
+            <textarea id="detail-memo-input" rows="5" placeholder="メモを入力..." class="w-full bg-transparent text-[13px] outline-none resize-y leading-relaxed"></textarea>
+          </div>
+        </div>
+        <div>
+          <div class="ios-section-title">日程・繰り返し</div>
+          <div class="ios-group">
+            <button type="button" onclick="openScheduleFromDetail(false)" class="ios-row w-full text-left">
+              <span>開始日時</span>
+              <span id="detail-start-label" class="text-sec text-[13px] tabular">未選択</span>
+            </button>
+            <button type="button" onclick="openScheduleFromDetail(true)" class="ios-row w-full text-left">
+              <span>終了日時</span>
+              <span id="detail-due-label" class="text-sec text-[13px] tabular">未選択</span>
+            </button>
           </div>
         </div>
       </div>
@@ -1267,7 +1321,7 @@
           showSmartToday: !!state.prefs.showSmartToday,
           showOverdueInToday: !!state.prefs.showOverdueInToday,
           globalHideCompleted: !!state.prefs.hideCompleted,
-          globalTaskDensity: Number(state.prefs.density) || 65,
+          globalTaskDensity: Number.isFinite(Number(state.prefs.density)) ? Number(state.prefs.density) : 65,
           excludeUsedColors: !!state.prefs.excludeUsedColors,
           avoidSimilarTabColors: !!state.prefs.avoidSimilarColors,
           newTaskInsertPosition: state.prefs.insertPos || 'bottom',
@@ -1335,7 +1389,8 @@
             if (typeof s.globalHideCompleted === 'boolean' && state.prefs.hideCompleted !== s.globalHideCompleted) { state.prefs.hideCompleted = s.globalHideCompleted; prefsChanged = true; }
             if (typeof s.globalTaskDensity === 'number') {
               const clampedD = Math.max(0, Math.min(100, s.globalTaskDensity));
-              if (Math.abs((Number(state.prefs.density) || 65) - clampedD) > 0.1) { state.prefs.density = clampedD; prefsChanged = true; }
+              const curD = Number.isFinite(Number(state.prefs.density)) ? Number(state.prefs.density) : 65;
+              if (Math.abs(curD - clampedD) > 0.1) { state.prefs.density = clampedD; prefsChanged = true; }
             }
             if (typeof s.excludeUsedColors === 'boolean' && state.prefs.excludeUsedColors !== s.excludeUsedColors) { state.prefs.excludeUsedColors = s.excludeUsedColors; prefsChanged = true; }
             if (typeof s.avoidSimilarTabColors === 'boolean' && state.prefs.avoidSimilarColors !== s.avoidSimilarTabColors) { state.prefs.avoidSimilarColors = s.avoidSimilarTabColors; prefsChanged = true; }
@@ -1424,6 +1479,10 @@
       renderAll();
     }
 
+    function normalizeDraftSub(st) {
+      if (st && typeof st === 'object') return st;
+      return { text: String(st || ''), startDate: '', startTime: '', dueDate: '', dueTime: '', recurrence: null };
+    }
     function addTaskToList(listId) {
       const list = todoLists().find(l => l.id === listId);
       if (!list) return;
@@ -1431,12 +1490,21 @@
       const text = (draft.text || '').trim();
       if (!text) return;
       pushHistory();
-      const subs = (draft.subtasks || []).map(s => s.trim()).filter(Boolean).map(t => ({
-        id: `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`, text: t, done: false
+      const subs = (draft.subtasks || []).map(normalizeDraftSub).filter(s => (s.text || '').trim()).map(s => ({
+        id: `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
+        text: s.text.trim(),
+        done: false,
+        startDate: s.startDate || undefined,
+        startTime: s.startDate && s.startTime ? s.startTime : undefined,
+        dueDate: s.dueDate || undefined,
+        dueTime: s.dueDate && s.dueTime ? s.dueTime : undefined,
+        recurrence: (s.recurrence && s.recurrence.frequency !== 'none') ? s.recurrence : undefined
       }));
+      const memoText = (draft.memo || '').trim();
       const newTask = {
         id: `task-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
         text, done: false,
+        memo: memoText || undefined,
         startDate: draft.startDate || undefined,
         startTime: draft.startDate && draft.startTime ? draft.startTime : undefined,
         dueDate: draft.dueDate || undefined,
@@ -1446,7 +1514,7 @@
       };
       if (state.prefs.insertPos === 'top') list.tasks.unshift(newTask); else list.tasks.push(newTask);
       applySortIfNeeded(list);
-      state.draftNew[listId] = { text: '', startDate: '', startTime: '', dueDate: '', dueTime: '', recurrence: null, subtasks: [] };
+      state.draftNew[listId] = { text: '', memo: '', startDate: '', startTime: '', dueDate: '', dueTime: '', recurrence: null, subtasks: [] };
       persistData(); renderAll();
     }
     function toggleTask(listId, taskId) {
@@ -2174,14 +2242,22 @@
                 <div class="flex items-center gap-1.5">
                   <input type="text" value="${escapeHtml(draft.text)}" oninput="state.draftNew['${list.id}'].text = this.value" onkeydown="if(event.key==='Enter' && !event.isComposing){ event.preventDefault(); addTaskToList('${list.id}'); }" placeholder="新しいタスクを入力..." class="flex-1 min-w-0 h-8 px-2.5 text-[13px] rounded-[9px] surface-secondary outline-none" />
                   <button type="button" onclick="addDraftSubTask('${list.id}')" class="h-8 px-2 rounded-[9px] surface-secondary text-sec text-[11px] font-semibold shrink-0" title="子タスクを同時追加">↳+</button>
-                  <button type="button" onpointerdown="startAddBtnLongPress(event,'${list.id}')" onpointerup="cancelAddBtnLongPress()" onpointerleave="cancelAddBtnLongPress()" onpointercancel="cancelAddBtnLongPress()" oncontextmenu="event.preventDefault()" onclick="handleAddBtnClick(event,'${list.id}')" class="h-8 px-3 rounded-[9px] text-white text-[12px] font-semibold shrink-0 select-none" style="background:${hex};" title="追加（長押しで入力クリア）">追加</button>
+                  <button type="button" onclick="handleAddBtnClick(event,'${list.id}')" ondblclick="handleAddBtnDblClick(event,'${list.id}')" class="h-8 px-3 rounded-[9px] text-white text-[12px] font-semibold shrink-0 select-none" style="background:${hex};" title="追加（ダブルクリックで入力クリア）">追加</button>
                 </div>
-                ${(draft.subtasks || []).length ? `<div class="space-y-1 pl-3">${draft.subtasks.map((st, idx) => `
+                ${(draft.subtasks || []).length ? `<div class="space-y-1 pl-3">${draft.subtasks.map((rawSt, idx) => {
+                  const st = normalizeDraftSub(rawSt);
+                  draft.subtasks[idx] = st;
+                  const subBadge = badgeText(st.startDate, st.startTime, st.dueDate, st.dueTime);
+                  return `
                   <div class="flex items-center gap-1">
                     <span class="text-tert text-[10px]">↳</span>
-                    <input type="text" data-draft-list="${list.id}" data-draft-idx="${idx}" value="${escapeHtml(st)}" oninput="state.draftNew['${list.id}'].subtasks[${idx}] = this.value" onkeydown="handleDraftSubKeydown(event,'${list.id}',${idx})" placeholder="子タスクを入力..." class="flex-1 h-7 px-2 text-[12px] rounded-[7px] surface-secondary outline-none" />
+                    <input type="text" data-draft-list="${list.id}" data-draft-idx="${idx}" value="${escapeHtml(st.text)}" oninput="state.draftNew['${list.id}'].subtasks[${idx}].text = this.value" onkeydown="handleDraftSubKeydown(event,'${list.id}',${idx})" placeholder="子タスクを入力..." class="flex-1 min-w-0 h-7 px-2 text-[12px] rounded-[7px] surface-secondary outline-none" />
+                    <button type="button" onclick="openScheduleModalForDraftSub('${list.id}',${idx})" class="shrink-0 h-7 px-1.5 rounded-[7px] text-[10px] tabular flex items-center gap-1 ${subBadge ? 'font-semibold' : 'surface-secondary text-tert'}" style="${subBadge ? `background:${hex}1e; color:${hex};` : ''}" title="子タスクの日時設定">
+                      ${subBadge ? escapeHtml(subBadge) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>'}
+                    </button>
                     <button type="button" onclick="state.draftNew['${list.id}'].subtasks.splice(${idx},1); renderAll();" class="text-tert px-1">×</button>
-                  </div>`).join('')}</div>` : ''}
+                  </div>`;
+                }).join('')}</div>` : ''}
                 <div class="flex items-center gap-1.5 text-[11px]">
                   <button type="button" onclick="openScheduleModalForDraft('${list.id}', false)" class="flex-1 min-w-0 px-2 py-1.5 rounded-[8px] surface-secondary flex items-center gap-1 truncate text-left">
                     ${draft.recurrence && draft.recurrence.frequency !== 'none' ? `<svg class="w-3 h-3 shrink-0" style="color:${hex};" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>` : ''}
@@ -2193,9 +2269,11 @@
                     <span class="text-tert shrink-0">終了:</span>
                     <span class="font-semibold truncate tabular ${draft.dueDate ? '' : 'text-tert'}">${escapeHtml(dLabel)}</span>
                   </button>
-                  <button type="button" onclick="openDraftQuickDatePopover(event,'${list.id}')" class="px-2.5 py-1.5 rounded-[8px] font-semibold shrink-0 flex items-center gap-1" style="background:${hex}1e; color:${hex};" title="日付クイック設定">
-                    <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                    <span>クイック</span>
+                  <button type="button" onclick="openDraftQuickDatePopover(event,'${list.id}')" class="w-8 h-7 rounded-[8px] font-semibold shrink-0 flex items-center justify-center" style="background:${hex}1e; color:${hex};" title="日付クイック設定">
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                  </button>
+                  <button type="button" onclick="openDraftMemoModal('${list.id}')" class="w-8 h-7 rounded-[8px] shrink-0 flex items-center justify-center ${(draft.memo || '').trim() ? '' : 'surface-secondary text-sec'}" style="${(draft.memo || '').trim() ? `background:${hex}1e; color:${hex};` : ''}" title="新規タスクのメモ">
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
                   </button>
                 </div>
               </div>
@@ -2242,9 +2320,13 @@
               ${showListBadge ? `<div class="flex items-center gap-1 text-[10px] text-sec mb-0.5"><span class="w-1.5 h-1.5 rounded-full" style="background:${hex};"></span><span>${escapeHtml(list.title)}</span></div>` : ''}
               <div class="flex items-center w-full">
                 ${isFocus ? renderInlineTextarea(list.id, task.id, '', task.text, fontSize, targetColId, '') :
-                  `<div onclick="startInlineEdit(this,'${list.id}','${task.id}','',${fontSize},'${targetColId}','')" class="w-full cursor-text line-clamp-2 leading-[1.32] ${task.text ? (task.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${fontSize}px; ${task.text && !task.done && overdue ? 'color: var(--ios-red);' : ''}">${escapeHtml(task.text || 'タスク名を入力...')}</div>`}
+                  `<div onclick="scheduleInlineEditClick(this,'${list.id}','${task.id}','',${fontSize},'${targetColId}','')" ondblclick="openTaskDetailOnDblClick(event,'${list.id}','${task.id}','')" class="w-full cursor-text line-clamp-2 leading-[1.32] ${task.text ? (task.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${fontSize}px; ${task.text && !task.done && overdue ? 'color: var(--ios-red);' : ''}">${escapeHtml(task.text || 'タスク名を入力...')}</div>`}
               </div>
             </div>
+            ${(task.memo || '').trim() ? `
+              <button type="button" onclick="openTaskDetailModal('${list.id}','${task.id}','')" class="shrink-0 p-0.5" style="color:${hex};" title="メモを表示・編集">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+              </button>` : ''}
             ${(task.subtasks || []).length ? `
               <button type="button" onclick="toggleSubCollapsed('${list.id}','${task.id}')" class="px-1.5 py-0.5 rounded-[6px] text-[10px] font-semibold tabular surface-secondary text-sec shrink-0">
                 ${task.subtasksCollapsed ? '▸' : '▾'} ${subDone}/${task.subtasks.length}
@@ -2280,8 +2362,12 @@
                 <button type="button" onclick="toggleSubTask('${list.id}','${task.id}','${sub.id}')" class="shrink-0 flex items-center">${checkboxSvg(sub.done, hex, 16)}</button>
                 <div class="flex-1 min-w-0 flex items-center" style="min-height:${sMinH}px;">
                   ${sFocus ? renderInlineTextarea(list.id, task.id, sub.id, sub.text, sFont, targetColId, prevSubId) :
-                    `<div onclick="startInlineEdit(this,'${list.id}','${task.id}','${sub.id}',${sFont},'${targetColId}','${prevSubId}')" class="w-full cursor-text line-clamp-2 leading-[1.32] ${sub.text ? (sub.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${sFont}px; ${sub.text && !sub.done && sOver ? 'color: var(--ios-red);' : ''}">${escapeHtml(sub.text || 'サブタスクを入力...')}</div>`}
+                    `<div onclick="scheduleInlineEditClick(this,'${list.id}','${task.id}','${sub.id}',${sFont},'${targetColId}','${prevSubId}')" ondblclick="openTaskDetailOnDblClick(event,'${list.id}','${task.id}','${sub.id}')" class="w-full cursor-text line-clamp-2 leading-[1.32] ${sub.text ? (sub.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${sFont}px; ${sub.text && !sub.done && sOver ? 'color: var(--ios-red);' : ''}">${escapeHtml(sub.text || 'サブタスクを入力...')}</div>`}
                 </div>
+                ${(sub.memo || '').trim() ? `
+                  <button type="button" onclick="openTaskDetailModal('${list.id}','${task.id}','${sub.id}')" class="shrink-0 p-0.5" style="color:${hex};" title="メモを表示・編集">
+                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+                  </button>` : ''}
                 <button type="button" onclick="openQuickDatePopover(event,'${list.id}','${task.id}','${sub.id}')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none') ? 'font-semibold' : 'text-tert'}" style="${sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none') ? (sOver ? 'background: rgba(255,59,48,0.14); color: var(--ios-red);' : 'background: var(--bg-secondary); color: var(--text-secondary);') : ''}">
                   ${sub.recurrence && sub.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
                   ${sBadge ? escapeHtml(sBadge) : (sub.recurrence && sub.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(sub.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
@@ -2334,15 +2420,16 @@
         e.preventDefault();
         const before = input.value.slice(0, input.selectionStart);
         const after = input.value.slice(input.selectionEnd);
-        subs[idx] = before;
-        subs.splice(idx + 1, 0, after);
+        subs[idx] = { ...normalizeDraftSub(subs[idx]), text: before };
+        subs.splice(idx + 1, 0, normalizeDraftSub(after));
         draftFocusTargetAfterRender = { listId, idx: idx + 1, cursorPos: 0 };
         renderAll();
       } else if (e.key === 'Backspace' && input.selectionStart === 0 && input.selectionEnd === 0 && idx > 0) {
         e.preventDefault();
-        const prevText = subs[idx - 1] || '';
+        const prevObj = normalizeDraftSub(subs[idx - 1]);
+        const prevText = prevObj.text || '';
         const curText = input.value || '';
-        subs[idx - 1] = prevText + curText;
+        subs[idx - 1] = { ...prevObj, text: prevText + curText };
         subs.splice(idx, 1);
         draftFocusTargetAfterRender = { listId, idx: idx - 1, cursorPos: prevText.length };
         renderAll();
@@ -2372,7 +2459,7 @@
     }
     function addDraftSubTask(listId) {
       const subs = getDraft(listId).subtasks;
-      subs.push('');
+      subs.push(normalizeDraftSub(''));
       draftFocusTargetAfterRender = { listId, idx: subs.length - 1, cursorPos: 0 };
       renderAll();
     }
@@ -2487,30 +2574,34 @@
       const d = parseIso(iso) || new Date();
       return { year: d.getFullYear(), month: d.getMonth() };
     }
-    let addBtnLongPressTimer = null;
-    let addBtnLongPressFired = false;
+    let addBtnClickTimer = null;
     let lastClearedWebDraft = null;
-    function startAddBtnLongPress(ev, listId) {
-      cancelAddBtnLongPress();
-      addBtnLongPressFired = false;
-      addBtnLongPressTimer = setTimeout(() => {
-        addBtnLongPressTimer = null;
-        addBtnLongPressFired = true;
-        const cur = getDraft(listId);
-        const hasContent = (cur.text && cur.text.trim())
-          || (cur.subtasks && cur.subtasks.length > 0)
-          || !!cur.startDate
-          || !!cur.dueDate
-          || (cur.recurrence && cur.recurrence.frequency && cur.recurrence.frequency !== 'none');
-        if (!hasContent) return;
-        lastClearedWebDraft = { listId, draft: JSON.parse(JSON.stringify(cur)) };
-        state.draftNew[listId] = {
-          text: '', startDate: '', startTime: '', dueDate: '', dueTime: '',
-          recurrence: null, subtasks: []
-        };
-        renderAll();
-        showToastWithUndo('入力をクリアしました', restoreClearedWebDraft);
-      }, 450);
+    function handleAddBtnClick(ev, listId) {
+      clearTimeout(addBtnClickTimer);
+      addBtnClickTimer = setTimeout(() => {
+        addBtnClickTimer = null;
+        addTaskToList(listId);
+      }, 220);
+    }
+    function handleAddBtnDblClick(ev, listId) {
+      ev.preventDefault();
+      clearTimeout(addBtnClickTimer);
+      addBtnClickTimer = null;
+      const cur = getDraft(listId);
+      const hasContent = (cur.text && cur.text.trim())
+        || (cur.memo && cur.memo.trim())
+        || (cur.subtasks && cur.subtasks.length > 0)
+        || !!cur.startDate
+        || !!cur.dueDate
+        || (cur.recurrence && cur.recurrence.frequency && cur.recurrence.frequency !== 'none');
+      if (!hasContent) return;
+      lastClearedWebDraft = { listId, draft: JSON.parse(JSON.stringify(cur)) };
+      state.draftNew[listId] = {
+        text: '', memo: '', startDate: '', startTime: '', dueDate: '', dueTime: '',
+        recurrence: null, subtasks: []
+      };
+      renderAll();
+      showToastWithUndo('入力をクリアしました', restoreClearedWebDraft);
     }
     function restoreClearedWebDraft() {
       if (!lastClearedWebDraft) return;
@@ -2541,19 +2632,135 @@
       c.appendChild(el);
       setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 4500);
     }
-    function cancelAddBtnLongPress() {
-      if (addBtnLongPressTimer) {
-        clearTimeout(addBtnLongPressTimer);
-        addBtnLongPressTimer = null;
-      }
+    let inlineClickTimer = null;
+    function scheduleInlineEditClick(el, listId, taskId, subId, fontSize, colId, prevSubId) {
+      clearTimeout(inlineClickTimer);
+      inlineClickTimer = setTimeout(() => {
+        inlineClickTimer = null;
+        startInlineEdit(el, listId, taskId, subId, fontSize, colId, prevSubId);
+      }, 220);
     }
-    function handleAddBtnClick(ev, listId) {
-      if (addBtnLongPressFired) {
-        addBtnLongPressFired = false;
-        ev.preventDefault();
-        return;
+    function openTaskDetailOnDblClick(ev, listId, taskId, subId) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      clearTimeout(inlineClickTimer);
+      inlineClickTimer = null;
+      openTaskDetailModal(listId, taskId, subId);
+    }
+    let draftMemoListId = null;
+    function openDraftMemoModal(listId) {
+      draftMemoListId = listId;
+      const d = getDraft(listId);
+      const ta = document.getElementById('draft-memo-textarea');
+      if (ta) ta.value = d.memo || '';
+      document.getElementById('modal-draft-memo')?.classList.remove('hidden');
+      setTimeout(() => ta?.focus(), 60);
+    }
+    function closeDraftMemoModal() {
+      if (draftMemoListId) {
+        const ta = document.getElementById('draft-memo-textarea');
+        if (ta) getDraft(draftMemoListId).memo = ta.value;
+        draftMemoListId = null;
+        renderAll();
       }
-      addTaskToList(listId);
+      document.getElementById('modal-draft-memo')?.classList.add('hidden');
+    }
+    function saveDraftMemoModal() { closeDraftMemoModal(); }
+    function clearDraftMemoModal() {
+      const ta = document.getElementById('draft-memo-textarea');
+      if (ta) ta.value = '';
+      if (draftMemoListId) getDraft(draftMemoListId).memo = '';
+      renderAll();
+    }
+    let detailCtx = null;
+    function openTaskDetailModal(listId, taskId, subId) {
+      const list = todoLists().find(l => l.id === listId);
+      const task = list?.tasks.find(t => t.id === taskId);
+      const t = subId ? task?.subtasks?.find(s => s.id === subId) : task;
+      if (!t) return;
+      detailCtx = {
+        listId, taskId, subId: subId || '',
+        startDate: t.startDate || '', startTime: t.startTime || '',
+        dueDate: t.dueDate || '', dueTime: t.dueTime || '',
+        recurrence: t.recurrence ? { ...t.recurrence } : null
+      };
+      document.getElementById('detail-modal-heading').textContent = subId ? '子タスクの詳細編集' : 'タスクの詳細編集';
+      document.getElementById('detail-title-input').value = t.text || '';
+      document.getElementById('detail-memo-input').value = t.memo || '';
+      updateDetailScheduleLabels();
+      document.getElementById('modal-task-detail')?.classList.remove('hidden');
+    }
+    function updateDetailScheduleLabels() {
+      if (!detailCtx) return;
+      document.getElementById('detail-start-label').textContent = fmtJaDateTime(detailCtx.startDate, detailCtx.startTime) || '未選択';
+      document.getElementById('detail-due-label').textContent = fmtJaDateTime(detailCtx.dueDate, detailCtx.dueTime) || '未選択';
+    }
+    function closeTaskDetailModal() {
+      detailCtx = null;
+      document.getElementById('modal-task-detail')?.classList.add('hidden');
+    }
+    function openScheduleFromDetail(editingEnd) {
+      if (!detailCtx) return;
+      let startDate = detailCtx.startDate || '';
+      let dueDate = detailCtx.dueDate || '';
+      if (editingEnd && !dueDate) dueDate = todayIso();
+      if (!editingEnd && !startDate) startDate = todayIso();
+      const ym = initCalendarMonthFrom(editingEnd ? dueDate : startDate);
+      schedCtx = {
+        mode: 'detail', listId: detailCtx.listId, taskId: detailCtx.taskId, subId: detailCtx.subId,
+        title: document.getElementById('detail-title-input')?.value || '日時設定',
+        startDate, startTime: detailCtx.startTime || '',
+        dueDate, dueTime: detailCtx.dueTime || '',
+        recurrence: detailCtx.recurrence
+          ? { interval: 1, monthlyDayOfMonth: null, ...detailCtx.recurrence }
+          : { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' },
+        editingEnd, calYear: ym.year, calMonth: ym.month
+      };
+      renderScheduleModal();
+      document.getElementById('modal-schedule').classList.remove('hidden');
+    }
+    function saveTaskDetailModal() {
+      if (!detailCtx) return;
+      const list = todoLists().find(l => l.id === detailCtx.listId);
+      const task = list?.tasks.find(t => t.id === detailCtx.taskId);
+      const target = detailCtx.subId ? task?.subtasks?.find(s => s.id === detailCtx.subId) : task;
+      if (!target) { closeTaskDetailModal(); return; }
+      const newTitle = (document.getElementById('detail-title-input').value || '').trim();
+      const newMemo = (document.getElementById('detail-memo-input').value || '').trim();
+      pushHistory();
+      if (newTitle) target.text = newTitle;
+      if (newMemo) target.memo = newMemo; else delete target.memo;
+      target.startDate = detailCtx.startDate || undefined;
+      target.startTime = detailCtx.startDate && detailCtx.startTime ? detailCtx.startTime : undefined;
+      target.dueDate = detailCtx.dueDate || undefined;
+      target.dueTime = detailCtx.dueDate && detailCtx.dueTime ? detailCtx.dueTime : undefined;
+      if (detailCtx.recurrence && detailCtx.recurrence.frequency !== 'none') target.recurrence = detailCtx.recurrence;
+      else delete target.recurrence;
+      if (!detailCtx.subId) applySortIfNeeded(list);
+      persistData();
+      closeTaskDetailModal();
+      renderAll();
+      showToast('タスクを更新しました', 'success');
+    }
+    function openScheduleModalForDraftSub(listId, subIdx) {
+      const subs = getDraft(listId).subtasks;
+      const st = normalizeDraftSub(subs[subIdx]);
+      subs[subIdx] = st;
+      let startDate = st.startDate || '';
+      let dueDate = st.dueDate || '';
+      if (!startDate) startDate = todayIso();
+      const ym = initCalendarMonthFrom(startDate);
+      schedCtx = {
+        mode: 'draftSub', listId, subIdx, title: '子タスクの日時設定',
+        startDate, startTime: st.startTime || '',
+        dueDate, dueTime: st.dueTime || '',
+        recurrence: st.recurrence
+          ? { interval: 1, monthlyDayOfMonth: null, ...st.recurrence }
+          : { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' },
+        editingEnd: false, calYear: ym.year, calMonth: ym.month
+      };
+      renderScheduleModal();
+      document.getElementById('modal-schedule').classList.remove('hidden');
     }
     function openScheduleModalForTask(listId, taskId, subId) {
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
@@ -2868,6 +3075,13 @@
       if (schedCtx.mode === 'draft') {
         const dr = getDraft(schedCtx.listId);
         dr.startDate = s; dr.startTime = st; dr.dueDate = d; dr.dueTime = dt; dr.recurrence = rec || null;
+      } else if (schedCtx.mode === 'draftSub') {
+        const dr = getDraft(schedCtx.listId);
+        const stObj = normalizeDraftSub(dr.subtasks[schedCtx.subIdx]);
+        dr.subtasks[schedCtx.subIdx] = { ...stObj, startDate: s, startTime: st, dueDate: d, dueTime: dt, recurrence: rec || null };
+      } else if (schedCtx.mode === 'detail' && detailCtx) {
+        detailCtx.startDate = s; detailCtx.startTime = st; detailCtx.dueDate = d; detailCtx.dueTime = dt; detailCtx.recurrence = rec || null;
+        updateDetailScheduleLabels();
       } else {
         const list = todoLists().find(l => l.id === schedCtx.listId);
         const task = list?.tasks.find(t => t.id === schedCtx.taskId);
@@ -3003,7 +3217,7 @@
       renderAll();
     }
     function updateHeaderDensityUI() {
-      const n = Math.max(0, Math.min(100, Number(state.prefs.density) || 65));
+      const n = Math.max(0, Math.min(100, Number.isFinite(Number(state.prefs.density)) ? Number(state.prefs.density) : 65));
       const slider = document.getElementById('header-density-slider');
       const valEl = document.getElementById('header-density-val');
       const badge = document.getElementById('header-density-badge');
