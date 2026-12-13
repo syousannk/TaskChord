@@ -145,9 +145,12 @@ function renderAccountModalState() {
     if (provEl) provEl.textContent = providerLabel;
     if (editNameInput && !editNameInput.value) editNameInput.value = currentUser.displayName || '';
     if (editEmailInput && !editEmailInput.value) editEmailInput.value = currentUser.email || '';
+    if (editNameInput) editNameInput.dataset.orig = currentUser.displayName || '';
+    if (editEmailInput) editEmailInput.dataset.orig = currentUser.email || '';
 
     if (emailPwBlock) emailPwBlock.classList.toggle('hidden', !isPasswordUser);
     if (deletePwWrap) deletePwWrap.classList.toggle('hidden', !isPasswordUser);
+    window.TodoFirebase?.syncAccountEditButtons?.();
   } else {
     guestPanel.classList.remove('hidden');
     memberPanel.classList.add('hidden');
@@ -360,13 +363,38 @@ window.TodoFirebase = {
     }
   },
 
+  syncAccountEditButtons() {
+    const nameInput = document.getElementById('fb-edit-name');
+    const nameBtn = document.getElementById('fb-edit-name-btn');
+    if (nameInput && nameBtn) {
+      const origName = (nameInput.dataset.orig ?? currentUser?.displayName ?? '').trim();
+      const curName = (nameInput.value || '').trim();
+      nameBtn.disabled = !curName || curName === origName;
+    }
+    const curPw = document.getElementById('fb-current-password')?.value || '';
+    const emailInput = document.getElementById('fb-edit-email');
+    const emailBtn = document.getElementById('fb-edit-email-btn');
+    if (emailInput && emailBtn) {
+      const origEmail = (emailInput.dataset.orig ?? currentUser?.email ?? '').trim();
+      const curEmail = (emailInput.value || '').trim();
+      emailBtn.disabled = !curEmail || curEmail === origEmail || !curPw;
+    }
+    const newPw = document.getElementById('fb-new-password')?.value || '';
+    const pwBtn = document.getElementById('fb-edit-pw-btn');
+    if (pwBtn) {
+      pwBtn.disabled = !curPw || newPw.length < 6;
+    }
+  },
+
   async updateDisplayName() {
     if (!currentUser) return;
     const newName = (document.getElementById('fb-edit-name')?.value || '').trim();
     try {
       await updateProfile(currentUser, { displayName: newName });
+      const nameInput = document.getElementById('fb-edit-name');
+      if (nameInput) nameInput.dataset.orig = newName;
       updateHeaderAccountUI();
-      toast('表示名を更新しました', 'success');
+      toast('表示名を変更しました', 'success');
     } catch (e) {
       toast(friendlyAuthError(e), 'error');
     }
@@ -404,6 +432,7 @@ window.TodoFirebase = {
       await updatePassword(currentUser, newPw);
       const pwEl = document.getElementById('fb-new-password');
       if (pwEl) pwEl.value = '';
+      this.syncAccountEditButtons();
       toast('パスワードを変更しました', 'success');
     } catch (e) {
       toast(friendlyAuthError(e), 'error');
