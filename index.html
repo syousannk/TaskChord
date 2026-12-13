@@ -97,29 +97,34 @@
     .drop-parent-after::after {
       content: "";
       position: absolute;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: var(--ios-blue);
+      left: 6px;
+      right: 6px;
+      height: 7px;
+      background:
+        radial-gradient(circle 3.5px at 3.5px center, var(--text-primary) 95%, transparent 100%),
+        radial-gradient(circle 3.5px at calc(100% - 3.5px) center, var(--text-primary) 95%, transparent 100%),
+        linear-gradient(var(--text-primary), var(--text-primary)) center / calc(100% - 7px) 2.5px no-repeat;
       pointer-events: none;
       z-index: 20;
     }
-    .drop-parent-before::before { top: -1.5px; }
-    .drop-parent-after::after { bottom: -1.5px; }
+    .drop-parent-before::before { top: -3.5px; }
+    .drop-parent-after::after { bottom: -3.5px; }
     .drop-sub-before::before,
     .drop-sub-after::after {
       content: "";
       position: absolute;
-      left: 28px;
-      right: 12px;
-      height: 3px;
-      background: var(--ios-blue);
-      border-radius: 2px;
+      left: 26px;
+      right: 8px;
+      height: 7px;
+      background:
+        radial-gradient(circle 3.5px at 3.5px center, var(--text-primary) 95%, transparent 100%),
+        radial-gradient(circle 3.5px at calc(100% - 3.5px) center, var(--text-primary) 95%, transparent 100%),
+        linear-gradient(var(--text-primary), var(--text-primary)) center / calc(100% - 7px) 2.5px no-repeat;
       pointer-events: none;
       z-index: 20;
     }
-    .drop-sub-before::before { top: -1.5px; }
-    .drop-sub-after::after { bottom: -1.5px; }
+    .drop-sub-before::before { top: -3.5px; }
+    .drop-sub-after::after { bottom: -3.5px; }
 
     /* iOS風トグルスイッチ */
     input.ios-switch {
