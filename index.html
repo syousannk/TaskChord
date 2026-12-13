@@ -132,15 +132,25 @@
       background-color: #34c759 !important;
     }
     .dark input.ios-switch:checked {
-      background-color: #30d158 !important;
+      background-color: #ffffff !important;
     }
     input.ios-switch::after {
       content: ""; position: absolute; top: 2px; left: 2px;
       width: 22px; height: 22px; border-radius: 50%;
       background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.22);
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+    }
+    .dark input.ios-switch:checked::after {
+      background-color: #111113 !important;
     }
     input.ios-switch:checked::after { transform: translateX(18px); }
+    @media (min-width: 768px) {
+      #columns-container {
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+      }
+    }
 
     /* 設定項目の「i」インフォメーションアイコン＆ホバーツールチップ */
     .info-tip-icon {
@@ -281,8 +291,8 @@
   <div id="desktop-filter-bar" class="hidden md:flex items-center gap-2 px-3 h-11 chrome-bar hairline-b overflow-x-auto thin-scroll shrink-0 z-20"></div>
 
   <!-- メインエリア：PCは横並びマルチカラム、スマホは1タブ表示 -->
-  <main id="board-root" class="flex-1 overflow-hidden relative flex flex-col">
-    <div id="columns-container" class="w-full h-full flex flex-col md:flex-row md:gap-3 md:p-3 md:overflow-x-auto thin-scroll"></div>
+  <main id="board-root" class="flex-1 min-w-0 min-h-0 overflow-hidden relative flex flex-col">
+    <div id="columns-container" class="w-full h-full min-w-0 min-h-0 flex flex-col md:flex-row md:gap-3 md:p-3 md:overflow-x-auto thin-scroll"></div>
   </main>
 
   <!-- スマホ専用 下部タブバー（iPhoneアプリと同一構造） -->
@@ -2089,7 +2099,7 @@
             return l ? [{ kind: 'list', id: l.id, data: l }] : [];
           })();
 
-      const colWidthStyle = isDesktop ? `width:${colW}px;` : '';
+      const colWidthStyle = isDesktop ? `width:${colW}px; min-width:${colW}px; flex: 0 0 ${colW}px;` : '';
 
       container.innerHTML = columnsToRender.map(col => {
         if (col.kind === 'smart') {
@@ -2479,21 +2489,57 @@
     }
     let addBtnLongPressTimer = null;
     let addBtnLongPressFired = false;
+    let lastClearedWebDraft = null;
     function startAddBtnLongPress(ev, listId) {
       cancelAddBtnLongPress();
       addBtnLongPressFired = false;
       addBtnLongPressTimer = setTimeout(() => {
         addBtnLongPressTimer = null;
         addBtnLongPressFired = true;
-        if (confirm('入力をクリアしますか？\n（タスク名・子タスク・開始日時・終了日時をクリアします）')) {
-          state.draftNew[listId] = {
-            text: '', startDate: '', startTime: '', dueDate: '', dueTime: '',
-            recurrence: null, subtasks: []
-          };
-          renderAll();
-          showToast('入力をクリアしました', 'info');
-        }
+        const cur = getDraft(listId);
+        const hasContent = (cur.text && cur.text.trim())
+          || (cur.subtasks && cur.subtasks.length > 0)
+          || !!cur.startDate
+          || !!cur.dueDate
+          || (cur.recurrence && cur.recurrence.frequency && cur.recurrence.frequency !== 'none');
+        if (!hasContent) return;
+        lastClearedWebDraft = { listId, draft: JSON.parse(JSON.stringify(cur)) };
+        state.draftNew[listId] = {
+          text: '', startDate: '', startTime: '', dueDate: '', dueTime: '',
+          recurrence: null, subtasks: []
+        };
+        renderAll();
+        showToastWithUndo('入力をクリアしました', restoreClearedWebDraft);
       }, 450);
+    }
+    function restoreClearedWebDraft() {
+      if (!lastClearedWebDraft) return;
+      const { listId, draft } = lastClearedWebDraft;
+      lastClearedWebDraft = null;
+      state.draftNew[listId] = draft;
+      renderAll();
+      showToast('入力を元に戻しました', 'info');
+    }
+    function showToastWithUndo(message, onUndo) {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center gap-2.5 pl-4 pr-2 py-1.5 rounded-full text-[12px] font-semibold';
+      el.style.background = 'var(--mono-btn-bg)';
+      el.style.color = 'var(--mono-btn-fg)';
+      el.style.boxShadow = '0 8px 24px rgba(0,0,0,0.22)';
+      const span = document.createElement('span');
+      span.textContent = message;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = '元に戻す';
+      btn.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer';
+      btn.style.background = 'var(--mono-btn-fg)';
+      btn.style.color = 'var(--mono-btn-bg)';
+      btn.onclick = () => { el.remove(); onUndo(); };
+      el.appendChild(span);
+      el.appendChild(btn);
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 4500);
     }
     function cancelAddBtnLongPress() {
       if (addBtnLongPressTimer) {
