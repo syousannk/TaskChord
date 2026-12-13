@@ -2372,16 +2372,16 @@
     function autoGrowInlineEditor(ta) {
       if (!ta) return;
       ta.style.height = 'auto';
-      ta.style.height = Math.max(ta.scrollHeight, 36) + 'px';
+      ta.style.height = ta.scrollHeight + 'px';
     }
     function renderInlineTextarea(listId, taskId, subId, text, fontSize, colId, prevSubId) {
       const cId = colId || listId;
       const pSub = prevSubId || '';
-      return `<textarea id="active-inline-editor" data-edit-list="${listId}" data-edit-task="${taskId}" data-edit-sub="${subId || ''}" rows="2" placeholder="${subId ? 'サブタスクを入力...' : 'タスク名を入力...'}"
+      return `<textarea id="active-inline-editor" data-edit-list="${listId}" data-edit-task="${taskId}" data-edit-sub="${subId || ''}" rows="1" placeholder="${subId ? 'サブタスクを入力...' : 'タスク名を入力...'}"
         oninput="autoGrowInlineEditor(this)"
         onkeydown="handleInlineKeydown(event,'${listId}','${taskId}','${subId}','${cId}','${pSub}')"
         onblur="commitInlineEdit('${listId}','${taskId}','${subId}', this.value)"
-        class="w-full bg-transparent outline-none resize-none overflow-hidden leading-[1.32]" style="font-size:${fontSize}px; border-bottom: 1.5px solid var(--ios-blue);">${escapeHtml(text || '')}</textarea>`;
+        class="w-full block bg-transparent outline-none resize-none overflow-hidden leading-[1.32]" style="font-size:${fontSize}px; border-bottom: 1.5px solid var(--ios-blue);">${escapeHtml(text || '')}</textarea>`;
     }
     function startInlineEdit(el, listId, taskId, subId, fontSize, colId, prevSubId) {
       const list = todoLists().find(l => l.id === listId);
