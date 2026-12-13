@@ -2310,7 +2310,7 @@
               ${showListBadge ? `<div class="flex items-center gap-1 text-[10px] text-sec mb-0.5"><span class="w-1.5 h-1.5 rounded-full" style="background:${hex};"></span><span>${escapeHtml(list.title)}</span></div>` : ''}
               <div class="flex items-center w-full">
                 ${isFocus ? renderInlineTextarea(list.id, task.id, '', task.text, fontSize, targetColId, '') :
-                  `<div onclick="scheduleInlineEditClick(this,'${list.id}','${task.id}','',${fontSize},'${targetColId}','')" ondblclick="openTaskDetailOnDblClick(event,'${list.id}','${task.id}','')" class="w-full cursor-text whitespace-pre-wrap break-words leading-[1.32] ${task.text ? (task.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${fontSize}px; ${task.text && !task.done && overdue ? 'color: var(--ios-red);' : ''}">${escapeHtml(task.text || 'タスク名を入力...')}</div>`}
+                  `<div onclick="scheduleInlineEditClick(event,this,'${list.id}','${task.id}','',${fontSize},'${targetColId}','')" ondblclick="openTaskDetailOnDblClick(event,'${list.id}','${task.id}','')" class="w-full cursor-text whitespace-pre-wrap break-words leading-[1.32] ${task.text ? (task.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${fontSize}px; ${task.text && !task.done && overdue ? 'color: var(--ios-red);' : ''}">${escapeHtml(task.text || 'タスク名を入力...')}</div>`}
               </div>
             </div>
             ${(task.memo || '').trim() ? `
@@ -2352,7 +2352,7 @@
                 <button type="button" onclick="toggleSubTask('${list.id}','${task.id}','${sub.id}')" class="shrink-0 flex items-center">${checkboxSvg(sub.done, hex, 16)}</button>
                 <div class="flex-1 min-w-0 flex items-center" style="min-height:${sMinH}px;">
                   ${sFocus ? renderInlineTextarea(list.id, task.id, sub.id, sub.text, sFont, targetColId, prevSubId) :
-                    `<div onclick="scheduleInlineEditClick(this,'${list.id}','${task.id}','${sub.id}',${sFont},'${targetColId}','${prevSubId}')" ondblclick="openTaskDetailOnDblClick(event,'${list.id}','${task.id}','${sub.id}')" class="w-full cursor-text whitespace-pre-wrap break-words leading-[1.32] ${sub.text ? (sub.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${sFont}px; ${sub.text && !sub.done && sOver ? 'color: var(--ios-red);' : ''}">${escapeHtml(sub.text || 'サブタスクを入力...')}</div>`}
+                    `<div onclick="scheduleInlineEditClick(event,this,'${list.id}','${task.id}','${sub.id}',${sFont},'${targetColId}','${prevSubId}')" ondblclick="openTaskDetailOnDblClick(event,'${list.id}','${task.id}','${sub.id}')" class="w-full cursor-text whitespace-pre-wrap break-words leading-[1.32] ${sub.text ? (sub.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${sFont}px; ${sub.text && !sub.done && sOver ? 'color: var(--ios-red);' : ''}">${escapeHtml(sub.text || 'サブタスクを入力...')}</div>`}
                 </div>
                 ${(sub.memo || '').trim() ? `
                   <button type="button" onclick="openTaskDetailModal('${list.id}','${task.id}','${sub.id}')" class="shrink-0 p-0.5" style="color:${hex};" title="メモを表示・編集">
@@ -2383,7 +2383,85 @@
         onblur="commitInlineEdit('${listId}','${taskId}','${subId}', this.value)"
         class="w-full block bg-transparent outline-none resize-none overflow-hidden leading-[1.32]" style="font-size:${fontSize}px; border-bottom: 1.5px solid var(--ios-blue);">${escapeHtml(text || '')}</textarea>`;
     }
-    function startInlineEdit(el, listId, taskId, subId, fontSize, colId, prevSubId) {
+    function getClickCharOffsetInElement(el, clientX, clientY) {
+      if (!el || typeof clientX !== 'number' || typeof clientY !== 'number') return null;
+      let node = null, offset = 0;
+      if (document.caretRangeFromPoint) {
+        const range = document.caretRangeFromPoint(clientX, clientY);
+        if (range && el.contains(range.startContainer)) {
+          node = range.startContainer;
+          offset = range.startOffset;
+        }
+      } else if (document.caretPositionFromPoint) {
+        const pos = document.caretPositionFromPoint(clientX, clientY);
+        if (pos && el.contains(pos.offsetNode)) {
+          node = pos.offsetNode;
+          offset = pos.offset;
+        }
+      }
+      if (!node) return null;
+      if (node.nodeType === Node.TEXT_NODE) {
+        let total = 0;
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let cur;
+        while ((cur = walker.nextNode())) {
+          if (cur === node) return total + offset;
+          total += cur.nodeValue.length;
+        }
+      }
+      return offset;
+    }
+    function isCaretOnVisualEdge(ta, dir) {
+      const val = ta.value || '';
+      if (!val) return true;
+      const cs = window.getComputedStyle(ta);
+      let mirror = document.getElementById('__ta-caret-mirror');
+      if (!mirror) {
+        mirror = document.createElement('div');
+        mirror.id = '__ta-caret-mirror';
+        mirror.style.position = 'fixed';
+        mirror.style.visibility = 'hidden';
+        mirror.style.pointerEvents = 'none';
+        mirror.style.top = '-9999px';
+        mirror.style.left = '-9999px';
+        mirror.style.whiteSpace = 'pre-wrap';
+        mirror.style.wordBreak = 'break-word';
+        mirror.style.overflowWrap = 'break-word';
+        document.body.appendChild(mirror);
+      }
+      mirror.style.width = ta.clientWidth + 'px';
+      mirror.style.font = cs.font;
+      mirror.style.fontSize = cs.fontSize;
+      mirror.style.lineHeight = cs.lineHeight;
+      mirror.style.letterSpacing = cs.letterSpacing;
+      mirror.style.padding = cs.padding;
+      mirror.style.boxSizing = cs.boxSizing;
+
+      const idx = dir < 0 ? ta.selectionStart : ta.selectionEnd;
+      const before = val.slice(0, idx);
+      const after = val.slice(idx);
+      mirror.textContent = '';
+      const startMarker = document.createElement('span');
+      startMarker.textContent = '\u200b';
+      const caretMarker = document.createElement('span');
+      caretMarker.textContent = '\u200b';
+      const endMarker = document.createElement('span');
+      endMarker.textContent = '\u200b';
+      mirror.appendChild(startMarker);
+      mirror.appendChild(document.createTextNode(before));
+      mirror.appendChild(caretMarker);
+      mirror.appendChild(document.createTextNode(after));
+      mirror.appendChild(endMarker);
+
+      const lineH = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) * 1.32) || 18;
+      const tol = lineH * 0.45;
+      if (dir < 0) {
+        return (caretMarker.offsetTop - startMarker.offsetTop) <= tol;
+      } else {
+        return (endMarker.offsetTop - caretMarker.offsetTop) <= tol;
+      }
+    }
+    function startInlineEdit(el, listId, taskId, subId, fontSize, colId, prevSubId, clickOffset) {
       const list = todoLists().find(l => l.id === listId);
       const task = list?.tasks.find(t => t.id === taskId);
       const curText = subId ? (task?.subtasks?.find(s => s.id === subId)?.text || '') : (task?.text || '');
@@ -2393,7 +2471,10 @@
       if (ta) {
         autoGrowInlineEditor(ta);
         ta.focus({ preventScroll: true });
-        ta.setSelectionRange(ta.value.length, ta.value.length);
+        const pos = (typeof clickOffset === 'number' && curText.length > 0)
+          ? Math.max(0, Math.min(clickOffset, ta.value.length))
+          : ta.value.length;
+        ta.setSelectionRange(pos, pos);
       }
     }
     function getVisibleEditableChainForColumn(colId, fallbackListId) {
@@ -2445,11 +2526,7 @@
         }
       } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         const dir = e.key === 'ArrowUp' ? -1 : 1;
-        const val = ta.value || '';
-        const atEdge = dir < 0
-          ? !val.slice(0, ta.selectionStart).includes('\n')
-          : !val.slice(ta.selectionEnd).includes('\n');
-        if (!atEdge) return;
+        if (!isCaretOnVisualEdge(ta, dir)) return;
         const chain = getVisibleEditableChainForColumn(colId, listId);
         const curIdx = chain.findIndex(item => item.listId === listId && item.taskId === taskId && item.subId === (subId || ''));
         const nextIdx = curIdx + dir;
@@ -2458,7 +2535,13 @@
           ta.onblur = null;
           commitInlineEdit(listId, taskId, subId, ta.value);
           const target = chain[nextIdx];
-          focusTargetAfterRender = { listId: target.listId, taskId: target.taskId, subId: target.subId, colId: colId || target.listId };
+          focusTargetAfterRender = {
+            listId: target.listId,
+            taskId: target.taskId,
+            subId: target.subId,
+            colId: colId || target.listId,
+            cursorPos: dir > 0 ? 0 : undefined
+          };
           renderAll();
         }
       }
@@ -2717,11 +2800,12 @@
       setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 4500);
     }
     let inlineClickTimer = null;
-    function scheduleInlineEditClick(el, listId, taskId, subId, fontSize, colId, prevSubId) {
+    function scheduleInlineEditClick(ev, el, listId, taskId, subId, fontSize, colId, prevSubId) {
+      const clickOffset = getClickCharOffsetInElement(el, ev?.clientX, ev?.clientY);
       clearTimeout(inlineClickTimer);
       inlineClickTimer = setTimeout(() => {
         inlineClickTimer = null;
-        startInlineEdit(el, listId, taskId, subId, fontSize, colId, prevSubId);
+        startInlineEdit(el, listId, taskId, subId, fontSize, colId, prevSubId, clickOffset);
       }, 220);
     }
     function openTaskDetailOnDblClick(ev, listId, taskId, subId) {
