@@ -174,6 +174,38 @@
       pointer-events: none;
     }
 
+    /* リッチメモエディタ＆書式ツールバー */
+    .rich-memo-toolbar {
+      display: flex; align-items: center; gap: 4px; padding: 4px 6px;
+      border-radius: 9px; background: var(--bg-secondary);
+    }
+    .rich-memo-btn {
+      width: 30px; height: 26px; border-radius: 7px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; color: var(--text-primary);
+      background: var(--bg-surface); transition: all 0.14s ease; cursor: pointer;
+    }
+    .rich-memo-btn:hover { opacity: 0.85; }
+    .rich-memo-btn.active {
+      background: var(--mono-btn-bg); color: var(--mono-btn-fg);
+    }
+    .rich-memo-editor {
+      width: 100%; min-height: 108px; max-height: 240px; overflow-y: auto;
+      padding: 10px 12px; font-size: 13px; line-height: 1.55;
+      border-radius: 10px; background: var(--bg-secondary); color: var(--text-primary);
+      outline: none; white-space: pre-wrap; word-break: break-word;
+    }
+    .rich-memo-editor:empty::before {
+      content: attr(data-placeholder); color: var(--text-tertiary); pointer-events: none;
+    }
+    .rich-memo-editor ul { list-style: disc; padding-left: 1.35em; margin: 2px 0; }
+    .rich-memo-editor ol { list-style: decimal; padding-left: 1.45em; margin: 2px 0; }
+    .rich-memo-editor li { margin: 1px 0; }
+    .rich-memo-editor b, .rich-memo-editor strong { font-weight: 700; }
+    .rich-memo-editor i, .rich-memo-editor em { font-style: italic; }
+    .rich-memo-editor u { text-decoration: underline; }
+    .rich-memo-editor s, .rich-memo-editor del, .rich-memo-editor strike { text-decoration: line-through; }
+
     /* iOS風セグメントコントロール */
     .ios-segmented {
       display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
@@ -341,7 +373,20 @@
               <span class="text-[12px] font-semibold text-sec">メモ</span>
               <button type="button" onclick="clearDetailMemo()" class="text-[11px] font-semibold px-2 py-0.5 rounded-[6px]" style="color: var(--ios-red);">クリア</button>
             </div>
-            <textarea id="detail-memo-input" rows="4" placeholder="メモを入力..." class="w-full p-2.5 text-[13px] rounded-[10px] surface-secondary outline-none resize-y leading-relaxed"></textarea>
+            <div class="rich-memo-toolbar" data-rich-toolbar="detail-memo-input">
+              <button type="button" data-cmd="bold" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('detail-memo-input','bold')" class="rich-memo-btn" title="太字"><b>B</b></button>
+              <button type="button" data-cmd="italic" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('detail-memo-input','italic')" class="rich-memo-btn" title="斜体"><i>I</i></button>
+              <button type="button" data-cmd="underline" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('detail-memo-input','underline')" class="rich-memo-btn" title="下線"><u>U</u></button>
+              <button type="button" data-cmd="strikeThrough" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('detail-memo-input','strikeThrough')" class="rich-memo-btn" title="取り消し線"><s>S</s></button>
+              <span class="w-[1px] h-4 mx-0.5" style="background: var(--separator);"></span>
+              <button type="button" data-cmd="insertUnorderedList" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('detail-memo-input','insertUnorderedList')" class="rich-memo-btn" title="記号リスト">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/></svg>
+              </button>
+              <button type="button" data-cmd="insertOrderedList" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('detail-memo-input','insertOrderedList')" class="rich-memo-btn" title="番号リスト">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" stroke-width="1.8"/></svg>
+              </button>
+            </div>
+            <div id="detail-memo-input" contenteditable="true" data-placeholder="メモを入力..." onkeyup="syncRichMemoToolbar('detail-memo-input')" onmouseup="syncRichMemoToolbar('detail-memo-input')" onfocus="syncRichMemoToolbar('detail-memo-input')" class="rich-memo-editor thin-scroll"></div>
           </div>
         </div>
 
@@ -874,9 +919,22 @@
         <span id="draft-memo-heading" class="font-semibold text-[15px]">新規タスクのメモ</span>
         <button type="button" onclick="closeDraftMemoModal()" class="min-w-[44px] text-right text-[14px] font-semibold" style="color: var(--ios-blue);">完了</button>
       </div>
-      <div class="p-4 space-y-3">
-        <textarea id="draft-memo-textarea" rows="6" placeholder="タスクのメモを入力..." class="w-full p-3 text-[13px] rounded-[12px] surface hairline outline-none resize-y leading-relaxed"></textarea>
-        <div class="flex items-center justify-between gap-2">
+      <div class="p-4 space-y-2.5">
+        <div class="rich-memo-toolbar" data-rich-toolbar="draft-memo-textarea">
+          <button type="button" data-cmd="bold" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('draft-memo-textarea','bold')" class="rich-memo-btn" title="太字"><b>B</b></button>
+          <button type="button" data-cmd="italic" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('draft-memo-textarea','italic')" class="rich-memo-btn" title="斜体"><i>I</i></button>
+          <button type="button" data-cmd="underline" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('draft-memo-textarea','underline')" class="rich-memo-btn" title="下線"><u>U</u></button>
+          <button type="button" data-cmd="strikeThrough" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('draft-memo-textarea','strikeThrough')" class="rich-memo-btn" title="取り消し線"><s>S</s></button>
+          <span class="w-[1px] h-4 mx-0.5" style="background: var(--separator);"></span>
+          <button type="button" data-cmd="insertUnorderedList" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('draft-memo-textarea','insertUnorderedList')" class="rich-memo-btn" title="記号リスト">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/></svg>
+          </button>
+          <button type="button" data-cmd="insertOrderedList" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('draft-memo-textarea','insertOrderedList')" class="rich-memo-btn" title="番号リスト">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" stroke-width="1.8"/></svg>
+          </button>
+        </div>
+        <div id="draft-memo-textarea" contenteditable="true" data-placeholder="タスクのメモを入力..." onkeyup="syncRichMemoToolbar('draft-memo-textarea')" onmouseup="syncRichMemoToolbar('draft-memo-textarea')" onfocus="syncRichMemoToolbar('draft-memo-textarea')" class="rich-memo-editor surface hairline thin-scroll" style="min-height: 150px;"></div>
+        <div class="flex items-center justify-between gap-2 pt-0.5">
           <button type="button" onclick="clearDraftMemoModal()" class="px-3.5 py-2 rounded-[10px] text-[13px] font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">クリア</button>
           <button type="button" onclick="saveDraftMemoModal()" class="px-5 py-2 rounded-[10px] text-[13px] font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">完了</button>
         </div>
@@ -1479,14 +1537,14 @@
         id: `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
         text: s.text.trim(),
         done: false,
-        memo: (s.memo || '').trim() || undefined,
+        memo: hasVisibleMemoContent(s.memo) ? sanitizeRichMemoHtml(s.memo) : undefined,
         startDate: s.startDate || undefined,
         startTime: s.startDate && s.startTime ? s.startTime : undefined,
         dueDate: s.dueDate || undefined,
         dueTime: s.dueDate && s.dueTime ? s.dueTime : undefined,
         recurrence: (s.recurrence && s.recurrence.frequency !== 'none') ? s.recurrence : undefined
       }));
-      const memoText = (draft.memo || '').trim();
+      const memoText = hasVisibleMemoContent(draft.memo) ? sanitizeRichMemoHtml(draft.memo) : '';
       const newTask = {
         id: `task-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
         text, done: false,
@@ -2234,7 +2292,7 @@
                   const st = normalizeDraftSub(rawSt);
                   draft.subtasks[idx] = st;
                   const subBadge = badgeText(st.startDate, st.startTime, st.dueDate, st.dueTime);
-                  const subHasMemo = Boolean((st.memo || '').trim());
+                  const subHasMemo = hasVisibleMemoContent(st.memo);
                   return `
                   <div class="flex items-center gap-1">
                     <span class="text-tert text-[10px]">↳</span>
@@ -2262,7 +2320,7 @@
                   <button type="button" onclick="openDraftQuickDatePopover(event,'${list.id}')" class="w-8 h-7 rounded-[8px] font-semibold shrink-0 flex items-center justify-center ${(draft.startDate || draft.dueDate) ? '' : 'surface-secondary'}" style="${(draft.startDate || draft.dueDate) ? `background:${hex}1e; color:${hex};` : ''}" title="日付クイック設定">
                     <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                   </button>
-                  <button type="button" onclick="openDraftMemoModal('${list.id}')" class="w-8 h-7 rounded-[8px] shrink-0 flex items-center justify-center ${(draft.memo || '').trim() ? '' : 'surface-secondary text-sec'}" style="${(draft.memo || '').trim() ? `background:${hex}1e; color:${hex};` : ''}" title="新規タスクのメモ">
+                  <button type="button" onclick="openDraftMemoModal('${list.id}')" class="w-8 h-7 rounded-[8px] shrink-0 flex items-center justify-center ${hasVisibleMemoContent(draft.memo) ? '' : 'surface-secondary text-sec'}" style="${hasVisibleMemoContent(draft.memo) ? `background:${hex}1e; color:${hex};` : ''}" title="新規タスクのメモ">
                     <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
                   </button>
                 </div>
@@ -2313,7 +2371,7 @@
                   `<div onclick="scheduleInlineEditClick(event,this,'${list.id}','${task.id}','',${fontSize},'${targetColId}','')" ondblclick="openTaskDetailOnDblClick(event,'${list.id}','${task.id}','')" class="w-full cursor-text whitespace-pre-wrap break-words leading-[1.32] ${task.text ? (task.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${fontSize}px; ${task.text && !task.done && overdue ? 'color: var(--ios-red);' : ''}">${escapeHtml(task.text || 'タスク名を入力...')}</div>`}
               </div>
             </div>
-            ${(task.memo || '').trim() ? `
+            ${hasVisibleMemoContent(task.memo) ? `
               <button type="button" onclick="openTaskDetailModal('${list.id}','${task.id}','')" class="shrink-0 p-0.5" style="color:${hex};" title="メモを表示・編集">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
               </button>` : ''}
@@ -2354,7 +2412,7 @@
                   ${sFocus ? renderInlineTextarea(list.id, task.id, sub.id, sub.text, sFont, targetColId, prevSubId) :
                     `<div onclick="scheduleInlineEditClick(event,this,'${list.id}','${task.id}','${sub.id}',${sFont},'${targetColId}','${prevSubId}')" ondblclick="openTaskDetailOnDblClick(event,'${list.id}','${task.id}','${sub.id}')" class="w-full cursor-text whitespace-pre-wrap break-words leading-[1.32] ${sub.text ? (sub.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${sFont}px; ${sub.text && !sub.done && sOver ? 'color: var(--ios-red);' : ''}">${escapeHtml(sub.text || 'サブタスクを入力...')}</div>`}
                 </div>
-                ${(sub.memo || '').trim() ? `
+                ${hasVisibleMemoContent(sub.memo) ? `
                   <button type="button" onclick="openTaskDetailModal('${list.id}','${task.id}','${sub.id}')" class="shrink-0 p-0.5" style="color:${hex};" title="メモを表示・編集">
                     <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
                   </button>` : ''}
@@ -2815,6 +2873,72 @@
       inlineClickTimer = null;
       openTaskDetailModal(listId, taskId, subId);
     }
+    // リッチメモ用サニタイザ・変換・書式ツールバー
+    function hasVisibleMemoContent(raw) {
+      if (!raw) return false;
+      const tmp = document.createElement('div');
+      tmp.innerHTML = String(raw);
+      return (tmp.textContent || '').replace(/\u00a0/g, ' ').trim().length > 0;
+    }
+    function plainOrHtmlToRichHtml(raw) {
+      if (!raw) return '';
+      const str = String(raw);
+      if (/<\/?(b|strong|i|em|u|s|del|strike|ul|ol|li|br|p|div)(\s[^>]*)?>/i.test(str)) {
+        return sanitizeRichMemoHtml(str);
+      }
+      return escapeHtml(str).replace(/\n/g, '<br>');
+    }
+    function sanitizeRichMemoHtml(html) {
+      if (!html) return '';
+      const root = document.createElement('div');
+      root.innerHTML = String(html);
+      const tagMap = {
+        B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u',
+        S: 's', DEL: 's', STRIKE: 's',
+        UL: 'ul', OL: 'ol', LI: 'li', BR: 'br', P: 'div', DIV: 'div'
+      };
+      const cleanNode = (node) => {
+        if (node.nodeType === Node.TEXT_NODE) return escapeHtml(node.nodeValue || '');
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
+        const tag = node.tagName.toUpperCase();
+        const inner = Array.from(node.childNodes).map(cleanNode).join('');
+        const mapped = tagMap[tag];
+        if (!mapped) return inner;
+        if (mapped === 'br') return '<br>';
+        return `<${mapped}>${inner}</${mapped}>`;
+      };
+      const out = Array.from(root.childNodes).map(cleanNode).join('');
+      return hasVisibleMemoContent(out) ? out : '';
+    }
+    function setRichMemoHtml(editorId, raw) {
+      const el = document.getElementById(editorId);
+      if (!el) return;
+      el.innerHTML = plainOrHtmlToRichHtml(raw || '');
+      syncRichMemoToolbar(editorId);
+    }
+    function getRichMemoHtml(editorId) {
+      const el = document.getElementById(editorId);
+      if (!el) return '';
+      return sanitizeRichMemoHtml(el.innerHTML || '');
+    }
+    function execRichMemoCmd(editorId, cmd) {
+      const el = document.getElementById(editorId);
+      if (!el) return;
+      el.focus();
+      document.execCommand(cmd, false, null);
+      syncRichMemoToolbar(editorId);
+    }
+    function syncRichMemoToolbar(editorId) {
+      const bar = document.querySelector(`[data-rich-toolbar="${editorId}"]`);
+      if (!bar) return;
+      bar.querySelectorAll('button[data-cmd]').forEach(btn => {
+        const cmd = btn.getAttribute('data-cmd');
+        let active = false;
+        try { active = !!document.queryCommandState(cmd); } catch (_) {}
+        btn.classList.toggle('active', active);
+      });
+    }
+
     let draftMemoListId = null;
     let draftMemoSubIdx = null;
     function openDraftMemoModal(listId) {
@@ -2823,10 +2947,9 @@
       const d = getDraft(listId);
       const heading = document.getElementById('draft-memo-heading');
       if (heading) heading.textContent = '新規タスクのメモ';
-      const ta = document.getElementById('draft-memo-textarea');
-      if (ta) ta.value = d.memo || '';
+      setRichMemoHtml('draft-memo-textarea', d.memo || '');
       document.getElementById('modal-draft-memo')?.classList.remove('hidden');
-      setTimeout(() => ta?.focus(), 60);
+      setTimeout(() => document.getElementById('draft-memo-textarea')?.focus(), 60);
     }
     function openDraftSubMemoModal(listId, subIdx) {
       draftMemoListId = listId;
@@ -2836,24 +2959,21 @@
       subs[subIdx] = st;
       const heading = document.getElementById('draft-memo-heading');
       if (heading) heading.textContent = '新規子タスクのメモ';
-      const ta = document.getElementById('draft-memo-textarea');
-      if (ta) ta.value = st.memo || '';
+      setRichMemoHtml('draft-memo-textarea', st.memo || '');
       document.getElementById('modal-draft-memo')?.classList.remove('hidden');
-      setTimeout(() => ta?.focus(), 60);
+      setTimeout(() => document.getElementById('draft-memo-textarea')?.focus(), 60);
     }
     function closeDraftMemoModal() {
       if (draftMemoListId) {
-        const ta = document.getElementById('draft-memo-textarea');
-        if (ta) {
-          if (draftMemoSubIdx !== null) {
-            const subs = getDraft(draftMemoListId).subtasks || [];
-            if (subs[draftMemoSubIdx]) {
-              subs[draftMemoSubIdx] = normalizeDraftSub(subs[draftMemoSubIdx]);
-              subs[draftMemoSubIdx].memo = ta.value;
-            }
-          } else {
-            getDraft(draftMemoListId).memo = ta.value;
+        const htmlVal = getRichMemoHtml('draft-memo-textarea');
+        if (draftMemoSubIdx !== null) {
+          const subs = getDraft(draftMemoListId).subtasks || [];
+          if (subs[draftMemoSubIdx]) {
+            subs[draftMemoSubIdx] = normalizeDraftSub(subs[draftMemoSubIdx]);
+            subs[draftMemoSubIdx].memo = htmlVal;
           }
+        } else {
+          getDraft(draftMemoListId).memo = htmlVal;
         }
         draftMemoListId = null;
         draftMemoSubIdx = null;
@@ -2863,8 +2983,7 @@
     }
     function saveDraftMemoModal() { closeDraftMemoModal(); }
     function clearDraftMemoModal() {
-      const ta = document.getElementById('draft-memo-textarea');
-      if (ta) ta.value = '';
+      setRichMemoHtml('draft-memo-textarea', '');
       if (draftMemoListId) {
         if (draftMemoSubIdx !== null) {
           const subs = getDraft(draftMemoListId).subtasks || [];
@@ -2884,8 +3003,8 @@
       if (ta) { ta.value = ''; ta.focus(); }
     }
     function clearDetailMemo() {
-      const ta = document.getElementById('detail-memo-input');
-      if (ta) { ta.value = ''; ta.focus(); }
+      setRichMemoHtml('detail-memo-input', '');
+      document.getElementById('detail-memo-input')?.focus();
     }
     function openTaskDetailModal(listId, taskId, subId) {
       const list = todoLists().find(l => l.id === listId);
@@ -2894,7 +3013,7 @@
       if (!t) return;
       detailCtx = { listId, taskId, subId: subId || '' };
       document.getElementById('detail-title-input').value = t.text || '';
-      document.getElementById('detail-memo-input').value = t.memo || '';
+      setRichMemoHtml('detail-memo-input', t.memo || '');
       const editingEnd = (!t.startDate || !!t.dueDate);
       const ym = initCalendarMonthFrom(editingEnd ? t.dueDate : t.startDate);
       schedCtx = {
@@ -3263,7 +3382,7 @@
         const target = detailCtx.subId ? task?.subtasks?.find(sub => sub.id === detailCtx.subId) : task;
         if (target) {
           const newTitle = (document.getElementById('detail-title-input')?.value || '').trim();
-          const newMemo = (document.getElementById('detail-memo-input')?.value || '').trim();
+          const newMemo = getRichMemoHtml('detail-memo-input');
           if (!newTitle) { showToast('タスク名を入力してください', 'warning'); return; }
           pushHistory();
           target.text = newTitle;
