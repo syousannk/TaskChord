@@ -372,7 +372,7 @@
   </nav>
 
   <!-- 1. 日時設定モーダル（常時表示の日本語グラフィカルカレンダー＋24時間ダイレクトUI＋下部固定ドック） -->
-  <div id="modal-schedule" class="hidden fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center sm:p-4" onclick="closeScheduleModal()">
+  <div id="modal-schedule" class="hidden fixed inset-0 z-[60] bg-black/45 flex items-end sm:items-center justify-center sm:p-4" onclick="closeScheduleModal()">
     <div class="surface-grouped w-full sm:max-w-[430px] max-h-[94vh] sm:max-h-[90vh] sm:rounded-[18px] rounded-t-[18px] hairline overflow-hidden flex flex-col" onclick="event.stopPropagation()">
       <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
         <span id="sched-modal-title" class="font-semibold text-[15px] truncate">日時設定</span>
@@ -963,19 +963,37 @@
           <div class="flex-1"></div>
           <button type="button" data-bulk-ctrl onclick="bulkDeleteSelected()" class="h-8 px-3 rounded-[9px] text-[12px] font-semibold disabled:opacity-40" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">削除</button>
         </div>
-        <div class="flex items-center gap-1.5">
-          <select id="bulk-date-side" data-bulk-ctrl class="h-8 px-2 rounded-[9px] surface-secondary text-[12px] font-semibold outline-none shrink-0 disabled:opacity-40">
-            <option value="due">終了日</option>
-            <option value="start">開始日</option>
-          </select>
-          <input id="bulk-date-input" data-bulk-ctrl type="date" class="flex-1 min-w-0 h-8 px-2 rounded-[9px] surface-secondary text-[12px] font-semibold tabular outline-none disabled:opacity-40" />
-          <button type="button" data-bulk-ctrl onclick="bulkApplyDate()" class="h-8 px-2.5 rounded-[9px] surface-secondary text-[12px] font-semibold shrink-0 disabled:opacity-40" style="color: var(--ios-blue);">日付設定</button>
-          <button type="button" data-bulk-ctrl onclick="bulkClearDate()" class="h-8 px-2 rounded-[9px] text-[11px] font-semibold shrink-0 disabled:opacity-40" style="background: rgba(255,59,48,0.10); color: var(--ios-red);">クリア</button>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="bulk-start-btn" type="button" data-bulk-ctrl onclick="openScheduleModalForBulk(false)" class="flex-1 min-w-[115px] h-8 px-2.5 rounded-[9px] surface-secondary text-[12px] font-semibold flex items-center gap-1.5 truncate disabled:opacity-40">
+            <span class="text-sec shrink-0">開始:</span>
+            <span id="bulk-start-label" class="tabular truncate text-tert">未設定</span>
+          </button>
+          <button id="bulk-due-btn" type="button" data-bulk-ctrl onclick="openScheduleModalForBulk(true)" class="flex-1 min-w-[115px] h-8 px-2.5 rounded-[9px] surface-secondary text-[12px] font-semibold flex items-center gap-1.5 truncate disabled:opacity-40">
+            <span class="text-sec shrink-0">終了:</span>
+            <span id="bulk-due-label" class="tabular truncate text-tert">未設定</span>
+          </button>
+          <button type="button" data-bulk-ctrl onclick="bulkApplySchedule()" class="h-8 px-2.5 rounded-[9px] surface-secondary text-[12px] font-semibold shrink-0 disabled:opacity-40" style="color: var(--ios-blue);">日時設定</button>
+          <button type="button" data-bulk-ctrl onclick="bulkClearSchedule()" class="h-8 px-2 rounded-[9px] text-[11px] font-semibold shrink-0 disabled:opacity-40" style="background: rgba(255,59,48,0.10); color: var(--ios-red);">クリア</button>
         </div>
         <div class="flex items-center gap-1.5">
           <select id="bulk-move-target" data-bulk-ctrl class="flex-1 min-w-0 h-8 px-2.5 rounded-[9px] surface-secondary text-[12px] font-semibold outline-none disabled:opacity-40"></select>
           <button type="button" data-bulk-ctrl onclick="bulkMoveSelected()" class="h-8 px-3 rounded-[9px] surface-secondary text-[12px] font-semibold shrink-0 disabled:opacity-40" style="color: var(--ios-blue);">タブへ移動</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4d. 設定同期の競合選択モーダル -->
+  <div id="modal-sync-conflict" class="hidden fixed inset-0 z-[65] bg-black/50 flex items-center justify-center p-4" onclick="resolveSyncConflictWeb('cancel')">
+    <div class="surface-grouped rounded-[18px] hairline w-[92vw] max-w-[380px] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-5 pt-5 pb-3 text-center space-y-2">
+        <div class="font-semibold text-[16px]">設定の同期方法を選択</div>
+        <p class="text-[13px] text-sec leading-relaxed text-justify">クラウド（アプリ版）にこの端末とは異なる設定が保存されています。どちらの設定を採用して同期を開始しますか？</p>
+      </div>
+      <div class="px-4 pb-4 pt-1 space-y-2">
+        <button type="button" onclick="resolveSyncConflictWeb('local')" class="w-full py-2.5 px-3 rounded-[11px] text-[13px] font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">この端末（Web版）の設定を採用</button>
+        <button type="button" onclick="resolveSyncConflictWeb('remote')" class="w-full py-2.5 px-3 rounded-[11px] surface text-[13px] font-semibold hairline">クラウド（アプリ版）の設定を採用</button>
+        <button type="button" onclick="resolveSyncConflictWeb('cancel')" class="w-full py-2 px-3 rounded-[11px] text-[13px] font-semibold text-sec">キャンセル</button>
       </div>
     </div>
   </div>
@@ -4486,6 +4504,24 @@
       renderScheduleModal();
       document.getElementById('modal-schedule').classList.remove('hidden');
     }
+    function openScheduleModalForBulk(editingEnd) {
+      let startDate = bulkDraftSchedule.startDate || '';
+      let dueDate = bulkDraftSchedule.dueDate || '';
+      if (editingEnd && !dueDate) dueDate = todayIso();
+      if (!editingEnd && !startDate) startDate = todayIso();
+      const ym = initCalendarMonthFrom(editingEnd ? dueDate : startDate);
+      schedCtx = {
+        mode: 'bulk', title: '一括設定の日時',
+        startDate, startTime: bulkDraftSchedule.startTime || '',
+        dueDate, dueTime: bulkDraftSchedule.dueTime || '',
+        reminderOffsets: null,
+        reminderTarget: '',
+        recurrence: { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' },
+        editingEnd, calYear: ym.year, calMonth: ym.month
+      };
+      renderScheduleModal();
+      document.getElementById('modal-schedule').classList.remove('hidden');
+    }
     function closeScheduleModal() {
       if (schedCtx && schedCtx.mode === 'newTask') syncNewTaskDetailDraftFromUI();
       document.getElementById('modal-schedule').classList.add('hidden');
@@ -4865,6 +4901,11 @@
           showToastWithUndo('タスクを追加しました', handleUndo);
         }
         return;
+      } else if (schedCtx.mode === 'bulk') {
+        bulkDraftSchedule = { startDate: s, startTime: st, dueDate: d, dueTime: dt };
+        renderBulkScheduleButtons();
+        closeScheduleModal();
+        return;
       } else if (schedCtx.mode === 'draft') {
         const dr = getDraft(schedCtx.listId);
         dr.startDate = s; dr.startTime = st; dr.dueDate = d; dr.dueTime = dt;
@@ -5218,8 +5259,9 @@
         const rows = Array.from(sec.querySelectorAll('.ios-row'));
         let rowMatches = 0;
         rows.forEach(row => {
-          const tipTexts = Array.from(row.querySelectorAll('[data-tip]')).map(el => el.getAttribute('data-tip') || '').join(' ');
-          const haystack = `${row.textContent || ''} ${tipTexts}`.toLowerCase();
+          const clone = row.cloneNode(true);
+          clone.querySelectorAll('.info-tip-icon, [data-tip], p, select, option, textarea, input').forEach(el => el.remove());
+          const haystack = (clone.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
           const hit = haystack.includes(q);
           row.classList.toggle('hidden', !hit);
           if (hit) rowMatches++;
@@ -5245,13 +5287,36 @@
     // ---- タスク一覧・一括選択・一括操作モーダル ----
     let bulkSelectedKeys = new Set();
     let bulkFilterListId = '__all__';
+    let bulkDraftSchedule = { startDate: '', startTime: '', dueDate: '', dueTime: '' };
+    function renderBulkScheduleButtons() {
+      const sLbl = document.getElementById('bulk-start-label');
+      const dLbl = document.getElementById('bulk-due-label');
+      if (sLbl) {
+        if (bulkDraftSchedule.startDate) {
+          sLbl.textContent = `${fmtJaDate(bulkDraftSchedule.startDate) || bulkDraftSchedule.startDate}${bulkDraftSchedule.startTime ? ' ' + bulkDraftSchedule.startTime : ''}`;
+          sLbl.classList.remove('text-tert');
+        } else {
+          sLbl.textContent = '未設定';
+          sLbl.classList.add('text-tert');
+        }
+      }
+      if (dLbl) {
+        if (bulkDraftSchedule.dueDate) {
+          dLbl.textContent = `${fmtJaDate(bulkDraftSchedule.dueDate) || bulkDraftSchedule.dueDate}${bulkDraftSchedule.dueTime ? ' ' + bulkDraftSchedule.dueTime : ''}`;
+          dLbl.classList.remove('text-tert');
+        } else {
+          dLbl.textContent = '未設定';
+          dLbl.classList.add('text-tert');
+        }
+      }
+    }
     function openBulkSelectModal() {
       bulkSelectedKeys = new Set();
       bulkFilterListId = '__all__';
+      bulkDraftSchedule = { startDate: '', startTime: '', dueDate: '', dueTime: '' };
       const inp = document.getElementById('bulk-search-input');
       if (inp) inp.value = '';
-      const dateInp = document.getElementById('bulk-date-input');
-      if (dateInp && !dateInp.value) dateInp.value = todayIso();
+      renderBulkScheduleButtons();
       renderBulkSelectList();
       document.getElementById('modal-bulk-select')?.classList.remove('hidden');
     }
@@ -5339,22 +5404,24 @@
       persistData(); renderAll(); renderBulkSelectList();
       showToastWithUndo(`${count}件を「${dstList.title}」へ移動しました`, handleUndo, 'bottom-right');
     }
-    function bulkApplyDate() {
+    function bulkApplySchedule() {
       if (!bulkSelectedKeys.size) return;
-      const side = document.getElementById('bulk-date-side')?.value || 'due';
-      const iso = document.getElementById('bulk-date-input')?.value || '';
-      if (!iso) { showToast('日付を選択してください', 'warning', 'bottom-right'); return; }
+      const { startDate: s, startTime: st, dueDate: d, dueTime: dt } = bulkDraftSchedule;
+      if (!s && !d) { showToast('開始日時又は終了日時を選択してください', 'warning', 'bottom-right'); return; }
       pushHistory();
       let count = 0;
       todoLists().forEach(l => {
         (l.tasks || []).forEach(t => {
           if (bulkSelectedKeys.has(`${l.id}::${t.id}`)) {
-            if (side === 'start') {
-              t.startDate = iso;
-              if (t.dueDate && t.dueDate < iso) t.dueDate = iso;
-            } else {
-              t.dueDate = iso;
-              if (t.startDate && t.startDate > iso) t.startDate = iso;
+            if (s) {
+              t.startDate = s;
+              if (st) t.startTime = st; else delete t.startTime;
+              if (!d && t.dueDate && t.dueDate < s) { t.dueDate = s; if (t.dueTime && st && t.dueTime < st) t.dueTime = st; }
+            }
+            if (d) {
+              t.dueDate = d;
+              if (dt) t.dueTime = dt; else delete t.dueTime;
+              if (!s && t.startDate && t.startDate > d) { t.startDate = d; if (t.startTime && dt && t.startTime > dt) t.startTime = dt; }
             }
             count++;
           }
@@ -5362,27 +5429,26 @@
         applySortIfNeeded(l);
       });
       persistData(); renderAll(); renderBulkSelectList();
-      const sideLbl = side === 'start' ? '開始日' : '終了日';
-      showToastWithUndo(`${count}件の${sideLbl}を${fmtJaDate(iso) || iso}に設定しました`, handleUndo, 'bottom-right');
+      showToastWithUndo(`${count}件の日時を設定しました`, handleUndo, 'bottom-right');
     }
-    function bulkClearDate() {
+    function bulkClearSchedule() {
       if (!bulkSelectedKeys.size) return;
-      const side = document.getElementById('bulk-date-side')?.value || 'due';
       pushHistory();
       let count = 0;
       todoLists().forEach(l => {
         (l.tasks || []).forEach(t => {
           if (bulkSelectedKeys.has(`${l.id}::${t.id}`)) {
-            if (side === 'start') { delete t.startDate; delete t.startTime; }
-            else { delete t.dueDate; delete t.dueTime; }
+            delete t.startDate; delete t.startTime;
+            delete t.dueDate; delete t.dueTime;
             count++;
           }
         });
         applySortIfNeeded(l);
       });
+      bulkDraftSchedule = { startDate: '', startTime: '', dueDate: '', dueTime: '' };
+      renderBulkScheduleButtons();
       persistData(); renderAll(); renderBulkSelectList();
-      const sideLbl = side === 'start' ? '開始日' : '終了日';
-      showToastWithUndo(`${count}件の${sideLbl}をクリアしました`, handleUndo, 'bottom-right');
+      showToastWithUndo(`${count}件の日時をクリアしました`, handleUndo, 'bottom-right');
     }
     function bulkDeleteSelected() {
       if (!bulkSelectedKeys.size) return;
@@ -5604,9 +5670,93 @@
       const msg = `全タブの並び順を「${labels[mode] || mode}」に${showResetToast ? 'リセットしました' : '設定しました'}`;
       showToast(msg, 'success', 'bottom-right');
     }
+    function hasSettingsConflictWithCloudWeb() {
+      if (lastRemoteAppearanceMode && ['system', 'light', 'dark'].includes(lastRemoteAppearanceMode) && lastRemoteAppearanceMode !== state.prefs.appearance) {
+        return true;
+      }
+      const s = lastRemoteSyncedSettings;
+      if (!s || typeof s !== 'object') return false;
+      if (typeof s.showSmartAll === 'boolean' && state.prefs.showSmartAll !== s.showSmartAll) return true;
+      if (typeof s.showSmartOverdue === 'boolean' && state.prefs.showSmartOverdue !== s.showSmartOverdue) return true;
+      if (typeof s.showSmartToday === 'boolean' && state.prefs.showSmartToday !== s.showSmartToday) return true;
+      if (typeof s.showOverdueInToday === 'boolean' && state.prefs.showOverdueInToday !== s.showOverdueInToday) return true;
+      if (typeof s.globalHideCompleted === 'boolean' && state.prefs.hideCompleted !== s.globalHideCompleted) return true;
+      if (typeof s.globalTaskDensity === 'number') {
+        const clampedD = Math.max(0, Math.min(100, s.globalTaskDensity));
+        const curD = Number.isFinite(Number(state.prefs.density)) ? Number(state.prefs.density) : 65;
+        if (Math.abs(curD - clampedD) > 0.5) return true;
+      }
+      if (typeof s.excludeUsedColors === 'boolean' && state.prefs.excludeUsedColors !== s.excludeUsedColors) return true;
+      if (typeof s.avoidSimilarTabColors === 'boolean' && state.prefs.avoidSimilarColors !== s.avoidSimilarTabColors) return true;
+      if (typeof s.newTaskInsertPosition === 'string' && state.prefs.insertPos !== s.newTaskInsertPosition) return true;
+      if (typeof s.calendarTapBehavior === 'string' && state.prefs.calendarTapBehavior !== s.calendarTapBehavior) return true;
+      if (typeof s.parentCompleteSubtaskBehavior === 'string' && state.prefs.parentCompleteSubtaskBehavior !== s.parentCompleteSubtaskBehavior) return true;
+      if (typeof s.globalSortEnabled === 'boolean' && state.prefs.globalSortEnabled !== s.globalSortEnabled) return true;
+      if (typeof s.globalSortMode === 'string' && state.prefs.globalSortMode !== s.globalSortMode) return true;
+      if (Array.isArray(s.quickDateOptions) && s.quickDateOptions.length > 0) {
+        if (JSON.stringify(getQuickDateOptions()) !== JSON.stringify(s.quickDateOptions)) return true;
+      }
+      if (s.notificationTemplates && typeof s.notificationTemplates === 'object') {
+        const nextTpl = { ...DEFAULT_NOTIFICATION_TEMPLATES, ...s.notificationTemplates };
+        if (JSON.stringify(getNotificationTemplates()) !== JSON.stringify(nextTpl)) return true;
+      }
+      return false;
+    }
+    function resolveSyncConflictWeb(choice) {
+      document.getElementById('modal-sync-conflict')?.classList.add('hidden');
+      if (choice === 'cancel') {
+        state.prefs.syncSettings = false;
+        const chk = document.getElementById('set-sync-settings');
+        if (chk) chk.checked = false;
+        return;
+      }
+      if (choice === 'remote') {
+        if (lastRemoteAppearanceMode && ['system', 'light', 'dark'].includes(lastRemoteAppearanceMode)) {
+          state.prefs.appearance = lastRemoteAppearanceMode;
+        }
+        const s = lastRemoteSyncedSettings;
+        if (s && typeof s === 'object') {
+          if (typeof s.showSmartAll === 'boolean') state.prefs.showSmartAll = s.showSmartAll;
+          if (typeof s.showSmartOverdue === 'boolean') state.prefs.showSmartOverdue = s.showSmartOverdue;
+          if (typeof s.showSmartToday === 'boolean') state.prefs.showSmartToday = s.showSmartToday;
+          if (typeof s.showOverdueInToday === 'boolean') state.prefs.showOverdueInToday = s.showOverdueInToday;
+          if (typeof s.globalHideCompleted === 'boolean') state.prefs.hideCompleted = s.globalHideCompleted;
+          if (typeof s.globalTaskDensity === 'number') state.prefs.density = Math.max(0, Math.min(100, s.globalTaskDensity));
+          if (typeof s.excludeUsedColors === 'boolean') state.prefs.excludeUsedColors = s.excludeUsedColors;
+          if (typeof s.avoidSimilarTabColors === 'boolean') state.prefs.avoidSimilarColors = s.avoidSimilarTabColors;
+          if (typeof s.newTaskInsertPosition === 'string') state.prefs.insertPos = s.newTaskInsertPosition;
+          if (typeof s.calendarTapBehavior === 'string') state.prefs.calendarTapBehavior = s.calendarTapBehavior;
+          if (typeof s.parentCompleteSubtaskBehavior === 'string') state.prefs.parentCompleteSubtaskBehavior = s.parentCompleteSubtaskBehavior;
+          if (typeof s.globalSortEnabled === 'boolean') state.prefs.globalSortEnabled = s.globalSortEnabled;
+          if (typeof s.globalSortMode === 'string') state.prefs.globalSortMode = s.globalSortMode;
+          if (Array.isArray(s.quickDateOptions) && s.quickDateOptions.length > 0) state.prefs.quickDateOptions = s.quickDateOptions;
+          if (s.notificationTemplates && typeof s.notificationTemplates === 'object') {
+            state.prefs.notificationTemplates = { ...DEFAULT_NOTIFICATION_TEMPLATES, ...s.notificationTemplates };
+          }
+        }
+        state.prefs.syncSettings = true;
+        state.prefs.syncAppearance = true;
+        todoLists().forEach(l => { l.hideCompleted = state.prefs.hideCompleted; l.taskDensity = state.prefs.density; });
+        applyAppearance(); savePrefs(); persistData(); syncSettingsModalUI(); renderAll();
+        showToast('クラウド（アプリ版）の設定を適用しました', 'success', 'bottom-right');
+        return;
+      }
+      // choice === 'local'
+      state.prefs.syncSettings = true;
+      state.prefs.syncAppearance = true;
+      syncSettingsModalUI();
+      savePrefs(); persistData(); renderAll();
+      showToast('Web版の設定で同期を開始しました', 'success', 'bottom-right');
+    }
     function updateSettingsFromUI() {
       const prevSyncSettings = !!state.prefs.syncSettings;
-      state.prefs.syncSettings = document.getElementById('set-sync-settings').checked;
+      const nextSyncSettings = document.getElementById('set-sync-settings').checked;
+      if (!prevSyncSettings && nextSyncSettings && hasSettingsConflictWithCloudWeb()) {
+        document.getElementById('set-sync-settings').checked = false;
+        document.getElementById('modal-sync-conflict')?.classList.remove('hidden');
+        return;
+      }
+      state.prefs.syncSettings = nextSyncSettings;
       state.prefs.showSmartAll = document.getElementById('set-smart-all').checked;
       state.prefs.showSmartOverdue = document.getElementById('set-smart-overdue').checked;
       state.prefs.showSmartToday = document.getElementById('set-smart-today').checked;
