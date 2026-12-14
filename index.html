@@ -446,16 +446,16 @@
         <!-- ダイレクト時間入力UI（24時間表記） -->
         <div id="sched-time-card" class="surface rounded-[14px] p-3 space-y-2.5 transition-opacity">
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5 text-sec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>
-              <span id="sched-time-preview" class="text-[14px] font-bold tabular">時間未設定</span>
+            <div class="flex items-center gap-1.5 min-w-0 flex-1">
+              <svg class="w-3.5 h-3.5 text-sec shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>
+              <span id="sched-time-preview" class="text-[13px] font-bold tabular truncate">時間未設定</span>
             </div>
-            <div class="flex items-center gap-1">
-              <button type="button" onclick="adjustScheduleTime(-15)" class="px-2 py-1 text-[11px] font-semibold rounded-[7px] surface-secondary">-15分</button>
-              <button type="button" onclick="adjustScheduleTime(-5)" class="px-2 py-1 text-[11px] font-semibold rounded-[7px] surface-secondary">-5分</button>
-              <button type="button" onclick="adjustScheduleTime(5)" class="px-2 py-1 text-[11px] font-semibold rounded-[7px] surface-secondary">+5分</button>
-              <button type="button" onclick="adjustScheduleTime(15)" class="px-2 py-1 text-[11px] font-semibold rounded-[7px] surface-secondary">+15分</button>
-              <button type="button" onclick="clearScheduleTime()" class="w-6 h-6 flex items-center justify-center text-tert hover:opacity-75" title="時間クリア">
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="adjustScheduleTime(-15)" class="px-2 py-1 text-[11px] font-semibold rounded-[7px] surface-secondary whitespace-nowrap shrink-0">-15分</button>
+              <button type="button" onclick="adjustScheduleTime(-5)" class="px-2 py-1 text-[11px] font-semibold rounded-[7px] surface-secondary whitespace-nowrap shrink-0">-5分</button>
+              <button type="button" onclick="adjustScheduleTime(5)" class="px-2 py-1 text-[11px] font-semibold rounded-[7px] surface-secondary whitespace-nowrap shrink-0">+5分</button>
+              <button type="button" onclick="adjustScheduleTime(15)" class="px-2 py-1 text-[11px] font-semibold rounded-[7px] surface-secondary whitespace-nowrap shrink-0">+15分</button>
+              <button type="button" onclick="clearScheduleTime()" class="w-6 h-6 shrink-0 flex items-center justify-center text-tert hover:opacity-75" title="時間クリア">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 12.3a1 1 0 0 1-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 0 1-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 0 1 1.4-1.4l2.3 2.3 2.3-2.3a1 1 0 0 1 1.4 1.4L13.4 12Z"/></svg>
               </button>
             </div>
@@ -641,7 +641,7 @@
 
   <!-- 3. 総合設定モーダル（SwiftUI Form 準拠） -->
   <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-3" onclick="closeSettingsModal()">
-    <div class="surface-grouped w-[94vw] max-w-md max-h-[90vh] overflow-y-auto rounded-[18px] hairline flex flex-col" onclick="event.stopPropagation()">
+    <div id="modal-settings-card" class="surface-grouped w-[94vw] max-w-md max-h-[90vh] overflow-y-auto rounded-[18px] hairline flex flex-col" onclick="event.stopPropagation()">
       <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
         <span class="w-12"></span>
         <span class="font-semibold text-[15px]">設定</span>
@@ -1033,7 +1033,7 @@
         </div>
 
         <div class="space-y-1.5">
-          <div class="ios-section-title">表示する項目の切り替え</div>
+          <div class="ios-section-title">表示・並べ替え（ドラッグまたは↑↓で順序変更）</div>
           <div id="qd-options-list" class="ios-group"></div>
           <div class="text-[11px] text-tert px-2">「クイック」はクイック日付入力、「日時編集」はカレンダー詳細画面の下部ボタンに表示されます。</div>
         </div>
@@ -3214,17 +3214,81 @@
       renderQuickDateConfigList();
       showToast('日付ボタンをデフォルトに戻しました', 'success', 'bottom-right');
     }
+    let qdDragSrcIdx = null;
+    function onQdDragStart(ev, idx) {
+      qdDragSrcIdx = idx;
+      if (ev.dataTransfer) {
+        ev.dataTransfer.effectAllowed = 'move';
+        ev.dataTransfer.setData('text/plain', String(idx));
+      }
+      ev.currentTarget.style.opacity = '0.5';
+    }
+    function onQdDragEnd(ev) {
+      ev.currentTarget.style.opacity = '';
+      qdDragSrcIdx = null;
+      document.querySelectorAll('#qd-options-list [data-qd-idx]').forEach(el => {
+        el.style.boxShadow = '';
+      });
+    }
+    function onQdDragOver(ev, idx) {
+      if (qdDragSrcIdx === null || qdDragSrcIdx === idx) return;
+      ev.preventDefault();
+      const rect = ev.currentTarget.getBoundingClientRect();
+      const after = (ev.clientY - rect.top) > rect.height / 2;
+      ev.currentTarget.style.boxShadow = after
+        ? 'inset 0 -2px 0 var(--text-primary)'
+        : 'inset 0 2px 0 var(--text-primary)';
+    }
+    function onQdDragLeave(ev) {
+      ev.currentTarget.style.boxShadow = '';
+    }
+    function onQdDrop(ev, targetIdx) {
+      ev.preventDefault();
+      ev.currentTarget.style.boxShadow = '';
+      if (qdDragSrcIdx === null || qdDragSrcIdx === targetIdx) return;
+      const rect = ev.currentTarget.getBoundingClientRect();
+      const after = (ev.clientY - rect.top) > rect.height / 2;
+      const opts = [...getQuickDateOptions()];
+      const [moved] = opts.splice(qdDragSrcIdx, 1);
+      let insertAt = targetIdx;
+      if (qdDragSrcIdx < targetIdx) insertAt -= 1;
+      if (after) insertAt += 1;
+      insertAt = Math.max(0, Math.min(opts.length, insertAt));
+      opts.splice(insertAt, 0, moved);
+      state.prefs.quickDateOptions = opts;
+      savePrefs();
+      if (state.prefs.syncSettings) persistData();
+      qdDragSrcIdx = null;
+      renderQuickDateConfigList();
+    }
+    function moveQuickDateOptionWeb(idx, delta) {
+      const opts = [...getQuickDateOptions()];
+      const next = idx + delta;
+      if (next < 0 || next >= opts.length) return;
+      const [moved] = opts.splice(idx, 1);
+      opts.splice(next, 0, moved);
+      state.prefs.quickDateOptions = opts;
+      savePrefs();
+      if (state.prefs.syncSettings) persistData();
+      renderQuickDateConfigList();
+    }
     function renderQuickDateConfigList() {
       const el = document.getElementById('qd-options-list');
       if (!el) return;
       const activeSt = 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);';
       const inactiveSt = 'background:var(--bg-secondary); color:var(--text-secondary);';
-      el.innerHTML = getQuickDateOptions().map(o => `
-        <div class="ios-row gap-2">
-          <span class="font-bold text-[13px] min-w-[54px]">${escapeHtml(o.label)}</span>
+      const list = getQuickDateOptions();
+      el.innerHTML = list.map((o, idx) => `
+        <div data-qd-idx="${idx}" draggable="true" ondragstart="onQdDragStart(event,${idx})" ondragend="onQdDragEnd(event)" ondragover="onQdDragOver(event,${idx})" ondragleave="onQdDragLeave(event)" ondrop="onQdDrop(event,${idx})" class="ios-row gap-1.5 cursor-grab active:cursor-grabbing">
+          <span class="text-tert text-[13px] select-none shrink-0" title="ドラッグで並べ替え">≡</span>
+          <span class="font-bold text-[13px] min-w-[48px] shrink-0">${escapeHtml(o.label)}</span>
           <div class="flex-1"></div>
-          <button type="button" onclick="toggleQuickDateOptionFlag('${escapeHtml(o.id)}','showInQuickMenu')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-semibold" style="${o.showInQuickMenu ? activeSt : inactiveSt}">クイック</button>
-          <button type="button" onclick="toggleQuickDateOptionFlag('${escapeHtml(o.id)}','showInDateEditor')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-semibold" style="${o.showInDateEditor ? activeSt : inactiveSt}">日時編集</button>
+          <div class="flex items-center gap-0.5 shrink-0 mr-1">
+            <button type="button" onclick="moveQuickDateOptionWeb(${idx},-1)" ${idx === 0 ? 'disabled' : ''} class="w-5 h-6 rounded-[5px] surface-secondary text-[10px] font-bold disabled:opacity-25 flex items-center justify-center" title="上へ">↑</button>
+            <button type="button" onclick="moveQuickDateOptionWeb(${idx},1)" ${idx === list.length - 1 ? 'disabled' : ''} class="w-5 h-6 rounded-[5px] surface-secondary text-[10px] font-bold disabled:opacity-25 flex items-center justify-center" title="下へ">↓</button>
+          </div>
+          <button type="button" onclick="toggleQuickDateOptionFlag('${escapeHtml(o.id)}','showInQuickMenu')" class="px-2 py-1 rounded-[7px] text-[11px] font-semibold whitespace-nowrap shrink-0" style="${o.showInQuickMenu ? activeSt : inactiveSt}">クイック</button>
+          <button type="button" onclick="toggleQuickDateOptionFlag('${escapeHtml(o.id)}','showInDateEditor')" class="px-2 py-1 rounded-[7px] text-[11px] font-semibold whitespace-nowrap shrink-0" style="${o.showInDateEditor ? activeSt : inactiveSt}">日時編集</button>
           ${o.isCustom
             ? `<button type="button" onclick="deleteQuickDateOptionWeb('${escapeHtml(o.id)}')" class="w-6 h-6 shrink-0 flex items-center justify-center text-[13px] font-bold" style="color: var(--ios-red);" title="削除">×</button>`
             : `<span class="w-6 h-6 shrink-0 inline-block" aria-hidden="true"></span>`}
@@ -4265,7 +4329,7 @@
       const isEnd = schedCtx.editingEnd === true;
       const isStart = schedCtx.editingEnd === false;
       const curTime = isEnd ? schedCtx.dueTime : (isStart ? schedCtx.startTime : '');
-      document.getElementById('sched-time-preview').textContent = sideSelected ? (curTime || '時間未設定') : '開始・終了を選択後に編集可';
+      document.getElementById('sched-time-preview').textContent = sideSelected ? (curTime || '時間未設定') : '開始・終了を選択';
       document.getElementById('sched-side-prompt')?.classList.toggle('hidden', sideSelected);
       const calCard = document.getElementById('sched-calendar-card');
       const timeCard = document.getElementById('sched-time-card');
@@ -4660,6 +4724,8 @@
     function openSettingsModal() {
       syncSettingsModalUI();
       document.getElementById('modal-settings').classList.remove('hidden');
+      const card = document.getElementById('modal-settings-card');
+      if (card) card.scrollTop = 0;
     }
     function closeSettingsModal() {
       hideSettingInfoTooltip();
