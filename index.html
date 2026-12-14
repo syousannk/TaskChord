@@ -712,10 +712,46 @@
         </div>
 
         <div>
-          <div class="ios-section-title">通知設定（アプリ版と連動）</div>
+          <div class="ios-section-title">ブラウザ通知設定（Web版独自）</div>
           <div class="ios-group">
+            <div class="ios-row">
+              <span class="flex items-center">通知の許可状態<span class="info-tip-icon" data-tip="ブラウザのデスクトップ通知を許可すると、Web版を開いている間に時間リマインダーや定時まとめ通知を受け取れます（アプリ版とは独立して設定できます）。">i</span></span>
+              <span id="web-notif-perm-status" class="text-[12px] font-semibold text-sec">確認中</span>
+            </div>
+            <div id="web-notif-perm-btn-row" class="ios-row hidden">
+              <button type="button" onclick="requestWebNotificationPermission()" class="text-left font-semibold text-[13px]" style="color: var(--ios-blue);">ブラウザ通知を許可する</button>
+            </div>
+            <div class="ios-row">
+              <span class="flex items-center">時間リマインダー（ブラウザ）<span class="info-tip-icon" data-tip="開始時間・終了時間が設定されたタスクを、ブラウザ通知でお知らせします（5分前・定時）。">i</span></span>
+              <input id="set-web-time-notif" type="checkbox" class="ios-switch" onchange="onToggleWebNotif('time')" />
+            </div>
+            <div class="ios-row">
+              <span class="flex items-center">定時まとめ通知（ブラウザ）<span class="info-tip-icon" data-tip="指定した時刻・曜日に、期限切れと本日予定の未完了タスクをブラウザ通知でまとめてお知らせします。">i</span></span>
+              <input id="set-web-daily-notif" type="checkbox" class="ios-switch" onchange="onToggleWebNotif('daily')" />
+            </div>
+            <div id="web-daily-notif-options" class="hidden">
+              <div class="ios-row hairline-soft-t">
+                <span>通知する時刻</span>
+                <input id="set-web-daily-time" type="time" value="09:00" onchange="updateWebNotifOptions()" class="h-8 px-2 rounded-[8px] surface-secondary text-[13px] font-semibold tabular outline-none" />
+              </div>
+              <div class="ios-row hairline-soft-t flex-col !items-stretch gap-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[13px]">通知する曜日</span>
+                  <span id="set-web-daily-wd-summary" class="text-[11px] text-sec">毎日</span>
+                </div>
+                <div id="set-web-daily-wd-grid" class="grid grid-cols-7 gap-1"></div>
+              </div>
+              <div class="ios-row hairline-soft-t">
+                <span>日本の祝日を除外する</span>
+                <input id="set-web-daily-ex-hol" type="checkbox" class="ios-switch" onchange="updateWebNotifOptions()" />
+              </div>
+            </div>
+            <div class="ios-row flex-col !items-start gap-1">
+              <button type="button" onclick="sendWebTestNotification()" class="text-left font-medium text-[13px]" style="color: var(--ios-blue);">5秒後にテスト通知を送る（ブラウザ）</button>
+              <div id="web-test-notif-feedback" class="hidden text-[12px] font-medium" style="color: var(--ios-green);"></div>
+            </div>
             <button type="button" onclick="openNotifTemplateModal()" class="ios-row w-full text-left">
-              <span class="flex items-center">通知内容のカスタマイズ<span class="info-tip-icon" data-tip="本日のタスク確認や時間指定リマインダーの通知文言を、変数を使って自由にカスタマイズできます。設定連動オン時にアプリ版と同期されます。">i</span></span>
+              <span class="flex items-center">通知内容のカスタマイズ<span class="info-tip-icon" data-tip="本日のタスク確認や時間指定リマインダーの通知文言を、変数を使って自由にカスタマイズできます。">i</span></span>
               <span class="text-tert text-[13px]">›</span>
             </button>
           </div>
@@ -994,12 +1030,13 @@
           </div>
           <input id="tpl-daily-title" type="text" oninput="onNotifTemplateInput()" placeholder="タイトルテンプレート" class="w-full h-9 px-2.5 rounded-[9px] surface-secondary text-[13px] outline-none" />
           <textarea id="tpl-daily-body" rows="3" oninput="onNotifTemplateInput()" placeholder="本文テンプレート" class="w-full p-2.5 rounded-[9px] surface-secondary text-[13px] outline-none resize-y leading-relaxed"></textarea>
-          <div id="tpl-daily-vars" class="flex flex-wrap gap-1.5"></div>
-          <div class="p-2.5 rounded-[10px] surface-secondary space-y-0.5">
-            <div class="text-[10px] font-semibold text-tert">プレビュー</div>
-            <div id="tpl-daily-preview-title" class="text-[12px] font-bold"></div>
-            <div id="tpl-daily-preview-body" class="text-[11px] text-sec whitespace-pre-line"></div>
+          <div id="tpl-daily-vars" class="grid grid-cols-2 gap-1.5"></div>
+          <div class="p-2.5 rounded-[10px] surface-secondary space-y-1">
+            <div class="text-[10px] font-semibold text-tert">プレビュー（全体）</div>
+            <div id="tpl-daily-preview-title" class="text-[12px] font-bold whitespace-pre-wrap break-words"></div>
+            <div id="tpl-daily-preview-body" class="text-[11px] text-sec whitespace-pre-wrap break-words leading-relaxed"></div>
           </div>
+          <button type="button" onclick="resetDailyNotifTemplateWeb()" class="w-full py-1.5 rounded-[8px] text-[12px] font-semibold" style="background: rgba(255,59,48,0.1); color: var(--ios-red);">定時まとめ通知をデフォルトに戻す</button>
         </div>
 
         <!-- 時間指定リマインダー -->
@@ -1010,16 +1047,13 @@
           </div>
           <input id="tpl-rem-title" type="text" oninput="onNotifTemplateInput()" placeholder="タイトルテンプレート" class="w-full h-9 px-2.5 rounded-[9px] surface-secondary text-[13px] outline-none" />
           <textarea id="tpl-rem-body" rows="2" oninput="onNotifTemplateInput()" placeholder="本文テンプレート" class="w-full p-2.5 rounded-[9px] surface-secondary text-[13px] outline-none resize-y leading-relaxed"></textarea>
-          <div id="tpl-rem-vars" class="flex flex-wrap gap-1.5"></div>
-          <div class="p-2.5 rounded-[10px] surface-secondary space-y-0.5">
-            <div class="text-[10px] font-semibold text-tert">プレビュー</div>
-            <div id="tpl-rem-preview-title" class="text-[12px] font-bold"></div>
-            <div id="tpl-rem-preview-body" class="text-[11px] text-sec whitespace-pre-line"></div>
+          <div id="tpl-rem-vars" class="grid grid-cols-2 gap-1.5"></div>
+          <div class="p-2.5 rounded-[10px] surface-secondary space-y-1">
+            <div class="text-[10px] font-semibold text-tert">プレビュー（全体）</div>
+            <div id="tpl-rem-preview-title" class="text-[12px] font-bold whitespace-pre-wrap break-words"></div>
+            <div id="tpl-rem-preview-body" class="text-[11px] text-sec whitespace-pre-wrap break-words leading-relaxed"></div>
           </div>
-        </div>
-
-        <div class="ios-group">
-          <button type="button" onclick="resetNotifTemplatesWeb()" class="ios-row w-full justify-center font-semibold" style="color: var(--ios-red);">デフォルトの文章に戻す</button>
+          <button type="button" onclick="resetReminderNotifTemplateWeb()" class="w-full py-1.5 rounded-[8px] text-[12px] font-semibold" style="background: rgba(255,59,48,0.1); color: var(--ios-red);">時間指定通知をデフォルトに戻す</button>
         </div>
       </div>
     </div>
@@ -1403,9 +1437,9 @@
     ];
     const DEFAULT_NOTIFICATION_TEMPLATES = {
       dailyTitle: '本日のタスク確認（計{合計件数}件）',
-      dailyBody: '{期限切れ一覧}\n{本日一覧}',
-      reminderTitle: '【{種別} {タイミング}】{タスク名}',
-      reminderBody: '{タブ名}・{種別} {日時}'
+      dailyBody: '{期限切れタスク}\n{本日タスク}',
+      reminderTitle: '【{開始or終了} {何分前}】{タスク名}',
+      reminderBody: '{タブ名}・{開始or終了} {通知対象の日時}'
     };
     function getQuickDateOptions() {
       if (Array.isArray(state.prefs.quickDateOptions) && state.prefs.quickDateOptions.length > 0) {
@@ -1428,8 +1462,8 @@
         case 'tomorrow': return offsetDaysIso(t, 1);
         case 'dayAfter': return offsetDaysIso(t, 2);
         case 'nextMon': return nextMondayIso();
-        case 'thisWknd': return weekendIso(false);
-        case 'nextWknd': return weekendIso(true);
+        case 'thisWknd': return thisWeekendIso();
+        case 'nextWknd': return offsetDaysIso(thisWeekendIso(), 7);
         case 'monthEnd': return endOfMonthIso();
         case 'relative': {
           const base = parseIso(baseIso || t) || new Date();
@@ -2437,7 +2471,7 @@
               <!-- 常時カレンダー表示＋クイック設定＋子タスク同時追加フォーム -->
               <div class="p-2.5 hairline-t surface space-y-1.5 shrink-0">
                 <div class="flex items-end gap-1.5">
-                  <textarea rows="1" data-draft-parent="${list.id}" oninput="state.draftNew['${list.id}'].text = this.value; autoGrowDraftInput(this)" onkeydown="handleDraftParentKeydown(event,'${list.id}')" placeholder="新しいタスクを入力..." class="flex-1 min-w-0 min-h-[32px] max-h-[110px] py-1.5 px-2.5 text-[13px] leading-[1.38] rounded-[9px] surface-secondary outline-none resize-none overflow-y-auto">${escapeHtml(draft.text)}</textarea>
+                  <textarea rows="1" data-draft-parent="${list.id}" oninput="state.draftNew['${list.id}'].text = this.value; autoGrowDraftInput(this)" onkeydown="handleDraftParentKeydown(event,'${list.id}')" placeholder="新しいタスクを入力..." style="height:32px; line-height:20px;" class="flex-1 min-w-0 min-h-[32px] max-h-[110px] py-[6px] px-2.5 text-[13px] rounded-[9px] surface-secondary outline-none resize-none overflow-y-auto">${escapeHtml(draft.text)}</textarea>
                   <button type="button" onclick="addDraftSubTask('${list.id}')" class="h-8 px-2 rounded-[9px] surface-secondary text-sec text-[11px] font-semibold shrink-0" title="子タスクを同時追加">↳+</button>
                   <button type="button" onclick="handleAddBtnClick(event,'${list.id}')" ondblclick="handleAddBtnDblClick(event,'${list.id}')" class="h-8 px-3 rounded-[9px] text-white text-[12px] font-semibold shrink-0 select-none" style="background:${hex};" title="追加（ダブルクリックで入力クリア）">追加</button>
                 </div>
@@ -3051,22 +3085,83 @@
       `).join('');
     }
 
-    // ---- 通知内容カスタマイズモーダル ----
+    // ---- 通知内容カスタマイズモーダル＆Web独自ブラウザ通知 ----
     let tplDailyInsertBody = false;
     let tplRemInsertBody = false;
-    const DAILY_NOTIF_VARS = ['{合計件数}', '{期限切れ件数}', '{本日件数}', '{期限切れ一覧}', '{本日一覧}', '{日付}'];
-    const REMINDER_NOTIF_VARS = ['{タスク名}', '{種別}', '{タイミング}', '{日時}', '{期限}', '{開始日時}', '{タブ名}'];
+    const DAILY_NOTIF_VARS = [
+      ['{対象日}', '例: 12/14(月)'],
+      ['{合計件数}', '期限切れ＋本日の件数'],
+      ['{期限切れ件数}', '期限切れの件数'],
+      ['{本日件数}', '本日予定の件数'],
+      ['{期限切れタスク}', '期限切れのタスク一覧'],
+      ['{本日タスク}', '本日予定のタスク一覧']
+    ];
+    const REMINDER_NOTIF_VARS = [
+      ['{タスク名}', 'タスク・子タスク名'],
+      ['{開始or終了}', '「開始」または「終了」'],
+      ['{何分前}', '例: 5分前 / 定時'],
+      ['{通知対象の日時}', '例: 12/14(月) 10:00'],
+      ['{開始日時}', 'タスクの開始日時'],
+      ['{終了日時}', 'タスクの終了日時'],
+      ['{タブ名}', '所属するタブ名']
+    ];
+    function renderDailyNotifText(tpl, overdueTitles, todayTitles, targetIso) {
+      const total = overdueTitles.length + todayTitles.length;
+      const dateLabel = fmtJaDate(targetIso) || targetIso;
+      const overdueBlock = overdueTitles.length ? `【期限切れ ${overdueTitles.length}件】${overdueTitles.slice(0, 3).join('、')}` : '';
+      const todayBlock = todayTitles.length ? `【本日 ${todayTitles.length}件】${todayTitles.slice(0, 3).join('、')}` : '';
+      const apply = (s) => (s || '')
+        .replaceAll('{合計件数}', String(total))
+        .replaceAll('{期限切れ件数}', String(overdueTitles.length))
+        .replaceAll('{本日件数}', String(todayTitles.length))
+        .replaceAll('{期限切れタスク}', overdueBlock)
+        .replaceAll('{本日タスク}', todayBlock)
+        .replaceAll('{期限切れ一覧}', overdueBlock)
+        .replaceAll('{本日一覧}', todayBlock)
+        .replaceAll('{対象日}', dateLabel)
+        .replaceAll('{日付}', dateLabel)
+        .split('\n').map(l => l.trim()).filter(Boolean).join('\n');
+      return {
+        title: apply(tpl.dailyTitle) || `本日のタスク確認（計${total}件）`,
+        body: apply(tpl.dailyBody)
+      };
+    }
+    function renderReminderNotifText(tpl, info) {
+      const apply = (s) => (s || '')
+        .replaceAll('{タスク名}', info.taskTitle)
+        .replaceAll('{開始or終了}', info.kindLabel)
+        .replaceAll('{種別}', info.kindLabel)
+        .replaceAll('{何分前}', info.timingText)
+        .replaceAll('{タイミング}', info.timingText)
+        .replaceAll('{通知対象の日時}', info.eventDateTime)
+        .replaceAll('{日時}', info.eventDateTime)
+        .replaceAll('{開始日時}', info.startDateTime)
+        .replaceAll('{終了日時}', info.dueDateTime)
+        .replaceAll('{期限}', info.dueDateTime)
+        .replaceAll('{タブ名}', info.listTitle)
+        .trim();
+      return {
+        title: apply(tpl.reminderTitle) || `【${info.kindLabel} ${info.timingText}】${info.taskTitle}`,
+        body: apply(tpl.reminderBody)
+      };
+    }
     function openNotifTemplateModal() {
       const tpl = getNotificationTemplates();
       document.getElementById('tpl-daily-title').value = tpl.dailyTitle;
       document.getElementById('tpl-daily-body').value = tpl.dailyBody;
       document.getElementById('tpl-rem-title').value = tpl.reminderTitle;
       document.getElementById('tpl-rem-body').value = tpl.reminderBody;
-      document.getElementById('tpl-daily-vars').innerHTML = DAILY_NOTIF_VARS.map(v =>
-        `<button type="button" onclick="insertNotifToken('daily','${v}')" class="px-2 py-1 rounded-[7px] surface-secondary text-[11px] font-bold tabular">${v}</button>`
+      document.getElementById('tpl-daily-vars').innerHTML = DAILY_NOTIF_VARS.map(([v, desc]) =>
+        `<button type="button" onclick="insertNotifToken('daily','${v}')" class="px-2 py-1.5 rounded-[8px] surface-secondary text-left hover:opacity-80">
+          <div class="text-[11px] font-bold tabular">${v}</div>
+          <div class="text-[10px] text-sec truncate">${desc}</div>
+        </button>`
       ).join('');
-      document.getElementById('tpl-rem-vars').innerHTML = REMINDER_NOTIF_VARS.map(v =>
-        `<button type="button" onclick="insertNotifToken('reminder','${v}')" class="px-2 py-1 rounded-[7px] surface-secondary text-[11px] font-bold tabular">${v}</button>`
+      document.getElementById('tpl-rem-vars').innerHTML = REMINDER_NOTIF_VARS.map(([v, desc]) =>
+        `<button type="button" onclick="insertNotifToken('reminder','${v}')" class="px-2 py-1.5 rounded-[8px] surface-secondary text-left hover:opacity-80">
+          <div class="text-[11px] font-bold tabular">${v}</div>
+          <div class="text-[10px] text-sec truncate">${desc}</div>
+        </button>`
       ).join('');
       renderNotifTemplatePreviews();
       document.getElementById('modal-notif-templates')?.classList.remove('hidden');
@@ -3105,42 +3200,230 @@
       if (state.prefs.syncSettings) persistData();
       renderNotifTemplatePreviews();
     }
-    function resetNotifTemplatesWeb() {
-      state.prefs.notificationTemplates = { ...DEFAULT_NOTIFICATION_TEMPLATES };
+    function resetDailyNotifTemplateWeb() {
+      const cur = getNotificationTemplates();
+      state.prefs.notificationTemplates = {
+        ...cur,
+        dailyTitle: DEFAULT_NOTIFICATION_TEMPLATES.dailyTitle,
+        dailyBody: DEFAULT_NOTIFICATION_TEMPLATES.dailyBody
+      };
       savePrefs();
       if (state.prefs.syncSettings) persistData();
       openNotifTemplateModal();
-      showToast('通知文言をデフォルトに戻しました', 'info');
+      showToast('定時まとめ通知をデフォルトに戻しました', 'info');
+    }
+    function resetReminderNotifTemplateWeb() {
+      const cur = getNotificationTemplates();
+      state.prefs.notificationTemplates = {
+        ...cur,
+        reminderTitle: DEFAULT_NOTIFICATION_TEMPLATES.reminderTitle,
+        reminderBody: DEFAULT_NOTIFICATION_TEMPLATES.reminderBody
+      };
+      savePrefs();
+      if (state.prefs.syncSettings) persistData();
+      openNotifTemplateModal();
+      showToast('時間指定通知をデフォルトに戻しました', 'info');
     }
     function renderNotifTemplatePreviews() {
       const tpl = getNotificationTemplates();
       const todayLabel = fmtJaDate(todayIso()) || '12/14(月)';
-      const applyDaily = (s) => (s || '')
-        .replaceAll('{合計件数}', '3')
-        .replaceAll('{期限切れ件数}', '1')
-        .replaceAll('{本日件数}', '2')
-        .replaceAll('{期限切れ一覧}', '【期限切れ 1件】企画書レビュー')
-        .replaceAll('{本日一覧}', '【本日 2件】会議資料作成、メール返信')
-        .replaceAll('{日付}', todayLabel)
-        .split('\n').map(l => l.trim()).filter(Boolean).join('\n');
-      const applyRem = (s) => (s || '')
-        .replaceAll('{タスク名}', '定例ミーティング')
-        .replaceAll('{種別}', '開始')
-        .replaceAll('{タイミング}', '5分前')
-        .replaceAll('{日時}', `${todayLabel} 10:00`)
-        .replaceAll('{開始日時}', `${todayLabel} 10:00`)
-        .replaceAll('{期限}', `${todayLabel} 11:00`)
-        .replaceAll('{タブ名}', '仕事')
-        .trim();
+      const daily = renderDailyNotifText(tpl, ['企画書レビュー'], ['会議資料作成', 'メール返信'], todayIso());
+      const rem = renderReminderNotifText(tpl, {
+        taskTitle: '定例ミーティング',
+        kindLabel: '開始',
+        timingText: '5分前',
+        eventDateTime: `${todayLabel} 10:00`,
+        startDateTime: `${todayLabel} 10:00`,
+        dueDateTime: `${todayLabel} 11:00`,
+        listTitle: '仕事'
+      });
       const dt = document.getElementById('tpl-daily-preview-title');
       const db = document.getElementById('tpl-daily-preview-body');
       const rt = document.getElementById('tpl-rem-preview-title');
       const rb = document.getElementById('tpl-rem-preview-body');
-      if (dt) dt.textContent = applyDaily(tpl.dailyTitle) || '本日のタスク確認（計3件）';
-      if (db) db.textContent = applyDaily(tpl.dailyBody);
-      if (rt) rt.textContent = applyRem(tpl.reminderTitle) || '【開始 5分前】定例ミーティング';
-      if (rb) rb.textContent = applyRem(tpl.reminderBody);
+      if (dt) dt.textContent = daily.title;
+      if (db) db.textContent = daily.body;
+      if (rt) rt.textContent = rem.title;
+      if (rb) rb.textContent = rem.body;
     }
+
+    // ---- Web独自ブラウザ通知（許可リクエスト・曜日/祝日設定・30秒ポーリング） ----
+    function getWebNotifWeekdays() {
+      return Array.isArray(state.prefs.webDailyWeekdays) ? state.prefs.webDailyWeekdays : [1, 2, 3, 4, 5, 6, 7];
+    }
+    function syncWebNotifSettingsUI() {
+      const statusEl = document.getElementById('web-notif-perm-status');
+      const permBtnRow = document.getElementById('web-notif-perm-btn-row');
+      if (!('Notification' in window)) {
+        if (statusEl) statusEl.textContent = '非対応ブラウザ';
+        permBtnRow?.classList.add('hidden');
+      } else {
+        const perm = Notification.permission;
+        if (statusEl) {
+          statusEl.textContent = perm === 'granted' ? '許可済み' : (perm === 'denied' ? 'ブロック中（ブラウザ設定から許可）' : '未許可');
+          statusEl.style.color = perm === 'granted' ? 'var(--ios-green)' : (perm === 'denied' ? 'var(--ios-red)' : 'var(--text-secondary)');
+        }
+        permBtnRow?.classList.toggle('hidden', perm === 'granted');
+      }
+      const timeChk = document.getElementById('set-web-time-notif');
+      const dailyChk = document.getElementById('set-web-daily-notif');
+      if (timeChk) timeChk.checked = !!state.prefs.webTimeReminderEnabled;
+      if (dailyChk) dailyChk.checked = !!state.prefs.webDailySummaryEnabled;
+      document.getElementById('web-daily-notif-options')?.classList.toggle('hidden', !state.prefs.webDailySummaryEnabled);
+      const timeInput = document.getElementById('set-web-daily-time');
+      if (timeInput) timeInput.value = state.prefs.webDailyTime || '09:00';
+      const exHol = document.getElementById('set-web-daily-ex-hol');
+      if (exHol) exHol.checked = !!state.prefs.webDailyExcludeHolidays;
+
+      const wds = getWebNotifWeekdays();
+      const wdOrder = [[2,'月'],[3,'火'],[4,'水'],[5,'木'],[6,'金'],[7,'土'],[1,'日']];
+      const wdSummary = document.getElementById('set-web-daily-wd-summary');
+      if (wdSummary) {
+        if (wds.length === 7) wdSummary.textContent = '毎日';
+        else if (wds.length === 5 && [2,3,4,5,6].every(d => wds.includes(d))) wdSummary.textContent = '平日';
+        else if (!wds.length) wdSummary.textContent = '未選択';
+        else wdSummary.textContent = wdOrder.filter(([d]) => wds.includes(d)).map(([,l]) => l).join('・');
+      }
+      const wdGrid = document.getElementById('set-web-daily-wd-grid');
+      if (wdGrid) {
+        const onSt = 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);';
+        wdGrid.innerHTML = wdOrder.map(([d, lbl]) => {
+          const on = wds.includes(d);
+          const offSt = `background:var(--bg-secondary);${d === 1 ? 'color:var(--ios-red);' : (d === 7 ? 'color:var(--ios-blue);' : '')}`;
+          return `<button type="button" onclick="toggleWebDailyWeekday(${d})" class="py-1.5 rounded-[7px] text-[11px] font-semibold" style="${on ? onSt : offSt}">${lbl}</button>`;
+        }).join('');
+      }
+    }
+    async function requestWebNotificationPermission() {
+      if (!('Notification' in window)) { showToast('このブラウザは通知に対応していません', 'warning'); return false; }
+      const res = await Notification.requestPermission();
+      syncWebNotifSettingsUI();
+      if (res === 'granted') { showToast('ブラウザ通知を許可しました', 'success'); return true; }
+      showToast('ブラウザ通知が許可されませんでした', 'warning');
+      return false;
+    }
+    async function onToggleWebNotif(kind) {
+      const el = document.getElementById(kind === 'time' ? 'set-web-time-notif' : 'set-web-daily-notif');
+      const wantOn = !!el?.checked;
+      if (wantOn) {
+        if (!('Notification' in window)) {
+          if (el) el.checked = false;
+          showToast('このブラウザは通知に対応していません', 'warning');
+          return;
+        }
+        if (Notification.permission !== 'granted') {
+          const ok = await requestWebNotificationPermission();
+          if (!ok) {
+            if (el) el.checked = false;
+            return;
+          }
+        }
+      }
+      if (kind === 'time') state.prefs.webTimeReminderEnabled = wantOn;
+      else state.prefs.webDailySummaryEnabled = wantOn;
+      savePrefs();
+      syncWebNotifSettingsUI();
+    }
+    function toggleWebDailyWeekday(wd) {
+      const cur = new Set(getWebNotifWeekdays());
+      if (cur.has(wd)) cur.delete(wd); else cur.add(wd);
+      state.prefs.webDailyWeekdays = [2,3,4,5,6,7,1].filter(d => cur.has(d));
+      savePrefs();
+      syncWebNotifSettingsUI();
+    }
+    function updateWebNotifOptions() {
+      state.prefs.webDailyTime = document.getElementById('set-web-daily-time')?.value || '09:00';
+      state.prefs.webDailyExcludeHolidays = !!document.getElementById('set-web-daily-ex-hol')?.checked;
+      savePrefs();
+    }
+    async function sendWebTestNotification() {
+      if (!('Notification' in window)) { showToast('このブラウザは通知に対応していません', 'warning'); return; }
+      if (Notification.permission !== 'granted') {
+        const ok = await requestWebNotificationPermission();
+        if (!ok) return;
+      }
+      const fb = document.getElementById('web-test-notif-feedback');
+      if (fb) {
+        fb.textContent = '✓ 5秒後にブラウザテスト通知を送信します';
+        fb.classList.remove('hidden');
+        setTimeout(() => fb.classList.add('hidden'), 3500);
+      }
+      setTimeout(() => {
+        const tIso = todayIso();
+        const overdue = [], todayList = [];
+        todoLists().forEach(l => (l.tasks || []).forEach(t => {
+          if (!t.done) {
+            if (t.dueDate && t.dueDate < tIso) overdue.push(t.text);
+            else if (t.dueDate === tIso || (!t.dueDate && t.startDate === tIso)) todayList.push(t.text);
+          }
+        }));
+        const rendered = (overdue.length || todayList.length)
+          ? renderDailyNotifText(getNotificationTemplates(), overdue, todayList, tIso)
+          : { title: 'テスト通知（TaskChord Web）', body: '本日および期限切れの未完了タスクはありません。ブラウザ通知は正常に動作しています。' };
+        try { new Notification(`【テスト】${rendered.title}`, { body: rendered.body, icon: '/icon-192.png' }); } catch (_) {}
+      }, 5000);
+    }
+    const webNotifSentKeys = new Set();
+    setInterval(() => {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const now = new Date();
+      const tIso = todayIso();
+      const hhmm = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+      if (state.prefs.webDailySummaryEnabled && (state.prefs.webDailyTime || '09:00') === hhmm) {
+        const wd = now.getDay() + 1;
+        const allowed = getWebNotifWeekdays();
+        const isHol = state.prefs.webDailyExcludeHolidays && typeof isJapaneseHoliday === 'function' && isJapaneseHoliday(now);
+        const key = `daily_${tIso}_${hhmm}`;
+        if (allowed.includes(wd) && !isHol && !webNotifSentKeys.has(key)) {
+          webNotifSentKeys.add(key);
+          const overdue = [], todayList = [];
+          todoLists().forEach(l => (l.tasks || []).forEach(t => {
+            if (!t.done) {
+              if (t.dueDate && t.dueDate < tIso) overdue.push(t.text);
+              else if (t.dueDate === tIso || (!t.dueDate && t.startDate === tIso)) todayList.push(t.text);
+            }
+          }));
+          if (overdue.length || todayList.length) {
+            const rendered = renderDailyNotifText(getNotificationTemplates(), overdue, todayList, tIso);
+            try { new Notification(rendered.title, { body: rendered.body, icon: '/icon-192.png' }); } catch (_) {}
+          }
+        }
+      }
+      if (state.prefs.webTimeReminderEnabled) {
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        const tpl = getNotificationTemplates();
+        const checkItem = (listTitle, itemId, title, done, sDate, sTime, dDate, dTime) => {
+          if (done || !title) return;
+          const sDisp = fmtJaDateTime(sDate, sTime) || '未設定';
+          const dDisp = fmtJaDateTime(dDate, dTime) || '未設定';
+          [[sDate, sTime, '開始'], [dDate, dTime, '終了']].forEach(([iso, tm, kind]) => {
+            if (iso !== tIso || !tm) return;
+            const [h, m] = tm.split(':').map(Number);
+            if (!Number.isFinite(h) || !Number.isFinite(m)) return;
+            const targetMin = h * 60 + m;
+            [5, 0].forEach(off => {
+              if (nowMin === targetMin - off) {
+                const key = `rem_${itemId}_${kind}_${iso}_${tm}_${off}`;
+                if (!webNotifSentKeys.has(key)) {
+                  webNotifSentKeys.add(key);
+                  const rendered = renderReminderNotifText(tpl, {
+                    taskTitle: title, kindLabel: kind,
+                    timingText: off === 0 ? '定時' : `${off}分前`,
+                    eventDateTime: fmtJaDateTime(iso, tm) || `${iso} ${tm}`,
+                    startDateTime: sDisp, dueDateTime: dDisp, listTitle
+                  });
+                  try { new Notification(rendered.title, { body: rendered.body, icon: '/icon-192.png' }); } catch (_) {}
+                }
+              }
+            });
+          });
+        };
+        todoLists().forEach(l => (l.tasks || []).forEach(t => {
+          checkItem(l.title, t.id, t.text, t.done, t.startDate, t.startTime, t.dueDate, t.dueTime);
+          (t.subtasks || []).forEach(s => checkItem(l.title, s.id, s.text, s.done, s.startDate, s.startTime, s.dueDate, s.dueTime));
+        }));
+      }
+    }, 30000);
     function applyScheduleQuickOptionById(optId) {
       if (!schedCtx) return;
       const opt = getQuickDateOptions().find(o => o.id === optId);
@@ -3981,6 +4264,7 @@
       document.getElementById('set-colwidth-val').textContent = `${cw}px`;
       document.getElementById('set-exclude-used').checked = !!state.prefs.excludeUsedColors;
       document.getElementById('set-avoid-similar').checked = !!state.prefs.avoidSimilarColors;
+      syncWebNotifSettingsUI();
     }
     function openSettingsModal() {
       syncSettingsModalUI();
