@@ -2049,10 +2049,50 @@
     let draggingPayload = null;
     function parseDragPayload(raw) {
       if (!raw) return null;
+      if (raw === 'fab_new_task') return { kind: 'fab_new_task' };
       const parts = String(raw).split('|');
       if (parts[0] === 'parent' && parts[1]) return { kind: 'parent', taskId: parts[1] };
       if (parts[0] === 'sub' && parts[1] && parts[2]) return { kind: 'sub', parentTaskId: parts[1], subTaskId: parts[2] };
       return { kind: 'parent', taskId: raw };
+    }
+    function insertNewParentTaskAt(dstListId, insertIdx = null) {
+      const dstList = todoLists().find(l => l.id === dstListId);
+      if (!dstList) return;
+      pushHistory();
+      dstList.tasks = dstList.tasks || [];
+      const newTask = {
+        id: `task-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
+        text: '', done: false, subtasksCollapsed: false, subtasks: []
+      };
+      if (insertIdx === null || insertIdx === undefined || insertIdx < 0 || insertIdx > dstList.tasks.length) {
+        dstList.tasks.push(newTask);
+      } else {
+        dstList.tasks.splice(insertIdx, 0, newTask);
+      }
+      state.prefs.sortModes[dstList.id] = 'manual';
+      focusTargetAfterRender = { colId: dstList.id, listId: dstList.id, taskId: newTask.id, subId: null, cursorPos: 0 };
+      savePrefs(); persistData(); renderAll();
+      showToastWithUndo('タスクを追加しました', handleUndo);
+    }
+    function insertNewSubTaskAt(dstListId, parentTaskId, insertIdx = null) {
+      const dstList = todoLists().find(l => l.id === dstListId);
+      const dstTask = dstList?.tasks?.find(t => t.id === parentTaskId);
+      if (!dstList || !dstTask) return;
+      pushHistory();
+      dstTask.subtasksCollapsed = false;
+      dstTask.subtasks = dstTask.subtasks || [];
+      const newSub = {
+        id: `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
+        text: '', done: false
+      };
+      if (insertIdx === null || insertIdx === undefined || insertIdx < 0 || insertIdx > dstTask.subtasks.length) {
+        dstTask.subtasks.push(newSub);
+      } else {
+        dstTask.subtasks.splice(insertIdx, 0, newSub);
+      }
+      focusTargetAfterRender = { colId: dstList.id, listId: dstList.id, taskId: parentTaskId, subId: newSub.id, cursorPos: 0 };
+      persistData(); renderAll();
+      showToastWithUndo('子タスクを追加しました', handleUndo);
     }
     function onTaskDragStart(ev, payload) {
       ev.stopPropagation();
@@ -2147,7 +2187,9 @@
       if (!dstList) return;
       dstList.tasks = dstList.tasks || [];
 
-      if (p.kind === 'parent') {
+      if (p.kind === 'fab_new_task') {
+        insertNewParentTaskAt(targetListId, dstList.tasks.length);
+      } else if (p.kind === 'parent') {
         const found = findTaskById(p.taskId);
         if (!found) return;
         const sameList = found.list.id === dstList.id;
@@ -2200,7 +2242,10 @@
       if (!dstList || dstIdx == null || dstIdx < 0) return;
 
       if (zone === 'before' || zone === 'after') {
-        if (p.kind === 'parent') {
+        if (p.kind === 'fab_new_task') {
+          const insertIdx = zone === 'after' ? dstIdx + 1 : dstIdx;
+          insertNewParentTaskAt(targetListId, insertIdx);
+        } else if (p.kind === 'parent') {
           if (p.taskId === targetTaskId) return;
           let srcList = null, srcIdx = -1;
           for (const l of todoLists()) {
@@ -2242,7 +2287,9 @@
       }
 
       // 中央ドロップ
-      if (p.kind === 'parent') {
+      if (p.kind === 'fab_new_task') {
+        insertNewSubTaskAt(targetListId, targetTaskId, null);
+      } else if (p.kind === 'parent') {
         if (p.taskId === targetTaskId) return;
         demoteParentToSubTask(p.taskId, targetListId, targetTaskId);
       } else if (p.kind === 'sub') {
@@ -2281,7 +2328,14 @@
       draggingPayload = null;
       const p = parseDragPayload(raw);
       if (!p) return;
-      if (p.kind === 'sub') {
+      if (p.kind === 'fab_new_task') {
+        const dstList = todoLists().find(l => l.id === targetListId);
+        const dstTask = dstList?.tasks?.find(t => t.id === targetParentId);
+        if (!dstTask) return;
+        const tIdx = (dstTask.subtasks || []).findIndex(s => s.id === targetSubId);
+        const insertIdx = tIdx >= 0 ? (insertAfter ? tIdx + 1 : tIdx) : (dstTask.subtasks || []).length;
+        insertNewSubTaskAt(targetListId, targetParentId, insertIdx);
+      } else if (p.kind === 'sub') {
         if (p.subTaskId === targetSubId) return;
         moveSubTaskAcross(p.parentTaskId, p.subTaskId, targetListId, targetParentId, targetSubId, insertAfter);
       } else if (p.kind === 'parent') {
@@ -2633,7 +2687,7 @@
                 </div>
               </div>
               ` : `
-              <button type="button" onclick="onColumnFabClick('${list.id}')" class="absolute bottom-3.5 right-3.5 w-11 h-11 rounded-full flex items-center justify-center transition active:scale-95" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg); box-shadow: 0 6px 18px rgba(0,0,0,0.24);" title="新しいタスクを追加">
+              <button type="button" draggable="true" ondragstart="onTaskDragStart(event,'fab_new_task')" ondragend="onTaskDragEnd()" onclick="onColumnFabClick('${list.id}')" class="absolute bottom-3.5 right-3.5 w-11 h-11 rounded-full flex items-center justify-center transition active:scale-95 cursor-grab active:cursor-grabbing" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg); box-shadow: 0 6px 18px rgba(0,0,0,0.24);" title="新しいタスクを追加（ドラッグして任意の位置に追加可能）">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
               `}
