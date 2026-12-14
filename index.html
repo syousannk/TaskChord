@@ -956,16 +956,25 @@
         <div id="bulk-tab-chips" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
       </div>
       <div id="bulk-task-list" class="p-3 space-y-3 overflow-y-auto flex-1 text-[13px]"></div>
-      <div id="bulk-action-bar" class="hidden px-3 py-2.5 surface hairline-t space-y-2 shrink-0">
+      <div id="bulk-action-bar" class="px-3 py-2.5 surface hairline-t space-y-2 shrink-0 transition-opacity">
         <div class="flex items-center gap-1.5 flex-wrap">
-          <button type="button" onclick="bulkSetCompleted(true)" class="h-8 px-3 rounded-[9px] text-[12px] font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">完了にする</button>
-          <button type="button" onclick="bulkSetCompleted(false)" class="h-8 px-3 rounded-[9px] surface-secondary text-[12px] font-semibold">未完了にする</button>
+          <button type="button" data-bulk-ctrl onclick="bulkSetCompleted(true)" class="h-8 px-3 rounded-[9px] text-[12px] font-semibold disabled:opacity-40" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">完了にする</button>
+          <button type="button" data-bulk-ctrl onclick="bulkSetCompleted(false)" class="h-8 px-3 rounded-[9px] surface-secondary text-[12px] font-semibold disabled:opacity-40">未完了にする</button>
           <div class="flex-1"></div>
-          <button type="button" onclick="bulkDeleteSelected()" class="h-8 px-3 rounded-[9px] text-[12px] font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">削除</button>
+          <button type="button" data-bulk-ctrl onclick="bulkDeleteSelected()" class="h-8 px-3 rounded-[9px] text-[12px] font-semibold disabled:opacity-40" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">削除</button>
         </div>
         <div class="flex items-center gap-1.5">
-          <select id="bulk-move-target" class="flex-1 min-w-0 h-8 px-2.5 rounded-[9px] surface-secondary text-[12px] font-semibold outline-none"></select>
-          <button type="button" onclick="bulkMoveSelected()" class="h-8 px-3 rounded-[9px] surface-secondary text-[12px] font-semibold shrink-0" style="color: var(--ios-blue);">タブへ移動</button>
+          <select id="bulk-date-side" data-bulk-ctrl class="h-8 px-2 rounded-[9px] surface-secondary text-[12px] font-semibold outline-none shrink-0 disabled:opacity-40">
+            <option value="due">終了日</option>
+            <option value="start">開始日</option>
+          </select>
+          <input id="bulk-date-input" data-bulk-ctrl type="date" class="flex-1 min-w-0 h-8 px-2 rounded-[9px] surface-secondary text-[12px] font-semibold tabular outline-none disabled:opacity-40" />
+          <button type="button" data-bulk-ctrl onclick="bulkApplyDate()" class="h-8 px-2.5 rounded-[9px] surface-secondary text-[12px] font-semibold shrink-0 disabled:opacity-40" style="color: var(--ios-blue);">日付設定</button>
+          <button type="button" data-bulk-ctrl onclick="bulkClearDate()" class="h-8 px-2 rounded-[9px] text-[11px] font-semibold shrink-0 disabled:opacity-40" style="background: rgba(255,59,48,0.10); color: var(--ios-red);">クリア</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <select id="bulk-move-target" data-bulk-ctrl class="flex-1 min-w-0 h-8 px-2.5 rounded-[9px] surface-secondary text-[12px] font-semibold outline-none disabled:opacity-40"></select>
+          <button type="button" data-bulk-ctrl onclick="bulkMoveSelected()" class="h-8 px-3 rounded-[9px] surface-secondary text-[12px] font-semibold shrink-0 disabled:opacity-40" style="color: var(--ios-blue);">タブへ移動</button>
         </div>
       </div>
     </div>
@@ -1649,7 +1658,9 @@
       if (!state.undoStack.length) return;
       state.redoStack.push(JSON.stringify(state.items));
       state.items = JSON.parse(state.undoStack.pop());
-      updateUndoButtons(); persistData(); renderAll(); showToast('操作を元に戻しました', 'info');
+      updateUndoButtons(); persistData(); renderAll();
+      if (!document.getElementById('modal-bulk-select')?.classList.contains('hidden')) renderBulkSelectList();
+      showToast('操作を元に戻しました', 'info');
     }
     function handleRedo() {
       if (!state.redoStack.length) return;
@@ -4062,8 +4073,16 @@
       }
       return `<svg class="w-3.5 h-3.5 shrink-0" style="color:var(--ios-blue);" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 15a1 1 0 1 1-2 0v-5a1 1 0 1 1 2 0Zm0-8a1 1 0 1 1-2 0V8a1 1 0 1 1 2 0Z"/></svg>`;
     }
-    function showToastWithUndo(message, onUndo, position = 'center', type = 'success') {
-      const c = document.getElementById(position === 'bottom-right' ? 'toast-container-br' : 'toast-container');
+    function isAnyModalOpenForToast() {
+      const ids = ['modal-settings', 'modal-quick-date-config', 'modal-notif-templates', 'modal-tab-reorder', 'modal-bulk-select'];
+      return ids.some(id => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      });
+    }
+    function showToastWithUndo(message, onUndo, position = null, type = 'success') {
+      const resolvedPos = position || (isAnyModalOpenForToast() ? 'bottom-right' : 'center');
+      const c = document.getElementById(resolvedPos === 'bottom-right' ? 'toast-container-br' : 'toast-container');
       const el = document.createElement('div');
       el.className = 'pointer-events-auto flex items-center gap-2 pl-3.5 pr-2 py-1.5 rounded-full text-[12px] font-semibold';
       el.style.background = 'var(--mono-btn-bg)';
@@ -5196,18 +5215,16 @@
         return;
       }
       sections.forEach(sec => {
-        const secTitle = (sec.querySelector('.ios-section-title')?.textContent || '').toLowerCase();
-        const titleMatches = secTitle.includes(q);
         const rows = Array.from(sec.querySelectorAll('.ios-row'));
         let rowMatches = 0;
         rows.forEach(row => {
           const tipTexts = Array.from(row.querySelectorAll('[data-tip]')).map(el => el.getAttribute('data-tip') || '').join(' ');
           const haystack = `${row.textContent || ''} ${tipTexts}`.toLowerCase();
-          const hit = titleMatches || haystack.includes(q);
+          const hit = haystack.includes(q);
           row.classList.toggle('hidden', !hit);
           if (hit) rowMatches++;
         });
-        const secVisible = titleMatches || rowMatches > 0;
+        const secVisible = rowMatches > 0;
         sec.classList.toggle('hidden', !secVisible);
         if (secVisible) matchedSectionCount++;
       });
@@ -5233,6 +5250,8 @@
       bulkFilterListId = '__all__';
       const inp = document.getElementById('bulk-search-input');
       if (inp) inp.value = '';
+      const dateInp = document.getElementById('bulk-date-input');
+      if (dateInp && !dateInp.value) dateInp.value = todayIso();
       renderBulkSelectList();
       document.getElementById('modal-bulk-select')?.classList.remove('hidden');
     }
@@ -5320,6 +5339,51 @@
       persistData(); renderAll(); renderBulkSelectList();
       showToastWithUndo(`${count}件を「${dstList.title}」へ移動しました`, handleUndo, 'bottom-right');
     }
+    function bulkApplyDate() {
+      if (!bulkSelectedKeys.size) return;
+      const side = document.getElementById('bulk-date-side')?.value || 'due';
+      const iso = document.getElementById('bulk-date-input')?.value || '';
+      if (!iso) { showToast('日付を選択してください', 'warning', 'bottom-right'); return; }
+      pushHistory();
+      let count = 0;
+      todoLists().forEach(l => {
+        (l.tasks || []).forEach(t => {
+          if (bulkSelectedKeys.has(`${l.id}::${t.id}`)) {
+            if (side === 'start') {
+              t.startDate = iso;
+              if (t.dueDate && t.dueDate < iso) t.dueDate = iso;
+            } else {
+              t.dueDate = iso;
+              if (t.startDate && t.startDate > iso) t.startDate = iso;
+            }
+            count++;
+          }
+        });
+        applySortIfNeeded(l);
+      });
+      persistData(); renderAll(); renderBulkSelectList();
+      const sideLbl = side === 'start' ? '開始日' : '終了日';
+      showToastWithUndo(`${count}件の${sideLbl}を${fmtJaDate(iso) || iso}に設定しました`, handleUndo, 'bottom-right');
+    }
+    function bulkClearDate() {
+      if (!bulkSelectedKeys.size) return;
+      const side = document.getElementById('bulk-date-side')?.value || 'due';
+      pushHistory();
+      let count = 0;
+      todoLists().forEach(l => {
+        (l.tasks || []).forEach(t => {
+          if (bulkSelectedKeys.has(`${l.id}::${t.id}`)) {
+            if (side === 'start') { delete t.startDate; delete t.startTime; }
+            else { delete t.dueDate; delete t.dueTime; }
+            count++;
+          }
+        });
+        applySortIfNeeded(l);
+      });
+      persistData(); renderAll(); renderBulkSelectList();
+      const sideLbl = side === 'start' ? '開始日' : '終了日';
+      showToastWithUndo(`${count}件の${sideLbl}をクリアしました`, handleUndo, 'bottom-right');
+    }
     function bulkDeleteSelected() {
       if (!bulkSelectedKeys.size) return;
       pushHistory();
@@ -5353,7 +5417,13 @@
       Array.from(bulkSelectedKeys).forEach(k => { if (!validKeySet.has(k)) bulkSelectedKeys.delete(k); });
       const badge = document.getElementById('bulk-selected-badge');
       if (badge) badge.textContent = `${bulkSelectedKeys.size}件選択`;
-      document.getElementById('bulk-action-bar')?.classList.toggle('hidden', bulkSelectedKeys.size === 0);
+      const hasSelection = bulkSelectedKeys.size > 0;
+      const bar = document.getElementById('bulk-action-bar');
+      if (bar) {
+        bar.querySelectorAll('[data-bulk-ctrl]').forEach(el => {
+          el.disabled = !hasSelection;
+        });
+      }
 
       const box = document.getElementById('bulk-task-list');
       if (!box) return;
@@ -5586,8 +5656,9 @@
     }
     function closeTabSwitchModal() { document.getElementById('modal-tab-switch').classList.add('hidden'); }
 
-    function showToast(message, type = 'info', position = 'center') {
-      const c = document.getElementById(position === 'bottom-right' ? 'toast-container-br' : 'toast-container');
+    function showToast(message, type = 'info', position = null) {
+      const resolvedPos = position || (isAnyModalOpenForToast() ? 'bottom-right' : 'center');
+      const c = document.getElementById(resolvedPos === 'bottom-right' ? 'toast-container-br' : 'toast-container');
       const el = document.createElement('div');
       el.className = 'chrome-bar hairline flex items-center gap-2 px-3.5 py-2 rounded-full text-[12px] font-semibold';
       el.style.boxShadow = '0 8px 24px rgba(0,0,0,0.16)';
