@@ -313,6 +313,11 @@
         <option value="fabDetail">+で詳細画面入力</option>
       </select>
 
+      <!-- 一括選択・一括操作 -->
+      <button id="btn-bulk-select" type="button" onclick="openBulkSelectModal()" class="w-8 h-8 rounded-[9px] surface-secondary flex items-center justify-center transition active:opacity-70" title="タスク一覧・一括選択">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="6" height="6" rx="1.5"/><path d="m4.5 8 1 1 2-2"/><path d="M13 8h8"/><rect x="3" y="13" width="6" height="6" rx="1.5"/><path d="M13 16h8"/></svg>
+      </button>
+
       <!-- アカウント設定 -->
       <button id="btn-account-modal" type="button" onclick="window.TodoFirebase?.openModal()" class="h-8 px-2.5 rounded-[9px] surface-secondary text-xs font-medium flex items-center gap-1.5 transition active:opacity-70" title="アカウント設定">
         <span id="header-account-icon-wrap" class="flex items-center">
@@ -478,6 +483,23 @@
             </div>
             <div id="sched-minute-grid" class="grid grid-cols-6 gap-1"></div>
           </div>
+        </div>
+
+        <!-- リマインダー通知設定（既定に従う／開始・終了対象／複数タイミング） -->
+        <div class="surface rounded-[14px] p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[13px] font-semibold flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-sec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span>リマインダー通知</span>
+            </span>
+            <select id="sched-rem-target" onchange="updateSchedReminderTarget(this.value)" class="text-[11px] font-semibold surface-secondary rounded-[7px] px-2 py-1 outline-none">
+              <option value="">対象: 設定に従う</option>
+              <option value="both">開始・終了の両方</option>
+              <option value="startOnly">開始日時のみ</option>
+              <option value="dueOnly">終了日時のみ</option>
+            </select>
+          </div>
+          <div id="sched-rem-offsets-grid" class="grid grid-cols-4 gap-1"></div>
         </div>
 
         <!-- 繰り返し設定（なし・日・週・月[末日]・平日[祝日除外]・年・基準日・終了日） -->
@@ -777,8 +799,25 @@
               <button type="button" onclick="requestWebNotificationPermission()" class="text-left font-semibold text-[13px]" style="color: var(--ios-blue);">ブラウザ通知を許可する</button>
             </div>
             <div class="ios-row">
-              <span class="flex items-center">時間リマインダー（ブラウザ）<span class="info-tip-icon" data-tip="開始時間・終了時間が設定されたタスクを、ブラウザ通知でお知らせします（5分前・定時）。">i</span></span>
+              <span class="flex items-center">時間リマインダー（ブラウザ）<span class="info-tip-icon" data-tip="開始時間・終了時間が設定されたタスクを、指定したタイミングと対象でブラウザ通知します。">i</span></span>
               <input id="set-web-time-notif" type="checkbox" class="ios-switch" onchange="onToggleWebNotif('time')" />
+            </div>
+            <div id="web-time-notif-options" class="hidden">
+              <div class="ios-row hairline-soft-t">
+                <span>通知する日時</span>
+                <select id="set-web-rem-target" onchange="updateWebReminderOptions()" class="bg-transparent text-sec text-[13px] outline-none text-right">
+                  <option value="both">開始・終了の両方</option>
+                  <option value="startOnly">開始日時のみ</option>
+                  <option value="dueOnly">終了日時のみ</option>
+                </select>
+              </div>
+              <div class="ios-row hairline-soft-t flex-col !items-stretch gap-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[13px]">通知タイミング（複数選択可）</span>
+                  <span id="set-web-rem-offsets-summary" class="text-[11px] text-sec">5分前・定時</span>
+                </div>
+                <div id="set-web-rem-offsets-grid" class="grid grid-cols-4 gap-1"></div>
+              </div>
             </div>
             <div class="ios-row">
               <span class="flex items-center">定時まとめ通知（ブラウザ）<span class="info-tip-icon" data-tip="指定した時刻・曜日に、期限切れと本日予定の未完了タスクをブラウザ通知でまとめてお知らせします。">i</span></span>
@@ -894,6 +933,40 @@
       <div class="p-4 space-y-2 overflow-y-auto thin-scroll text-[13px]">
         <div class="ios-section-title">ドラッグまたは↑↓で順序を変更</div>
         <div id="tab-reorder-list" class="ios-group"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4c. タスク一覧・一括選択・一括操作モーダル -->
+  <div id="modal-bulk-select" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-3" onclick="closeBulkSelectModal()">
+    <div class="surface-grouped rounded-[18px] hairline w-[95vw] max-w-[520px] max-h-[88vh] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
+        <span id="bulk-selected-badge" class="text-[12px] font-semibold text-sec min-w-[64px]">0件選択</span>
+        <span class="font-semibold text-[15px]">タスク一覧・一括操作</span>
+        <button type="button" onclick="closeBulkSelectModal()" class="min-w-[64px] text-right text-[14px] font-semibold" style="color: var(--ios-blue);">閉じる</button>
+      </div>
+      <div class="px-3 pt-2.5 pb-2 surface hairline-b space-y-2 shrink-0">
+        <div class="flex items-center gap-1.5">
+          <input id="bulk-search-input" type="text" placeholder="タスクを検索..." oninput="renderBulkSelectList()" class="flex-1 min-w-0 h-8 px-2.5 rounded-[9px] surface-secondary text-[13px] outline-none" />
+          <button type="button" onclick="bulkSelectAllVisible(true)" class="h-8 px-2.5 rounded-[8px] surface-secondary text-[11px] font-semibold whitespace-nowrap">全選択</button>
+          <button type="button" onclick="bulkSelectByDoneState(false)" class="h-8 px-2 rounded-[8px] surface-secondary text-[11px] font-semibold whitespace-nowrap">未完了</button>
+          <button type="button" onclick="bulkSelectByDoneState(true)" class="h-8 px-2 rounded-[8px] surface-secondary text-[11px] font-semibold whitespace-nowrap">完了</button>
+          <button type="button" onclick="bulkSelectAllVisible(false)" class="h-8 px-2 rounded-[8px] surface-secondary text-[11px] font-semibold whitespace-nowrap">解除</button>
+        </div>
+        <div id="bulk-tab-chips" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
+      </div>
+      <div id="bulk-task-list" class="p-3 space-y-3 overflow-y-auto flex-1 text-[13px]"></div>
+      <div id="bulk-action-bar" class="hidden px-3 py-2.5 surface hairline-t space-y-2 shrink-0">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" onclick="bulkSetCompleted(true)" class="h-8 px-3 rounded-[9px] text-[12px] font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">完了にする</button>
+          <button type="button" onclick="bulkSetCompleted(false)" class="h-8 px-3 rounded-[9px] surface-secondary text-[12px] font-semibold">未完了にする</button>
+          <div class="flex-1"></div>
+          <button type="button" onclick="bulkDeleteSelected()" class="h-8 px-3 rounded-[9px] text-[12px] font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">削除</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <select id="bulk-move-target" class="flex-1 min-w-0 h-8 px-2.5 rounded-[9px] surface-secondary text-[12px] font-semibold outline-none"></select>
+          <button type="button" onclick="bulkMoveSelected()" class="h-8 px-3 rounded-[9px] surface-secondary text-[12px] font-semibold shrink-0" style="color: var(--ios-blue);">タブへ移動</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2608,18 +2681,31 @@
           const st = col.data;
           const allEntries = getSmartEntries(st.id);
           const doneCount = allEntries.filter(e => e.task.done).length;
-          const filtered = allEntries.filter(({ list, task }) => {
+          const smartSortMode = state.prefs.sortModes[st.id] || 'manual';
+          const filtered = sortSmartEntries(allEntries.filter(({ list, task }) => {
             if (state.prefs.hideCompleted && task.done) return false;
             if (!q) return true;
             return (task.text || '').toLowerCase().includes(q) || (list.title || '').toLowerCase().includes(q) || (task.subtasks || []).some(s => (s.text || '').toLowerCase().includes(q));
-          });
+          }), smartSortMode);
           return `
             <section data-col-id="${st.id}" class="surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
-              <div class="px-3.5 h-10 flex items-center justify-between hairline-b shrink-0" style="background:${st.hex}18;">
+              <div class="px-3.5 h-10 flex items-center justify-between gap-2 hairline-b shrink-0" style="background:${st.hex}18;">
                 <div class="flex items-center gap-2 min-w-0">
                   <span style="color:${st.hex};">${st.svg}</span>
                   <span class="font-semibold text-[14px] truncate">${escapeHtml(st.title)}</span>
                   <span class="text-[11px] font-semibold tabular px-1.5 py-0.5 rounded-full surface" style="color:${st.hex};">${doneCount}/${allEntries.length}</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <select onchange="setSmartSortMode('${st.id}', this.value)" class="text-[11px] font-medium surface rounded-[7px] px-1.5 py-1 outline-none hairline" title="並べ替え">
+                    <option value="manual" ${smartSortMode === 'manual' ? 'selected' : ''}>手動</option>
+                    <option value="incompleteFirst" ${smartSortMode === 'incompleteFirst' ? 'selected' : ''}>未完了を上に</option>
+                    <option value="dueDateAsc" ${smartSortMode === 'dueDateAsc' ? 'selected' : ''}>終了日順</option>
+                    <option value="startDateAsc" ${smartSortMode === 'startDateAsc' ? 'selected' : ''}>開始日順</option>
+                    <option value="alphabetical" ${smartSortMode === 'alphabetical' ? 'selected' : ''}>名前順</option>
+                  </select>
+                  <button type="button" onclick="deleteCompletedTasks(null)" class="w-6 h-6 rounded-[7px] surface flex items-center justify-center" style="color: var(--ios-red);" title="全タブの完了タスクを一括削除">
+                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+                  </button>
                 </div>
               </div>
               <div data-col-scroll-id="${st.id}" class="flex-1 overflow-y-auto thin-scroll">
@@ -3597,6 +3683,92 @@
     }
 
     // ---- Web独自ブラウザ通知（許可リクエスト・曜日/祝日設定・30秒ポーリング） ----
+    function sortSmartEntries(entries, mode) {
+      if (!mode || mode === 'manual' || entries.length < 2) return entries;
+      return entries.map((e, i) => ({ e, i })).sort((a, b) => {
+        const ta = a.e.task, tb = b.e.task;
+        if (mode === 'incompleteFirst') {
+          if (!!ta.done !== !!tb.done) return ta.done ? 1 : -1;
+          return a.i - b.i;
+        }
+        if (mode === 'dueDateAsc') {
+          const da = (ta.dueDate || '9999-99-99') + (ta.dueTime || '99:99');
+          const db = (tb.dueDate || '9999-99-99') + (tb.dueTime || '99:99');
+          return da !== db ? (da < db ? -1 : 1) : a.i - b.i;
+        }
+        if (mode === 'startDateAsc') {
+          const sa = (ta.startDate || '9999-99-99') + (ta.startTime || '99:99');
+          const sb = (tb.startDate || '9999-99-99') + (tb.startTime || '99:99');
+          return sa !== sb ? (sa < sb ? -1 : 1) : a.i - b.i;
+        }
+        if (mode === 'alphabetical') {
+          const c = (ta.text || '').localeCompare(tb.text || '', 'ja');
+          return c !== 0 ? c : a.i - b.i;
+        }
+        return a.i - b.i;
+      }).map(x => x.e);
+    }
+    function setSmartSortMode(smartId, mode) {
+      state.prefs.sortModes = state.prefs.sortModes || {};
+      state.prefs.sortModes[smartId] = mode;
+      savePrefs();
+      if (state.prefs.syncSettings) persistData();
+      renderAll();
+    }
+    const WEB_REMINDER_PRESETS = [
+      { min: 0, label: '定時' },
+      { min: 5, label: '5分前' },
+      { min: 10, label: '10分前' },
+      { min: 15, label: '15分前' },
+      { min: 30, label: '30分前' },
+      { min: 60, label: '1時間前' }
+    ];
+    function getWebReminderOffsets() {
+      const arr = state.prefs.webReminderOffsets;
+      return Array.isArray(arr) && arr.length ? arr : [0, 5];
+    }
+    function getWebReminderTarget() {
+      return state.prefs.webReminderTarget || 'both';
+    }
+    function formatReminderOffsetsSummary(offsets) {
+      if (!offsets || !offsets.length) return '既定に従う';
+      return [...offsets].sort((a, b) => a - b).map(m => {
+        if (m === 0) return '定時';
+        if (m >= 60 && m % 60 === 0) return `${m / 60}時間前`;
+        return `${m}分前`;
+      }).join('・');
+    }
+    function toggleWebReminderOffset(minVal) {
+      const cur = new Set(getWebReminderOffsets());
+      if (cur.has(minVal)) {
+        if (cur.size > 1) cur.delete(minVal);
+      } else {
+        cur.add(minVal);
+      }
+      state.prefs.webReminderOffsets = Array.from(cur).sort((a, b) => a - b);
+      savePrefs();
+      syncWebNotifSettingsUI();
+    }
+    function updateWebReminderOptions() {
+      state.prefs.webReminderTarget = document.getElementById('set-web-rem-target')?.value || 'both';
+      savePrefs();
+    }
+    function updateSchedReminderTarget(val) {
+      if (!schedCtx) return;
+      schedCtx.reminderTarget = val || '';
+      renderScheduleModal();
+    }
+    function toggleSchedReminderOffset(minVal) {
+      if (!schedCtx) return;
+      if (minVal === null) {
+        schedCtx.reminderOffsets = null;
+      } else {
+        const cur = new Set(Array.isArray(schedCtx.reminderOffsets) ? schedCtx.reminderOffsets : []);
+        if (cur.has(minVal)) cur.delete(minVal); else cur.add(minVal);
+        schedCtx.reminderOffsets = cur.size ? Array.from(cur).sort((a, b) => a - b) : null;
+      }
+      renderScheduleModal();
+    }
     function getWebNotifWeekdays() {
       return Array.isArray(state.prefs.webDailyWeekdays) ? state.prefs.webDailyWeekdays : [1, 2, 3, 4, 5, 6, 7];
     }
@@ -3618,6 +3790,19 @@
       const dailyChk = document.getElementById('set-web-daily-notif');
       if (timeChk) timeChk.checked = !!state.prefs.webTimeReminderEnabled;
       if (dailyChk) dailyChk.checked = !!state.prefs.webDailySummaryEnabled;
+      document.getElementById('web-time-notif-options')?.classList.toggle('hidden', !state.prefs.webTimeReminderEnabled);
+      const remTargetEl = document.getElementById('set-web-rem-target');
+      if (remTargetEl) remTargetEl.value = getWebReminderTarget();
+      const remOffsets = getWebReminderOffsets();
+      const remSumEl = document.getElementById('set-web-rem-offsets-summary');
+      if (remSumEl) remSumEl.textContent = formatReminderOffsetsSummary(remOffsets);
+      const remGrid = document.getElementById('set-web-rem-offsets-grid');
+      if (remGrid) {
+        remGrid.innerHTML = WEB_REMINDER_PRESETS.map(p => {
+          const on = remOffsets.includes(p.min);
+          return `<button type="button" onclick="toggleWebReminderOffset(${p.min})" class="py-1.5 rounded-[7px] text-[11px] font-semibold" style="${on ? 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);' : 'background:var(--bg-secondary);'}">${p.label}</button>`;
+        }).join('');
+      }
       document.getElementById('web-daily-notif-options')?.classList.toggle('hidden', !state.prefs.webDailySummaryEnabled);
       const timeInput = document.getElementById('set-web-daily-time');
       if (timeInput) timeInput.value = state.prefs.webDailyTime || '09:00';
@@ -3736,23 +3921,33 @@
       if (state.prefs.webTimeReminderEnabled) {
         const nowMin = now.getHours() * 60 + now.getMinutes();
         const tpl = getNotificationTemplates();
-        const checkItem = (listTitle, itemId, title, done, sDate, sTime, dDate, dTime, isRecurring) => {
+        const defaultOffsets = getWebReminderOffsets();
+        const defaultTarget = getWebReminderTarget();
+        const checkItem = (listTitle, itemId, title, done, sDate, sTime, dDate, dTime, isRecurring, customOffsets, customTarget) => {
           if (done || !title) return;
+          const offsets = (Array.isArray(customOffsets) && customOffsets.length) ? customOffsets : defaultOffsets;
+          const target = customTarget || defaultTarget;
+          const includeStart = target === 'both' || target === 'startOnly';
+          const includeDue = target === 'both' || target === 'dueOnly';
           const sDisp = fmtJaDateTime(sDate, sTime) || '未設定';
           const dDisp = fmtJaDateTime(dDate, dTime) || '未設定';
-          [[sDate, sTime, '開始'], [dDate, dTime, '終了']].forEach(([iso, tm, kind]) => {
+          const pairs = [];
+          if (includeStart) pairs.push([sDate, sTime, '開始']);
+          if (includeDue) pairs.push([dDate, dTime, '終了']);
+          pairs.forEach(([iso, tm, kind]) => {
             if (iso !== tIso || !tm) return;
             const [h, m] = tm.split(':').map(Number);
             if (!Number.isFinite(h) || !Number.isFinite(m)) return;
             const targetMin = h * 60 + m;
-            [5, 0].forEach(off => {
+            offsets.forEach(off => {
               if (nowMin === targetMin - off) {
                 const key = `rem_${itemId}_${kind}_${iso}_${tm}_${off}`;
                 if (!webNotifSentKeys.has(key)) {
                   webNotifSentKeys.add(key);
+                  const timingText = off === 0 ? '定時' : (off >= 60 && off % 60 === 0 ? `${off / 60}時間前` : `${off}分前`);
                   const rendered = renderReminderNotifText(tpl, {
                     taskTitle: title, kindLabel: kind,
-                    timingText: off === 0 ? '定時' : `${off}分前`,
+                    timingText,
                     eventDateTime: fmtJaDateTime(iso, tm) || `${iso} ${tm}`,
                     startDateTime: sDisp, dueDateTime: dDisp, listTitle, isRecurring
                   });
@@ -3764,10 +3959,10 @@
         };
         todoLists().forEach(l => (l.tasks || []).forEach(t => {
           const tRec = !!(t.recurrence && t.recurrence.frequency && t.recurrence.frequency !== 'none');
-          checkItem(l.title, t.id, t.text, t.done, t.startDate, t.startTime, t.dueDate, t.dueTime, tRec);
+          checkItem(l.title, t.id, t.text, t.done, t.startDate, t.startTime, t.dueDate, t.dueTime, tRec, t.reminderOffsets, t.reminderTarget);
           (t.subtasks || []).forEach(s => {
             const sRec = !!(s.recurrence && s.recurrence.frequency && s.recurrence.frequency !== 'none');
-            checkItem(l.title, s.id, s.text, s.done, s.startDate, s.startTime, s.dueDate, s.dueTime, sRec);
+            checkItem(l.title, s.id, s.text, s.done, s.startDate, s.startTime, s.dueDate, s.dueTime, sRec, s.reminderOffsets, s.reminderTarget);
           });
         }));
       }
@@ -4089,6 +4284,8 @@
         title: subId ? '子タスクの詳細' : 'タスクの詳細',
         startDate: t.startDate || '', startTime: t.startTime || '',
         dueDate: t.dueDate || '', dueTime: t.dueTime || '',
+        reminderOffsets: Array.isArray(t.reminderOffsets) ? [...t.reminderOffsets] : null,
+        reminderTarget: t.reminderTarget || '',
         recurrence: t.recurrence
           ? { interval: 1, monthlyDayOfMonth: null, ...t.recurrence }
           : { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' },
@@ -4131,6 +4328,8 @@
         startTime: state.newTaskDetailDraft.startTime,
         dueDate: state.newTaskDetailDraft.dueDate,
         dueTime: state.newTaskDetailDraft.dueTime,
+        reminderOffsets: Array.isArray(state.newTaskDetailDraft.reminderOffsets) ? [...state.newTaskDetailDraft.reminderOffsets] : null,
+        reminderTarget: state.newTaskDetailDraft.reminderTarget || '',
         recurrence: state.newTaskDetailDraft.recurrence
           ? { interval: 1, monthlyDayOfMonth: null, ...state.newTaskDetailDraft.recurrence }
           : { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' },
@@ -4211,6 +4410,8 @@
         mode: 'draftSub', listId, subIdx, title: '子タスクの日時設定',
         startDate, startTime: st.startTime || '',
         dueDate, dueTime: st.dueTime || '',
+        reminderOffsets: Array.isArray(st.reminderOffsets) ? [...st.reminderOffsets] : null,
+        reminderTarget: st.reminderTarget || '',
         recurrence: st.recurrence
           ? { interval: 1, monthlyDayOfMonth: null, ...st.recurrence }
           : { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' },
@@ -4233,6 +4434,8 @@
         mode: 'task', listId, taskId, subId, title: t.text || '日時設定',
         startDate, startTime: t.startTime || '',
         dueDate, dueTime: t.dueTime || '',
+        reminderOffsets: Array.isArray(t.reminderOffsets) ? [...t.reminderOffsets] : null,
+        reminderTarget: t.reminderTarget || '',
         recurrence: t.recurrence
           ? { interval: 1, monthlyDayOfMonth: null, ...t.recurrence }
           : { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' },
@@ -4252,6 +4455,8 @@
         mode: 'draft', listId, title: '新規タスクの日時設定',
         startDate, startTime: d.startTime || '',
         dueDate, dueTime: d.dueTime || '',
+        reminderOffsets: Array.isArray(d.reminderOffsets) ? [...d.reminderOffsets] : null,
+        reminderTarget: d.reminderTarget || '',
         recurrence: d.recurrence
           ? { interval: 1, monthlyDayOfMonth: null, ...d.recurrence }
           : { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' },
@@ -4301,6 +4506,8 @@
     function clearAllSchedule() {
       if (!schedCtx) return;
       schedCtx.startDate = schedCtx.startTime = schedCtx.dueDate = schedCtx.dueTime = '';
+      schedCtx.reminderOffsets = null;
+      schedCtx.reminderTarget = '';
       schedCtx.recurrence = { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' };
       renderScheduleModal();
     }
@@ -4513,6 +4720,19 @@
         `<button type="button" onclick="setScheduleTime('${pad2(selH ?? 9)}:${pad2(m)}')" class="h-7 rounded-[7px] text-[12px] tabular font-semibold" style="${selM === m ? activeBtnStyle : 'background:var(--bg-secondary);'}">:${pad2(m)}</button>`
       ).join('');
 
+      // リマインダー通知設定UIの描画
+      const remTargetSel = document.getElementById('sched-rem-target');
+      if (remTargetSel) remTargetSel.value = schedCtx.reminderTarget || '';
+      const remOffGrid = document.getElementById('sched-rem-offsets-grid');
+      if (remOffGrid) {
+        const curOffs = Array.isArray(schedCtx.reminderOffsets) ? schedCtx.reminderOffsets : null;
+        remOffGrid.innerHTML = `<button type="button" onclick="toggleSchedReminderOffset(null)" class="py-1.5 rounded-[7px] text-[11px] font-semibold" style="${!curOffs ? activeBtnStyle : 'background:var(--bg-secondary);'}">既定に従う</button>`
+          + WEB_REMINDER_PRESETS.map(p => {
+            const on = !!(curOffs && curOffs.includes(p.min));
+            return `<button type="button" onclick="toggleSchedReminderOffset(${p.min})" class="py-1.5 rounded-[7px] text-[11px] font-semibold" style="${on ? activeBtnStyle : 'background:var(--bg-secondary);'}">${p.label}</button>`;
+          }).join('');
+      }
+
       // 繰り返し設定UIの描画
       const rec = schedCtx.recurrence || { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' };
       document.getElementById('sched-rec-summary').textContent = recurrenceSummary(rec);
@@ -4596,6 +4816,8 @@
         if (s && st) newTask.startTime = st;
         if (d) newTask.dueDate = d;
         if (d && dt) newTask.dueTime = dt;
+        if (Array.isArray(schedCtx.reminderOffsets) && schedCtx.reminderOffsets.length) newTask.reminderOffsets = [...schedCtx.reminderOffsets];
+        if (schedCtx.reminderTarget) newTask.reminderTarget = schedCtx.reminderTarget;
         if (rec) newTask.recurrence = rec;
         list.tasks = list.tasks || [];
         if (state.prefs.insertPos === 'top') list.tasks.unshift(newTask);
@@ -4624,11 +4846,19 @@
         return;
       } else if (schedCtx.mode === 'draft') {
         const dr = getDraft(schedCtx.listId);
-        dr.startDate = s; dr.startTime = st; dr.dueDate = d; dr.dueTime = dt; dr.recurrence = rec || null;
+        dr.startDate = s; dr.startTime = st; dr.dueDate = d; dr.dueTime = dt;
+        dr.reminderOffsets = Array.isArray(schedCtx.reminderOffsets) && schedCtx.reminderOffsets.length ? [...schedCtx.reminderOffsets] : null;
+        dr.reminderTarget = schedCtx.reminderTarget || '';
+        dr.recurrence = rec || null;
       } else if (schedCtx.mode === 'draftSub') {
         const dr = getDraft(schedCtx.listId);
         const stObj = normalizeDraftSub(dr.subtasks[schedCtx.subIdx]);
-        dr.subtasks[schedCtx.subIdx] = { ...stObj, startDate: s, startTime: st, dueDate: d, dueTime: dt, recurrence: rec || null };
+        dr.subtasks[schedCtx.subIdx] = {
+          ...stObj, startDate: s, startTime: st, dueDate: d, dueTime: dt,
+          reminderOffsets: Array.isArray(schedCtx.reminderOffsets) && schedCtx.reminderOffsets.length ? [...schedCtx.reminderOffsets] : null,
+          reminderTarget: schedCtx.reminderTarget || '',
+          recurrence: rec || null
+        };
       } else if (schedCtx.mode === 'detail' && detailCtx) {
         const list = todoLists().find(l => l.id === detailCtx.listId);
         const task = list?.tasks.find(t => t.id === detailCtx.taskId);
@@ -4644,6 +4874,8 @@
           target.startTime = s && st ? st : undefined;
           target.dueDate = d || undefined;
           target.dueTime = d && dt ? dt : undefined;
+          if (Array.isArray(schedCtx.reminderOffsets) && schedCtx.reminderOffsets.length) target.reminderOffsets = [...schedCtx.reminderOffsets]; else delete target.reminderOffsets;
+          if (schedCtx.reminderTarget) target.reminderTarget = schedCtx.reminderTarget; else delete target.reminderTarget;
           if (rec) target.recurrence = rec; else delete target.recurrence;
           if (!detailCtx.subId) applySortIfNeeded(list);
           persistData();
@@ -4661,6 +4893,8 @@
           pushHistory();
           target.startDate = s || undefined; target.startTime = st || undefined;
           target.dueDate = d || undefined; target.dueTime = dt || undefined;
+          if (Array.isArray(schedCtx.reminderOffsets) && schedCtx.reminderOffsets.length) target.reminderOffsets = [...schedCtx.reminderOffsets]; else delete target.reminderOffsets;
+          if (schedCtx.reminderTarget) target.reminderTarget = schedCtx.reminderTarget; else delete target.reminderTarget;
           if (rec) target.recurrence = rec; else delete target.recurrence;
           if (!schedCtx.subId) applySortIfNeeded(list);
           persistData();
@@ -4930,6 +5164,172 @@
     }
     function closeTabReorderModal() {
       document.getElementById('modal-tab-reorder')?.classList.add('hidden');
+    }
+
+    // ---- タスク一覧・一括選択・一括操作モーダル ----
+    let bulkSelectedKeys = new Set();
+    let bulkFilterListId = '__all__';
+    function openBulkSelectModal() {
+      bulkSelectedKeys = new Set();
+      bulkFilterListId = '__all__';
+      const inp = document.getElementById('bulk-search-input');
+      if (inp) inp.value = '';
+      renderBulkSelectList();
+      document.getElementById('modal-bulk-select')?.classList.remove('hidden');
+    }
+    function closeBulkSelectModal() {
+      document.getElementById('modal-bulk-select')?.classList.add('hidden');
+    }
+    function setBulkFilterTab(tabId) {
+      bulkFilterListId = tabId;
+      renderBulkSelectList();
+    }
+    function getBulkFilteredEntries() {
+      const q = (document.getElementById('bulk-search-input')?.value || '').trim().toLowerCase();
+      const lists = todoLists().filter(l => bulkFilterListId === '__all__' || l.id === bulkFilterListId);
+      const entries = [];
+      lists.forEach(l => {
+        (l.tasks || []).forEach(t => {
+          if (q && !(t.text || '').toLowerCase().includes(q) && !(l.title || '').toLowerCase().includes(q)) return;
+          entries.push({ key: `${l.id}::${t.id}`, list: l, task: t });
+        });
+      });
+      return entries;
+    }
+    function toggleBulkKey(key) {
+      if (bulkSelectedKeys.has(key)) bulkSelectedKeys.delete(key); else bulkSelectedKeys.add(key);
+      renderBulkSelectList();
+    }
+    function bulkSelectAllVisible(selectAll) {
+      if (!selectAll) { bulkSelectedKeys.clear(); }
+      else { getBulkFilteredEntries().forEach(e => bulkSelectedKeys.add(e.key)); }
+      renderBulkSelectList();
+    }
+    function bulkSelectByDoneState(doneState) {
+      bulkSelectedKeys.clear();
+      getBulkFilteredEntries().forEach(e => { if (!!e.task.done === doneState) bulkSelectedKeys.add(e.key); });
+      renderBulkSelectList();
+    }
+    function bulkSetCompleted(doneState) {
+      if (!bulkSelectedKeys.size) return;
+      const behavior = state.prefs.parentCompleteSubtaskBehavior || 'completeChildrenKeepOnUncheck';
+      pushHistory();
+      let count = 0;
+      todoLists().forEach(l => {
+        (l.tasks || []).forEach(t => {
+          if (bulkSelectedKeys.has(`${l.id}::${t.id}`)) {
+            t.done = doneState;
+            if (Array.isArray(t.subtasks)) {
+              if (doneState && (behavior === 'completeChildrenKeepOnUncheck' || behavior === 'syncBoth')) {
+                t.subtasks.forEach(s => { s.done = true; });
+              } else if (!doneState && behavior === 'syncBoth') {
+                t.subtasks.forEach(s => { s.done = false; });
+              }
+            }
+            count++;
+          }
+        });
+        applySortIfNeeded(l);
+      });
+      bulkSelectedKeys.clear();
+      persistData(); renderAll(); renderBulkSelectList();
+      showToastWithUndo(`${count}件のタスクを${doneState ? '完了' : '未完了'}にしました`, handleUndo, 'bottom-right');
+    }
+    function bulkMoveSelected() {
+      if (!bulkSelectedKeys.size) return;
+      const dstId = document.getElementById('bulk-move-target')?.value;
+      const dstList = todoLists().find(l => l.id === dstId);
+      if (!dstList) return;
+      pushHistory();
+      let count = 0;
+      const movedTasks = [];
+      todoLists().forEach(l => {
+        if (l.id === dstList.id) return;
+        const remain = [];
+        (l.tasks || []).forEach(t => {
+          if (bulkSelectedKeys.has(`${l.id}::${t.id}`)) { movedTasks.push(t); count++; }
+          else remain.push(t);
+        });
+        l.tasks = remain;
+      });
+      if (!count) { showToast('移動先のタブとは別のタスクを選択してください', 'info', 'bottom-right'); return; }
+      dstList.tasks = dstList.tasks || [];
+      if (state.prefs.insertPos === 'top') dstList.tasks.unshift(...movedTasks);
+      else dstList.tasks.push(...movedTasks);
+      applySortIfNeeded(dstList);
+      bulkSelectedKeys.clear();
+      persistData(); renderAll(); renderBulkSelectList();
+      showToastWithUndo(`${count}件を「${dstList.title}」へ移動しました`, handleUndo, 'bottom-right');
+    }
+    function bulkDeleteSelected() {
+      if (!bulkSelectedKeys.size) return;
+      pushHistory();
+      let count = 0;
+      todoLists().forEach(l => {
+        const before = (l.tasks || []).length;
+        l.tasks = (l.tasks || []).filter(t => !bulkSelectedKeys.has(`${l.id}::${t.id}`));
+        count += before - l.tasks.length;
+      });
+      bulkSelectedKeys.clear();
+      persistData(); renderAll(); renderBulkSelectList();
+      showToastWithUndo(`${count}件のタスクを削除しました`, handleUndo, 'bottom-right');
+    }
+    function renderBulkSelectList() {
+      const lists = todoLists();
+      const chipsEl = document.getElementById('bulk-tab-chips');
+      if (chipsEl) {
+        const activeSt = 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);';
+        const inactiveSt = 'background:var(--bg-secondary); color:var(--text-secondary);';
+        chipsEl.innerHTML = `<button type="button" onclick="setBulkFilterTab('__all__')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0" style="${bulkFilterListId === '__all__' ? activeSt : inactiveSt}">全タブ</button>`
+          + lists.map(l => `<button type="button" onclick="setBulkFilterTab('${l.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 flex items-center gap-1" style="${bulkFilterListId === l.id ? activeSt : inactiveSt}"><span class="w-2 h-2 rounded-full" style="background:${getColorHex(l.color)};"></span>${escapeHtml(l.title)}</button>`).join('');
+      }
+      const moveSel = document.getElementById('bulk-move-target');
+      if (moveSel) {
+        const prev = moveSel.value;
+        moveSel.innerHTML = lists.map(l => `<option value="${l.id}">移動先: ${escapeHtml(l.title)}</option>`).join('');
+        if (lists.some(l => l.id === prev)) moveSel.value = prev;
+      }
+      const entries = getBulkFilteredEntries();
+      const validKeySet = new Set(entries.map(e => e.key));
+      Array.from(bulkSelectedKeys).forEach(k => { if (!validKeySet.has(k)) bulkSelectedKeys.delete(k); });
+      const badge = document.getElementById('bulk-selected-badge');
+      if (badge) badge.textContent = `${bulkSelectedKeys.size}件選択`;
+      document.getElementById('bulk-action-bar')?.classList.toggle('hidden', bulkSelectedKeys.size === 0);
+
+      const box = document.getElementById('bulk-task-list');
+      if (!box) return;
+      if (!entries.length) {
+        box.innerHTML = `<div class="py-12 text-center text-sec text-[13px]">該当するタスクがありません</div>`;
+        return;
+      }
+      const grouped = new Map();
+      entries.forEach(e => {
+        if (!grouped.has(e.list.id)) grouped.set(e.list.id, { list: e.list, items: [] });
+        grouped.get(e.list.id).items.push(e);
+      });
+      box.innerHTML = Array.from(grouped.values()).map(({ list, items }) => {
+        const hex = getColorHex(list.color);
+        return `<div>
+          <div class="flex items-center gap-1.5 px-2 pb-1 text-[11px] font-semibold text-sec">
+            <span class="w-2 h-2 rounded-full" style="background:${hex};"></span>
+            <span>${escapeHtml(list.title)}</span>
+            <span class="tabular">(${items.length})</span>
+          </div>
+          <div class="ios-group">
+            ${items.map(({ key, task }) => {
+              const checked = bulkSelectedKeys.has(key);
+              const dt = badgeText(task.startDate, task.startTime, task.dueDate, task.dueTime);
+              return `<button type="button" onclick="toggleBulkKey('${key}')" class="ios-row w-full text-left gap-2.5">
+                <span class="w-4 h-4 rounded-[5px] shrink-0 flex items-center justify-center border" style="${checked ? 'background:var(--mono-btn-bg); border-color:var(--mono-btn-bg); color:var(--mono-btn-fg);' : 'border-color:var(--text-tertiary);'}">
+                  ${checked ? '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>' : ''}
+                </span>
+                <span class="flex-1 min-w-0 truncate ${task.done ? 'line-through text-tert' : 'font-medium'}">${escapeHtml(task.text || '(無題)')}</span>
+                ${dt ? `<span class="text-[10px] text-sec tabular shrink-0">${escapeHtml(dt)}</span>` : ''}
+              </button>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }).join('');
     }
     function reorderTodoLists(fromIdx, toIdx) {
       const lists = todoLists();
