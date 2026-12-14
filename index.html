@@ -651,6 +651,10 @@
           <div class="ios-section-title">外観・表示</div>
           <div class="ios-group">
             <div class="ios-row">
+              <span class="flex items-center">起動時の初期タブ<span class="info-tip-icon" data-tip="Web版を開いたときに最初に表示するタブを選びます。選択したタブが画面の中央（端のタブは画面内）に表示されます。">i</span></span>
+              <select id="set-initial-tab" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[14px] outline-none text-right max-w-[160px] truncate"></select>
+            </div>
+            <div class="ios-row">
               <span class="flex items-center">外観モード<span class="info-tip-icon" data-tip="ライトモード・ダークモード、または端末本体の外観設定に合わせるかを選びます。">i</span></span>
               <select id="set-appearance" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[14px] outline-none text-right">
                 <option value="system">端末の設定に合わせる</option>
@@ -998,6 +1002,7 @@
             <input id="qd-custom-val" type="number" min="-30" max="30" value="2" oninput="updateCustomQdPreview()" class="w-20 h-9 px-2.5 rounded-[9px] surface-secondary text-[13px] font-semibold tabular outline-none text-center" />
             <button id="qd-custom-add-btn" type="button" onclick="addCustomQuickDateOptionWeb()" class="flex-1 h-9 px-3 rounded-[9px] text-[12px] font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">「+2日」を追加</button>
           </div>
+          <div id="qd-custom-feedback" class="hidden text-[12px] font-medium" style="color: var(--ios-green);"></div>
         </div>
 
         <div class="space-y-1.5">
@@ -1120,7 +1125,9 @@
         parentCompleteSubtaskBehavior: 'completeChildrenKeepOnUncheck',
         globalSortEnabled: false,
         globalSortMode: 'manual',
-        sortModes: {}
+        sortModes: {},
+        initialTabSetting: '__last_opened__',
+        lastOpenedTabId: ''
       },
       draftNew: {}
     };
@@ -1633,8 +1640,19 @@
         }
       }
       try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(parsed)); } catch (e) {}
-      ensureActiveTab();
-      if (!skipRender) renderAll();
+      const shouldApplyInitial = !hasAppliedInitialTabFromCloud;
+      if (shouldApplyInitial) {
+        hasAppliedInitialTabFromCloud = true;
+        applyInitialTabSetting();
+      } else {
+        ensureActiveTab();
+      }
+      if (!skipRender) {
+        renderAll();
+        if (shouldApplyInitial && state.activeTodoId) {
+          requestAnimationFrame(() => scrollTabIntoCenter(state.activeTodoId, false));
+        }
+      }
     };
     function flushPendingFirebasePayload() {
       if (!pendingFirebasePayload) return;
@@ -1649,11 +1667,13 @@
       state.redoStack = [];
       state.draftNew = {};
       state.activeTodoId = '';
+      hasAppliedInitialTabFromCloud = false;
       try { localStorage.removeItem(LOCAL_STORAGE_KEY); } catch (e) {}
       updateUndoButtons();
       renderAll();
     };
 
+    let hasAppliedInitialTabFromCloud = false;
     function enabledSmartTabs() {
       return SMART_TABS.filter(st =>
         (st.id === '__smart_all__' && state.prefs.showSmartAll) ||
@@ -1664,6 +1684,55 @@
     function ensureActiveTab() {
       const allIds = [...enabledSmartTabs().map(s => s.id), ...todoLists().map(l => l.id)];
       if (!allIds.includes(state.activeTodoId)) state.activeTodoId = todoLists()[0]?.id || allIds[0] || '';
+    }
+    function applyInitialTabSetting() {
+      const allIds = [...enabledSmartTabs().map(s => s.id), ...todoLists().map(l => l.id)];
+      const setting = state.prefs.initialTabSetting || '__last_opened__';
+      let targetId = '';
+      if (setting === '__last_opened__') {
+        targetId = state.prefs.lastOpenedTabId || state.activeTodoId || '';
+      } else {
+        targetId = setting;
+      }
+      if (targetId && allIds.includes(targetId)) {
+        state.activeTodoId = targetId;
+        if (Array.isArray(state.prefs.filteredTabIds) && state.prefs.filteredTabIds.length > 0 && !state.prefs.filteredTabIds.includes(targetId)) {
+          state.prefs.filteredTabIds = [...state.prefs.filteredTabIds, targetId];
+        }
+      } else {
+        ensureActiveTab();
+      }
+    }
+    function selectActiveTab(tabId, { persist = false, scroll = true, smooth = true } = {}) {
+      state.activeTodoId = tabId;
+      state.prefs.lastOpenedTabId = tabId;
+      savePrefs();
+      if (persist) persistData();
+      renderAll();
+      if (scroll) {
+        requestAnimationFrame(() => scrollTabIntoCenter(tabId, smooth));
+      }
+    }
+    function scrollTabIntoCenter(tabId, smooth = false) {
+      if (!tabId) return;
+      const container = document.getElementById('columns-container');
+      if (container && window.innerWidth >= 768) {
+        const colEl = Array.from(container.querySelectorAll('section[data-col-id]')).find(el => el.getAttribute('data-col-id') === tabId);
+        if (colEl) {
+          const maxLeft = Math.max(0, container.scrollWidth - container.clientWidth);
+          const targetLeft = Math.max(0, Math.min(maxLeft, colEl.offsetLeft - (container.clientWidth - colEl.clientWidth) / 2));
+          container.scrollTo({ left: targetLeft, behavior: smooth ? 'smooth' : 'auto' });
+        }
+      }
+      const strip = document.getElementById('mobile-tabs-strip');
+      if (strip) {
+        const btnEl = Array.from(strip.querySelectorAll('button[data-mobile-tab-id]')).find(el => el.getAttribute('data-mobile-tab-id') === tabId);
+        if (btnEl) {
+          const maxLeft = Math.max(0, strip.scrollWidth - strip.clientWidth);
+          const targetLeft = Math.max(0, Math.min(maxLeft, btnEl.offsetLeft - (strip.clientWidth - btnEl.clientWidth) / 2));
+          strip.scrollTo({ left: targetLeft, behavior: smooth ? 'smooth' : 'auto' });
+        }
+      }
     }
 
     function applySortIfNeeded(list) {
@@ -2411,7 +2480,7 @@
             return (task.text || '').toLowerCase().includes(q) || (list.title || '').toLowerCase().includes(q) || (task.subtasks || []).some(s => (s.text || '').toLowerCase().includes(q));
           });
           return `
-            <section class="surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
+            <section data-col-id="${st.id}" class="surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
               <div class="px-3.5 h-10 flex items-center justify-between hairline-b shrink-0" style="background:${st.hex}18;">
                 <div class="flex items-center gap-2 min-w-0">
                   <span style="color:${st.hex};">${st.svg}</span>
@@ -2439,7 +2508,7 @@
           const dLabel = fmtJaDateTime(draft.dueDate, draft.dueTime) || '未設定';
 
           return `
-            <section class="surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
+            <section data-col-id="${list.id}" class="surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
               <div class="px-3.5 h-10 flex items-center justify-between gap-2 hairline-b shrink-0" style="background:${hex}1a;">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${hex};"></span>
@@ -2889,7 +2958,7 @@
         ...smarts.map(st => {
           const active = state.activeTodoId === st.id;
           const cnt = getSmartEntries(st.id), done = cnt.filter(x => x.task.done).length;
-          return `<button type="button" onclick="state.activeTodoId='${st.id}'; renderAll();" class="px-2.5 py-1 rounded-[10px] shrink-0 flex flex-col items-center border-[1.5px] transition ${active ? '' : 'surface-secondary'}" style="background:${active ? st.hex + '26' : ''}; border-color:${active ? st.hex : 'transparent'};">
+          return `<button type="button" data-mobile-tab-id="${st.id}" onclick="selectActiveTab('${st.id}', { persist: false, scroll: true, smooth: true });" class="px-2.5 py-1 rounded-[10px] shrink-0 flex flex-col items-center border-[1.5px] transition ${active ? '' : 'surface-secondary'}" style="background:${active ? st.hex + '26' : ''}; border-color:${active ? st.hex : 'transparent'};">
             <span class="text-[11px] font-semibold flex items-center gap-1"><span style="color:${st.hex};">${st.svg}</span>${escapeHtml(st.title)}</span>
             <span class="text-[9px] tabular text-sec">${done}/${cnt.length}</span>
           </button>`;
@@ -2897,7 +2966,7 @@
         ...lists.map(l => {
           const active = state.activeTodoId === l.id;
           const hex = getColorHex(l.color), done = (l.tasks || []).filter(t => t.done).length;
-          return `<button type="button" onclick="state.activeTodoId='${l.id}'; persistData(); renderAll();" class="px-2.5 py-1 rounded-[10px] shrink-0 flex flex-col items-center border-[1.5px] transition ${active ? '' : 'surface-secondary'}" style="background:${active ? hex + '26' : ''}; border-color:${active ? hex : 'transparent'};">
+          return `<button type="button" data-mobile-tab-id="${l.id}" onclick="selectActiveTab('${l.id}', { persist: true, scroll: true, smooth: true });" class="px-2.5 py-1 rounded-[10px] shrink-0 flex flex-col items-center border-[1.5px] transition ${active ? '' : 'surface-secondary'}" style="background:${active ? hex + '26' : ''}; border-color:${active ? hex : 'transparent'};">
             <span class="text-[11px] font-semibold flex items-center gap-1 max-w-[100px] truncate"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${hex};"></span>${escapeHtml(l.title)}</span>
             <span class="text-[9px] tabular text-sec">${done}/${(l.tasks || []).length}</span>
           </button>`;
@@ -3029,6 +3098,7 @@
         btn.disabled = (val === 0);
       }
     }
+    let qdCustomFeedbackTimer = null;
     function addCustomQuickDateOptionWeb() {
       const unit = document.getElementById('qd-custom-unit')?.value || 'day';
       const val = parseInt(document.getElementById('qd-custom-val')?.value || '2', 10) || 0;
@@ -3045,6 +3115,13 @@
       savePrefs();
       if (state.prefs.syncSettings) persistData();
       renderQuickDateConfigList();
+      const fb = document.getElementById('qd-custom-feedback');
+      if (fb) {
+        fb.textContent = `✓ 「${label}」を追加しました`;
+        fb.classList.remove('hidden');
+        clearTimeout(qdCustomFeedbackTimer);
+        qdCustomFeedbackTimer = setTimeout(() => fb.classList.add('hidden'), 2500);
+      }
     }
     function toggleQuickDateOptionFlag(optId, field) {
       const opts = getQuickDateOptions();
@@ -3080,7 +3157,9 @@
           <div class="flex-1"></div>
           <button type="button" onclick="toggleQuickDateOptionFlag('${escapeHtml(o.id)}','showInQuickMenu')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-semibold" style="${o.showInQuickMenu ? activeSt : inactiveSt}">クイック</button>
           <button type="button" onclick="toggleQuickDateOptionFlag('${escapeHtml(o.id)}','showInDateEditor')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-semibold" style="${o.showInDateEditor ? activeSt : inactiveSt}">日時編集</button>
-          ${o.isCustom ? `<button type="button" onclick="deleteQuickDateOptionWeb('${escapeHtml(o.id)}')" class="text-[12px] font-bold px-1.5" style="color: var(--ios-red);" title="削除">×</button>` : ''}
+          ${o.isCustom
+            ? `<button type="button" onclick="deleteQuickDateOptionWeb('${escapeHtml(o.id)}')" class="w-6 h-6 shrink-0 flex items-center justify-center text-[13px] font-bold" style="color: var(--ios-red);" title="削除">×</button>`
+            : `<span class="w-6 h-6 shrink-0 inline-block" aria-hidden="true"></span>`}
         </div>
       `).join('');
     }
@@ -4248,6 +4327,18 @@
       document.getElementById('set-smart-overdue').checked = state.prefs.showSmartOverdue;
       document.getElementById('set-smart-today').checked = state.prefs.showSmartToday;
       document.getElementById('set-overdue-in-today').checked = !!state.prefs.showOverdueInToday;
+      const initSel = document.getElementById('set-initial-tab');
+      if (initSel) {
+        const optsHtml = [
+          `<option value="__last_opened__">前回開いていたタブ</option>`,
+          ...SMART_TABS.map(s => `<option value="${s.id}">${escapeHtml(s.title)}</option>`),
+          ...todoLists().map(l => `<option value="${l.id}">${escapeHtml(l.title)}</option>`)
+        ].join('');
+        initSel.innerHTML = optsHtml;
+        const curInit = state.prefs.initialTabSetting || '__last_opened__';
+        const hasVal = Array.from(initSel.options).some(o => o.value === curInit);
+        initSel.value = hasVal ? curInit : '__last_opened__';
+      }
       document.getElementById('set-appearance').value = state.prefs.appearance;
       document.getElementById('set-sync-appearance').checked = !!state.prefs.syncAppearance;
       document.getElementById('set-insert-pos').value = state.prefs.insertPos;
@@ -4363,6 +4454,8 @@
       state.prefs.showSmartOverdue = document.getElementById('set-smart-overdue').checked;
       state.prefs.showSmartToday = document.getElementById('set-smart-today').checked;
       state.prefs.showOverdueInToday = document.getElementById('set-overdue-in-today').checked;
+      const initSel = document.getElementById('set-initial-tab');
+      if (initSel) state.prefs.initialTabSetting = initSel.value || '__last_opened__';
       state.prefs.appearance = document.getElementById('set-appearance').value;
       if (!prevSyncSettings && state.prefs.syncSettings) {
         state.prefs.syncAppearance = true;
@@ -4388,11 +4481,11 @@
       const smarts = enabledSmartTabs(), lists = todoLists();
       box.innerHTML = `
         ${smarts.length ? `<div><div class="ios-section-title">集約タブ</div><div class="ios-group">${smarts.map(s =>
-          `<button type="button" onclick="state.activeTodoId='${s.id}'; closeTabSwitchModal(); renderAll();" class="ios-row w-full text-left"><span class="flex items-center gap-2 font-medium"><span style="color:${s.hex};">${s.svg}</span>${escapeHtml(s.title)}</span><span class="text-sec tabular text-[13px]">${getSmartEntries(s.id).length}件</span></button>`
+          `<button type="button" onclick="closeTabSwitchModal(); selectActiveTab('${s.id}', { persist: false, scroll: true, smooth: true });" class="ios-row w-full text-left"><span class="flex items-center gap-2 font-medium"><span style="color:${s.hex};">${s.svg}</span>${escapeHtml(s.title)}</span><span class="text-sec tabular text-[13px]">${getSmartEntries(s.id).length}件</span></button>`
         ).join('')}</div></div>` : ''}
         <div><div class="ios-section-title">すべてのタブ</div><div class="ios-group">${lists.map(l => {
           const hex = getColorHex(l.color);
-          return `<button type="button" onclick="state.activeTodoId='${l.id}'; closeTabSwitchModal(); renderAll();" class="ios-row w-full text-left"><span class="flex items-center gap-2.5 font-medium"><span class="w-2.5 h-2.5 rounded-full" style="background:${hex};"></span>${escapeHtml(l.title)}</span><span class="text-sec tabular text-[13px]">${(l.tasks || []).length}件</span></button>`;
+          return `<button type="button" onclick="closeTabSwitchModal(); selectActiveTab('${l.id}', { persist: true, scroll: true, smooth: true });" class="ios-row w-full text-left"><span class="flex items-center gap-2.5 font-medium"><span class="w-2.5 h-2.5 rounded-full" style="background:${hex};"></span>${escapeHtml(l.title)}</span><span class="text-sec tabular text-[13px]">${(l.tasks || []).length}件</span></button>`;
         }).join('')}</div></div>`;
       document.getElementById('modal-tab-switch').classList.remove('hidden');
     }
@@ -4440,7 +4533,11 @@
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
         if (state.prefs.appearance === 'system') applyAppearance();
       });
+      applyInitialTabSetting();
       renderAll();
+      if (state.activeTodoId) {
+        requestAnimationFrame(() => scrollTabIntoCenter(state.activeTodoId, false));
+      }
     }
     initApp();
   </script>
