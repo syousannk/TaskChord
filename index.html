@@ -562,27 +562,8 @@
           </div>
         </div>
 
-        <!-- クイック1段目（7項目） -->
-        <div class="grid grid-cols-7 gap-1 text-[11px] font-semibold">
-          <button type="button" onclick="applyScheduleQuickPreset('today')" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">今日</button>
-          <button type="button" onclick="applyScheduleQuickPreset('tomorrow')" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">明日</button>
-          <button type="button" onclick="applyScheduleQuickPreset('dayAfter')" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">明後日</button>
-          <button type="button" onclick="applyScheduleQuickPreset('nextMon')" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">来週月</button>
-          <button type="button" onclick="applyScheduleQuickPreset('thisWknd')" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">今週末</button>
-          <button type="button" onclick="applyScheduleQuickPreset('nextWknd')" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">来週末</button>
-          <button type="button" onclick="applyScheduleQuickPreset('monthEnd')" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">月末</button>
-        </div>
-
-        <!-- クイック2段目（7項目） -->
-        <div class="grid grid-cols-7 gap-1 text-[11px] font-semibold tabular">
-          <button type="button" onclick="adjustScheduleDate('month', -1)" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">-1月</button>
-          <button type="button" onclick="adjustScheduleDate('day', -7)" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">-1週</button>
-          <button type="button" onclick="adjustScheduleDate('day', -1)" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">-1日</button>
-          <button type="button" onclick="adjustScheduleDate('day', 1)" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">+1日</button>
-          <button type="button" onclick="adjustScheduleDate('day', 7)" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">+1週</button>
-          <button type="button" onclick="adjustScheduleDate('month', 1)" class="py-1.5 rounded-[7px] surface-secondary active:opacity-70">+1月</button>
-          <button type="button" onclick="copyOppositeDate()" class="py-1.5 rounded-[7px] font-semibold" style="background: var(--mono-soft); color: var(--text-primary);">同日</button>
-        </div>
+        <!-- カスタマイズ可能なクイック日付グリッド（日時編集で表示オンの項目＋同日） -->
+        <div id="sched-quick-grid" class="grid grid-cols-7 gap-1 text-[11px] font-semibold tabular"></div>
 
         <div class="flex items-center gap-2 pt-1">
           <button id="sched-clear-all-btn" type="button" onclick="clearAllSchedule()" class="px-3 py-2 rounded-[10px] text-xs font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">すべてクリア</button>
@@ -720,8 +701,22 @@
                 <option value="parentOnly">親タスクのみ変更（連動しない）</option>
               </select>
             </div>
+            <button type="button" onclick="openQuickDateConfigModal()" class="ios-row w-full text-left">
+              <span class="flex items-center">クイック日付・日時編集のボタン設定<span class="info-tip-icon" data-tip="クイック日付入力や日時編集画面に表示する項目を選択したり、+2日などのカスタムボタンを追加できます。">i</span></span>
+              <span class="text-tert text-[13px]">›</span>
+            </button>
             <button type="button" onclick="deleteCompletedTasks(null)" class="ios-row w-full text-left font-medium" style="color: var(--ios-red);">
               <span>全タブの完了タスクを一括削除</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="ios-section-title">通知設定（アプリ版と連動）</div>
+          <div class="ios-group">
+            <button type="button" onclick="openNotifTemplateModal()" class="ios-row w-full text-left">
+              <span class="flex items-center">通知内容のカスタマイズ<span class="info-tip-icon" data-tip="本日のタスク確認や時間指定リマインダーの通知文言を、変数を使って自由にカスタマイズできます。設定連動オン時にアプリ版と同期されます。">i</span></span>
+              <span class="text-tert text-[13px]">›</span>
             </button>
           </div>
         </div>
@@ -947,7 +942,88 @@
     </div>
   </div>
 
-  <!-- 8. （詳細編集は #modal-schedule に統合） -->
+  <!-- 8. クイック日付・日時編集ボタンのカスタマイズモーダル -->
+  <div id="modal-quick-date-config" class="hidden fixed inset-0 z-[55] bg-black/50 flex items-center justify-center p-3" onclick="closeQuickDateConfigModal()">
+    <div class="surface-grouped rounded-[18px] hairline w-[94vw] max-w-[440px] max-h-[88vh] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
+        <span class="min-w-[44px]"></span>
+        <span class="font-semibold text-[15px]">日付ボタンの設定</span>
+        <button type="button" onclick="closeQuickDateConfigModal()" class="min-w-[44px] text-right text-[14px] font-semibold" style="color: var(--ios-blue);">閉じる</button>
+      </div>
+      <div class="p-4 space-y-4 overflow-y-auto thin-scroll text-[13px]">
+        <div class="surface rounded-[14px] p-3 space-y-2.5">
+          <div class="text-[12px] font-semibold text-sec">カスタムボタンを追加（例：+2日、+3日、-2週）</div>
+          <div class="flex items-center gap-2">
+            <select id="qd-custom-unit" onchange="updateCustomQdPreview()" class="h-9 px-2.5 rounded-[9px] surface-secondary text-[13px] font-semibold outline-none">
+              <option value="day">日</option>
+              <option value="week">週</option>
+              <option value="month">月</option>
+            </select>
+            <input id="qd-custom-val" type="number" min="-30" max="30" value="2" oninput="updateCustomQdPreview()" class="w-20 h-9 px-2.5 rounded-[9px] surface-secondary text-[13px] font-semibold tabular outline-none text-center" />
+            <button id="qd-custom-add-btn" type="button" onclick="addCustomQuickDateOptionWeb()" class="flex-1 h-9 px-3 rounded-[9px] text-[12px] font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">「+2日」を追加</button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="ios-section-title">表示する項目の切り替え</div>
+          <div id="qd-options-list" class="ios-group"></div>
+          <div class="text-[11px] text-tert px-2">「クイック」はクイック日付入力、「日時編集」はカレンダー詳細画面の下部ボタンに表示されます。</div>
+        </div>
+
+        <div class="ios-group">
+          <button type="button" onclick="resetQuickDateOptionsWeb()" class="ios-row w-full justify-center font-semibold" style="color: var(--ios-red);">デフォルト設定に戻す</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. 通知内容カスタマイズモーダル -->
+  <div id="modal-notif-templates" class="hidden fixed inset-0 z-[55] bg-black/50 flex items-center justify-center p-3" onclick="closeNotifTemplateModal()">
+    <div class="surface-grouped rounded-[18px] hairline w-[94vw] max-w-[460px] max-h-[90vh] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
+        <span class="min-w-[44px]"></span>
+        <span class="font-semibold text-[15px]">通知内容のカスタマイズ</span>
+        <button type="button" onclick="closeNotifTemplateModal()" class="min-w-[44px] text-right text-[14px] font-semibold" style="color: var(--ios-blue);">閉じる</button>
+      </div>
+      <div class="p-4 space-y-4 overflow-y-auto thin-scroll text-[13px]">
+        <!-- 本日のタスク確認 -->
+        <div class="surface rounded-[14px] p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[12px] font-semibold text-sec">本日のタスク確認（定時まとめ通知）</span>
+            <button id="tpl-daily-target-btn" type="button" onclick="toggleTplInsertTarget('daily')" class="px-2 py-0.5 rounded-full text-[11px] font-semibold surface-secondary">挿入先: タイトル</button>
+          </div>
+          <input id="tpl-daily-title" type="text" oninput="onNotifTemplateInput()" placeholder="タイトルテンプレート" class="w-full h-9 px-2.5 rounded-[9px] surface-secondary text-[13px] outline-none" />
+          <textarea id="tpl-daily-body" rows="3" oninput="onNotifTemplateInput()" placeholder="本文テンプレート" class="w-full p-2.5 rounded-[9px] surface-secondary text-[13px] outline-none resize-y leading-relaxed"></textarea>
+          <div id="tpl-daily-vars" class="flex flex-wrap gap-1.5"></div>
+          <div class="p-2.5 rounded-[10px] surface-secondary space-y-0.5">
+            <div class="text-[10px] font-semibold text-tert">プレビュー</div>
+            <div id="tpl-daily-preview-title" class="text-[12px] font-bold"></div>
+            <div id="tpl-daily-preview-body" class="text-[11px] text-sec whitespace-pre-line"></div>
+          </div>
+        </div>
+
+        <!-- 時間指定リマインダー -->
+        <div class="surface rounded-[14px] p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[12px] font-semibold text-sec">時間指定リマインダー通知</span>
+            <button id="tpl-rem-target-btn" type="button" onclick="toggleTplInsertTarget('reminder')" class="px-2 py-0.5 rounded-full text-[11px] font-semibold surface-secondary">挿入先: タイトル</button>
+          </div>
+          <input id="tpl-rem-title" type="text" oninput="onNotifTemplateInput()" placeholder="タイトルテンプレート" class="w-full h-9 px-2.5 rounded-[9px] surface-secondary text-[13px] outline-none" />
+          <textarea id="tpl-rem-body" rows="2" oninput="onNotifTemplateInput()" placeholder="本文テンプレート" class="w-full p-2.5 rounded-[9px] surface-secondary text-[13px] outline-none resize-y leading-relaxed"></textarea>
+          <div id="tpl-rem-vars" class="flex flex-wrap gap-1.5"></div>
+          <div class="p-2.5 rounded-[10px] surface-secondary space-y-0.5">
+            <div class="text-[10px] font-semibold text-tert">プレビュー</div>
+            <div id="tpl-rem-preview-title" class="text-[12px] font-bold"></div>
+            <div id="tpl-rem-preview-body" class="text-[11px] text-sec whitespace-pre-line"></div>
+          </div>
+        </div>
+
+        <div class="ios-group">
+          <button type="button" onclick="resetNotifTemplatesWeb()" class="ios-row w-full justify-center font-semibold" style="color: var(--ios-red);">デフォルトの文章に戻す</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- トースト通知（タスクリスト内の一番下に表示） -->
   <div id="toast-container" class="fixed bottom-[168px] md:bottom-[116px] left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none"></div>
@@ -1310,6 +1386,64 @@
       }
     }
 
+    const DEFAULT_QUICK_DATE_OPTIONS = [
+      { id: 'today', label: '今日', presetKey: 'today', relativeUnit: null, relativeValue: null, showInQuickMenu: true, showInDateEditor: true, isCustom: false },
+      { id: 'tomorrow', label: '明日', presetKey: 'tomorrow', relativeUnit: null, relativeValue: null, showInQuickMenu: true, showInDateEditor: true, isCustom: false },
+      { id: 'dayAfter', label: '明後日', presetKey: 'dayAfter', relativeUnit: null, relativeValue: null, showInQuickMenu: true, showInDateEditor: true, isCustom: false },
+      { id: 'nextMon', label: '来週月', presetKey: 'nextMon', relativeUnit: null, relativeValue: null, showInQuickMenu: true, showInDateEditor: true, isCustom: false },
+      { id: 'thisWknd', label: '今週末', presetKey: 'thisWknd', relativeUnit: null, relativeValue: null, showInQuickMenu: false, showInDateEditor: true, isCustom: false },
+      { id: 'nextWknd', label: '来週末', presetKey: 'nextWknd', relativeUnit: null, relativeValue: null, showInQuickMenu: false, showInDateEditor: true, isCustom: false },
+      { id: 'monthEnd', label: '月末', presetKey: 'monthEnd', relativeUnit: null, relativeValue: null, showInQuickMenu: false, showInDateEditor: true, isCustom: false },
+      { id: 'minusMonth', label: '-1月', presetKey: 'relative', relativeUnit: 'month', relativeValue: -1, showInQuickMenu: false, showInDateEditor: true, isCustom: false },
+      { id: 'minusWeek', label: '-1週', presetKey: 'relative', relativeUnit: 'week', relativeValue: -1, showInQuickMenu: false, showInDateEditor: true, isCustom: false },
+      { id: 'minusDay', label: '-1日', presetKey: 'relative', relativeUnit: 'day', relativeValue: -1, showInQuickMenu: false, showInDateEditor: true, isCustom: false },
+      { id: 'plusDay', label: '+1日', presetKey: 'relative', relativeUnit: 'day', relativeValue: 1, showInQuickMenu: true, showInDateEditor: true, isCustom: false },
+      { id: 'plusWeek', label: '+1週', presetKey: 'relative', relativeUnit: 'week', relativeValue: 1, showInQuickMenu: true, showInDateEditor: true, isCustom: false },
+      { id: 'plusMonth', label: '+1月', presetKey: 'relative', relativeUnit: 'month', relativeValue: 1, showInQuickMenu: false, showInDateEditor: true, isCustom: false }
+    ];
+    const DEFAULT_NOTIFICATION_TEMPLATES = {
+      dailyTitle: '本日のタスク確認（計{合計件数}件）',
+      dailyBody: '{期限切れ一覧}\n{本日一覧}',
+      reminderTitle: '【{種別} {タイミング}】{タスク名}',
+      reminderBody: '{タブ名}・{種別} {日時}'
+    };
+    function getQuickDateOptions() {
+      if (Array.isArray(state.prefs.quickDateOptions) && state.prefs.quickDateOptions.length > 0) {
+        return state.prefs.quickDateOptions;
+      }
+      state.prefs.quickDateOptions = DEFAULT_QUICK_DATE_OPTIONS.map(o => ({ ...o }));
+      return state.prefs.quickDateOptions;
+    }
+    function getNotificationTemplates() {
+      if (!state.prefs.notificationTemplates || typeof state.prefs.notificationTemplates !== 'object') {
+        state.prefs.notificationTemplates = { ...DEFAULT_NOTIFICATION_TEMPLATES };
+      }
+      return { ...DEFAULT_NOTIFICATION_TEMPLATES, ...state.prefs.notificationTemplates };
+    }
+    function computeQuickDateOptionIso(opt, baseIso) {
+      const t = todayIso();
+      if (!opt) return t;
+      switch (opt.presetKey) {
+        case 'today': return t;
+        case 'tomorrow': return offsetDaysIso(t, 1);
+        case 'dayAfter': return offsetDaysIso(t, 2);
+        case 'nextMon': return nextMondayIso();
+        case 'thisWknd': return weekendIso(false);
+        case 'nextWknd': return weekendIso(true);
+        case 'monthEnd': return endOfMonthIso();
+        case 'relative': {
+          const base = parseIso(baseIso || t) || new Date();
+          const unit = opt.relativeUnit || 'day';
+          const val = Number(opt.relativeValue) || 1;
+          if (unit === 'month') base.setMonth(base.getMonth() + val);
+          else if (unit === 'week') base.setDate(base.getDate() + val * 7);
+          else base.setDate(base.getDate() + val);
+          return `${base.getFullYear()}-${pad2(base.getMonth() + 1)}-${pad2(base.getDate())}`;
+        }
+        default: return t;
+      }
+    }
+
     function pushHistory() {
       state.undoStack.push(JSON.stringify(state.items));
       if (state.undoStack.length > 40) state.undoStack.shift();
@@ -1373,7 +1507,9 @@
           calendarTapBehavior: state.prefs.calendarTapBehavior || 'quick',
           parentCompleteSubtaskBehavior: state.prefs.parentCompleteSubtaskBehavior || 'completeChildrenKeepOnUncheck',
           globalSortEnabled: !!state.prefs.globalSortEnabled,
-          globalSortMode: state.prefs.globalSortMode || 'manual'
+          globalSortMode: state.prefs.globalSortMode || 'manual',
+          quickDateOptions: getQuickDateOptions(),
+          notificationTemplates: getNotificationTemplates()
         };
       } else if (lastRemoteSyncedSettings) {
         settingsObj.syncedSettings = lastRemoteSyncedSettings;
@@ -1444,6 +1580,14 @@
             if (typeof s.parentCompleteSubtaskBehavior === 'string' && state.prefs.parentCompleteSubtaskBehavior !== s.parentCompleteSubtaskBehavior) { state.prefs.parentCompleteSubtaskBehavior = s.parentCompleteSubtaskBehavior; prefsChanged = true; }
             if (typeof s.globalSortEnabled === 'boolean' && state.prefs.globalSortEnabled !== s.globalSortEnabled) { state.prefs.globalSortEnabled = s.globalSortEnabled; prefsChanged = true; }
             if (typeof s.globalSortMode === 'string' && state.prefs.globalSortMode !== s.globalSortMode) { state.prefs.globalSortMode = s.globalSortMode; prefsChanged = true; }
+            if (Array.isArray(s.quickDateOptions) && s.quickDateOptions.length > 0) {
+              const nextStr = JSON.stringify(s.quickDateOptions);
+              if (JSON.stringify(getQuickDateOptions()) !== nextStr) { state.prefs.quickDateOptions = s.quickDateOptions; prefsChanged = true; }
+            }
+            if (s.notificationTemplates && typeof s.notificationTemplates === 'object') {
+              const nextTpl = { ...DEFAULT_NOTIFICATION_TEMPLATES, ...s.notificationTemplates };
+              if (JSON.stringify(getNotificationTemplates()) !== JSON.stringify(nextTpl)) { state.prefs.notificationTemplates = nextTpl; prefsChanged = true; }
+            }
           }
         }
         if (prefsChanged) {
@@ -1602,10 +1746,12 @@
             }))
           };
           if (state.prefs.insertPos === 'top') list.tasks.unshift(nextTask); else list.tasks.push(nextTask);
-          showToast(`次回の繰り返しタスク（${fmtJaDate(nextDates.dueDate || nextDates.startDate)}）を作成しました`, 'success');
+          showToastWithUndo(`次回の繰り返しタスク（${fmtJaDate(nextDates.dueDate || nextDates.startDate)}）を作成しました`, handleUndo);
         } else {
-          showToast('繰り返し終了日に達したため繰り返しを終了しました', 'info');
+          showToastWithUndo('繰り返し終了日に達したため繰り返しを終了しました', handleUndo);
         }
+      } else {
+        showToastWithUndo(willComplete ? 'タスクを完了しました' : 'タスクを未完了に戻しました', handleUndo);
       }
       applySortIfNeeded(list); persistData(); renderAll();
     }
@@ -1695,7 +1841,7 @@
         focusTargetAfterRender = { colId: colId || listId, listId, taskId: newTaskId, subId: null, cursorPos: 0 };
       }
       persistData(); renderAll();
-      showToast('親タスクに昇格しました', 'info');
+      showToastWithUndo('親タスクに昇格しました', handleUndo);
     }
     function toggleSubTask(listId, taskId, subId) {
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
@@ -1719,10 +1865,12 @@
             reminderOffsets: sub.reminderOffsets, reminderTarget: sub.reminderTarget,
             recurrence: rule
           });
-          showToast(`次回の繰り返しサブタスク（${fmtJaDate(nextDates.dueDate || nextDates.startDate)}）を作成しました`, 'success');
+          showToastWithUndo(`次回の繰り返しサブタスク（${fmtJaDate(nextDates.dueDate || nextDates.startDate)}）を作成しました`, handleUndo);
         } else {
-          showToast('繰り返し終了日に達したため繰り返しを終了しました', 'info');
+          showToastWithUndo('繰り返し終了日に達したため繰り返しを終了しました', handleUndo);
         }
+      } else {
+        showToastWithUndo(willComplete ? '子タスクを完了しました' : '子タスクを未完了に戻しました', handleUndo);
       }
       persistData(); renderAll();
     }
@@ -1862,7 +2010,7 @@
         dstList.tasks.push(moved);
         state.prefs.sortModes[dstList.id] = 'manual';
         savePrefs(); persistData(); renderAll();
-        if (!sameList) showToast(`「${dstList.title}」へ移動しました`, 'success');
+        showToastWithUndo(sameList ? 'タスクを移動しました' : `「${dstList.title}」へ移動しました`, handleUndo);
       } else if (p.kind === 'sub') {
         let srcList = null, srcTask = null, sIdx = -1;
         for (const l of todoLists()) {
@@ -1883,7 +2031,7 @@
         });
         state.prefs.sortModes[dstList.id] = 'manual';
         savePrefs(); persistData(); renderAll();
-        showToast(sameList ? '親タスクとして移動しました' : `「${dstList.title}」へ移動しました`, sameList ? 'info' : 'success');
+        showToastWithUndo(sameList ? '親タスクとして移動しました' : `「${dstList.title}」へ移動しました`, handleUndo);
       }
     }
     function onParentRowDragLeave(ev) {
@@ -1941,7 +2089,7 @@
           });
           state.prefs.sortModes[dstList.id] = 'manual';
           savePrefs(); persistData(); renderAll();
-          showToast('親タスクとして移動しました', 'info');
+          showToastWithUndo('親タスクとして移動しました', handleUndo);
         }
         return;
       }
@@ -2015,7 +2163,7 @@
         dstTask.subtasks.push(sub);
       }
       persistData(); renderAll();
-      if (srcParentId !== targetParentId) showToast('子タスクを移動しました', 'success');
+      showToastWithUndo('子タスクを移動しました', handleUndo);
     }
     function demoteParentToSubTask(sourceTaskId, targetListId, targetTaskId, targetSubId = null, insertAfter = false) {
       let srcList = null, srcIdx = -1;
@@ -2055,7 +2203,7 @@
         dstTask.subtasks.push(newSub);
       }
       persistData(); renderAll();
-      showToast('子タスクとして移動しました', 'success');
+      showToastWithUndo('子タスクとして移動しました', handleUndo);
     }
     function splitOnEnter(listId, taskId, subId, beforeText, afterText, colId) {
       const list = todoLists().find(l => l.id === listId);
@@ -2288,8 +2436,8 @@
 
               <!-- 常時カレンダー表示＋クイック設定＋子タスク同時追加フォーム -->
               <div class="p-2.5 hairline-t surface space-y-1.5 shrink-0">
-                <div class="flex items-center gap-1.5">
-                  <input type="text" data-draft-parent="${list.id}" value="${escapeHtml(draft.text)}" oninput="state.draftNew['${list.id}'].text = this.value" onkeydown="handleDraftParentKeydown(event,'${list.id}')" placeholder="新しいタスクを入力..." class="flex-1 min-w-0 h-8 px-2.5 text-[13px] rounded-[9px] surface-secondary outline-none" />
+                <div class="flex items-end gap-1.5">
+                  <textarea rows="1" data-draft-parent="${list.id}" oninput="state.draftNew['${list.id}'].text = this.value; autoGrowDraftInput(this)" onkeydown="handleDraftParentKeydown(event,'${list.id}')" placeholder="新しいタスクを入力..." class="flex-1 min-w-0 min-h-[32px] max-h-[110px] py-1.5 px-2.5 text-[13px] leading-[1.38] rounded-[9px] surface-secondary outline-none resize-none overflow-y-auto">${escapeHtml(draft.text)}</textarea>
                   <button type="button" onclick="addDraftSubTask('${list.id}')" class="h-8 px-2 rounded-[9px] surface-secondary text-sec text-[11px] font-semibold shrink-0" title="子タスクを同時追加">↳+</button>
                   <button type="button" onclick="handleAddBtnClick(event,'${list.id}')" ondblclick="handleAddBtnDblClick(event,'${list.id}')" class="h-8 px-3 rounded-[9px] text-white text-[12px] font-semibold shrink-0 select-none" style="background:${hex};" title="追加（ダブルクリックで入力クリア）">追加</button>
                 </div>
@@ -2609,6 +2757,11 @@
         }
       }
     }
+    function autoGrowDraftInput(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.min(Math.max(el.scrollHeight, 32), 110) + 'px';
+    }
     function handleDraftParentKeydown(e, listId) {
       if (e.isComposing) return;
       if (e.key === 'Enter') {
@@ -2652,7 +2805,7 @@
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         if (idx === 0) {
-          const pEl = document.querySelector(`input[data-draft-parent="${listId}"]`);
+          const pEl = document.querySelector(`[data-draft-parent="${listId}"]`);
           if (pEl) { pEl.focus(); pEl.setSelectionRange(pEl.value.length, pEl.value.length); }
         } else {
           const prevEl = document.querySelector(`input[data-draft-list="${listId}"][data-draft-idx="${idx - 1}"]`);
@@ -2718,7 +2871,8 @@
       ].join('');
     }
 
-    // ---- クイック日程ポップオーバー（開始日→終了日→下に詳細設定） ----
+    // ---- クイック日程ポップオーバー（開始日/終了日切替＋3列グリッド＋カスタム項目対応） ----
+    let quickPopCtx = null;
     function openQuickDatePopover(ev, listId, taskId, subId) {
       ev.stopPropagation();
       if (state.prefs.calendarTapBehavior === 'detail') {
@@ -2726,49 +2880,278 @@
         openScheduleModalForTask(listId, taskId, subId);
         return;
       }
-      const pop = document.getElementById('quick-date-popover');
-      const tIso = todayIso(), tmIso = offsetDaysIso(tIso, 1), nmIso = nextMondayIso();
-      pop.innerHTML = `
-        <div class="text-[11px] font-semibold text-tert px-2.5 pt-1">開始日</div>
-        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${tIso}',true)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">今日（${fmtJaDate(tIso)}）</button>
-        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${tmIso}',true)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">明日（${fmtJaDate(tmIso)}）</button>
-        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${nmIso}',true)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">来週月（${fmtJaDate(nmIso)}）</button>
-        <div class="my-1" style="height:1px; background:var(--separator);"></div>
-        <div class="text-[11px] font-semibold text-tert px-2.5">終了日</div>
-        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${tIso}',false)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">今日（${fmtJaDate(tIso)}）</button>
-        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${tmIso}',false)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">明日（${fmtJaDate(tmIso)}）</button>
-        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','${nmIso}',false)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">来週月（${fmtJaDate(nmIso)}）</button>
-        <div class="my-1" style="height:1px; background:var(--separator);"></div>
-        <button onclick="closeQuickDatePopover(); openScheduleModalForTask('${listId}','${taskId}','${subId}')" class="w-full text-left px-2.5 py-1.5 rounded-[8px] font-semibold" style="color: var(--ios-blue);">詳細設定</button>
-        <button onclick="quickSetDate('${listId}','${taskId}','${subId}','',false)" class="w-full text-left px-2.5 py-1.5 rounded-[8px]" style="color: var(--ios-red);">日程をクリア</button>
-      `;
-      const rect = ev.currentTarget.getBoundingClientRect();
-      pop.style.top = `${Math.max(8, Math.min(window.innerHeight - 330, rect.bottom + 4))}px`;
-      pop.style.left = `${Math.max(8, Math.min(window.innerWidth - 220, rect.right - 208))}px`;
-      pop.classList.remove('hidden');
+      const list = todoLists().find(l => l.id === listId);
+      const task = list?.tasks.find(t => t.id === taskId);
+      const target = subId ? task?.subtasks?.find(s => s.id === subId) : task;
+      quickPopCtx = {
+        isDraft: false, listId, taskId, subId: subId || '',
+        isDueSide: true,
+        startDate: target?.startDate || '',
+        dueDate: target?.dueDate || '',
+        anchorRect: ev.currentTarget.getBoundingClientRect()
+      };
+      renderQuickDatePopoverContent();
     }
     function openDraftQuickDatePopover(ev, listId) {
       ev.stopPropagation();
+      const dr = getDraft(listId);
+      quickPopCtx = {
+        isDraft: true, listId, taskId: '', subId: '',
+        isDueSide: true,
+        startDate: dr.startDate || '',
+        dueDate: dr.dueDate || '',
+        anchorRect: ev.currentTarget.getBoundingClientRect()
+      };
+      renderQuickDatePopoverContent();
+    }
+    function setQuickPopoverSide(isDue) {
+      if (!quickPopCtx) return;
+      quickPopCtx.isDueSide = isDue;
+      renderQuickDatePopoverContent();
+    }
+    function applyQuickPopoverOption(optId) {
+      if (!quickPopCtx) return;
+      const opt = getQuickDateOptions().find(o => o.id === optId);
+      if (!opt) return;
+      const baseIso = quickPopCtx.isDueSide ? quickPopCtx.dueDate : quickPopCtx.startDate;
+      const iso = computeQuickDateOptionIso(opt, baseIso);
+      if (quickPopCtx.isDraft) {
+        quickSetDraftDate(quickPopCtx.listId, iso, !quickPopCtx.isDueSide);
+      } else {
+        quickSetDate(quickPopCtx.listId, quickPopCtx.taskId, quickPopCtx.subId, iso, !quickPopCtx.isDueSide);
+      }
+    }
+    function renderQuickDatePopoverContent() {
+      if (!quickPopCtx) return;
       const pop = document.getElementById('quick-date-popover');
-      const tIso = todayIso(), tmIso = offsetDaysIso(tIso, 1), nmIso = nextMondayIso();
+      const opts = getQuickDateOptions().filter(o => o.showInQuickMenu);
+      const isDue = quickPopCtx.isDueSide;
+      const baseIso = isDue ? quickPopCtx.dueDate : quickPopCtx.startDate;
+      const activeStyle = 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);';
+      const inactiveStyle = 'background:var(--bg-secondary); color:var(--text-primary);';
+      const detailCall = quickPopCtx.isDraft
+        ? `closeQuickDatePopover(); openScheduleModalForDraft('${quickPopCtx.listId}', true)`
+        : `closeQuickDatePopover(); openScheduleModalForTask('${quickPopCtx.listId}','${quickPopCtx.taskId}','${quickPopCtx.subId}')`;
+      const clearCall = quickPopCtx.isDraft
+        ? `quickSetDraftDate('${quickPopCtx.listId}','',false)`
+        : `quickSetDate('${quickPopCtx.listId}','${quickPopCtx.taskId}','${quickPopCtx.subId}','',false)`;
+
+      pop.style.width = '268px';
       pop.innerHTML = `
-        <div class="text-[11px] font-semibold text-tert px-2.5 pt-1">開始日</div>
-        <button onclick="quickSetDraftDate('${listId}','${tIso}',true)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">今日（${fmtJaDate(tIso)}）</button>
-        <button onclick="quickSetDraftDate('${listId}','${tmIso}',true)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">明日（${fmtJaDate(tmIso)}）</button>
-        <button onclick="quickSetDraftDate('${listId}','${nmIso}',true)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">来週月（${fmtJaDate(nmIso)}）</button>
-        <div class="my-1" style="height:1px; background:var(--separator);"></div>
-        <div class="text-[11px] font-semibold text-tert px-2.5">終了日</div>
-        <button onclick="quickSetDraftDate('${listId}','${tIso}',false)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">今日（${fmtJaDate(tIso)}）</button>
-        <button onclick="quickSetDraftDate('${listId}','${tmIso}',false)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">明日（${fmtJaDate(tmIso)}）</button>
-        <button onclick="quickSetDraftDate('${listId}','${nmIso}',false)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] hover:opacity-75">来週月（${fmtJaDate(nmIso)}）</button>
-        <div class="my-1" style="height:1px; background:var(--separator);"></div>
-        <button onclick="closeQuickDatePopover(); openScheduleModalForDraft('${listId}', true)" class="w-full text-left px-2.5 py-1.5 rounded-[8px] font-semibold" style="color: var(--ios-blue);">詳細設定</button>
-        <button onclick="quickSetDraftDate('${listId}','',false)" class="w-full text-left px-2.5 py-1.5 rounded-[8px]" style="color: var(--ios-red);">日時をすべてクリア</button>
+        <div class="p-1.5 space-y-2" onclick="event.stopPropagation()">
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" onclick="setQuickPopoverSide(false)" class="py-1.5 px-2 rounded-[8px] text-center transition" style="${!isDue ? activeStyle : inactiveStyle}">
+              <div class="text-[11px] font-bold">開始日</div>
+              <div class="text-[10px] opacity-80 tabular truncate">${escapeHtml(fmtJaDate(quickPopCtx.startDate) || '未設定')}</div>
+            </button>
+            <button type="button" onclick="setQuickPopoverSide(true)" class="py-1.5 px-2 rounded-[8px] text-center transition" style="${isDue ? activeStyle : inactiveStyle}">
+              <div class="text-[11px] font-bold">終了日</div>
+              <div class="text-[10px] opacity-80 tabular truncate">${escapeHtml(fmtJaDate(quickPopCtx.dueDate) || '未設定')}</div>
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            ${opts.length ? opts.map(o => {
+              const pIso = computeQuickDateOptionIso(o, baseIso);
+              return `<button type="button" onclick="applyQuickPopoverOption('${escapeHtml(o.id)}')" class="py-1.5 px-1 rounded-[8px] surface-secondary hover:opacity-80 text-center">
+                <div class="text-[12px] font-bold truncate">${escapeHtml(o.label)}</div>
+                <div class="text-[10px] text-sec tabular truncate">${escapeHtml(fmtJaDate(pIso) || '')}</div>
+              </button>`;
+            }).join('') : '<div class="col-span-3 text-center text-[11px] text-sec py-2">設定から項目をオンにしてください</div>'}
+          </div>
+          <div class="flex items-center gap-1.5 pt-1 hairline-soft-t">
+            <button type="button" onclick="${clearCall}" class="px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">クリア</button>
+            <button type="button" onclick="${detailCall}" class="flex-1 py-1.5 rounded-[8px] text-[12px] font-semibold" style="${activeStyle}">詳細設定</button>
+          </div>
+        </div>
       `;
-      const rect = ev.currentTarget.getBoundingClientRect();
-      pop.style.top = `${Math.max(8, Math.min(window.innerHeight - 330, rect.top - 320))}px`;
-      pop.style.left = `${Math.max(8, Math.min(window.innerWidth - 220, rect.right - 208))}px`;
       pop.classList.remove('hidden');
+      const rect = quickPopCtx.anchorRect;
+      const popH = pop.offsetHeight || 260;
+      const popW = pop.offsetWidth || 268;
+      const preferTop = quickPopCtx.isDraft ? (rect.top - popH - 6) : (rect.bottom + 4);
+      const top = Math.max(8, Math.min(window.innerHeight - popH - 8, preferTop));
+      const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.right - popW));
+      pop.style.top = `${top}px`;
+      pop.style.left = `${left}px`;
+    }
+
+    // ---- クイック日付・日時編集ボタン設定モーダル ----
+    function openQuickDateConfigModal() {
+      updateCustomQdPreview();
+      renderQuickDateConfigList();
+      document.getElementById('modal-quick-date-config')?.classList.remove('hidden');
+    }
+    function closeQuickDateConfigModal() {
+      document.getElementById('modal-quick-date-config')?.classList.add('hidden');
+    }
+    function updateCustomQdPreview() {
+      const unit = document.getElementById('qd-custom-unit')?.value || 'day';
+      const val = parseInt(document.getElementById('qd-custom-val')?.value || '2', 10) || 0;
+      const unitLbl = unit === 'month' ? '月' : (unit === 'week' ? '週' : '日');
+      const lbl = val === 0 ? '0は不可' : `${val > 0 ? '+' : ''}${val}${unitLbl}`;
+      const btn = document.getElementById('qd-custom-add-btn');
+      if (btn) {
+        btn.textContent = val === 0 ? '0以外の値を入力' : `「${lbl}」を追加`;
+        btn.disabled = (val === 0);
+      }
+    }
+    function addCustomQuickDateOptionWeb() {
+      const unit = document.getElementById('qd-custom-unit')?.value || 'day';
+      const val = parseInt(document.getElementById('qd-custom-val')?.value || '2', 10) || 0;
+      if (!val) return;
+      const unitLbl = unit === 'month' ? '月' : (unit === 'week' ? '週' : '日');
+      const label = `${val > 0 ? '+' : ''}${val}${unitLbl}`;
+      const opts = getQuickDateOptions();
+      opts.push({
+        id: `custom_${unit}_${val}_${Date.now().toString(36)}`,
+        label, presetKey: 'relative', relativeUnit: unit, relativeValue: val,
+        showInQuickMenu: true, showInDateEditor: true, isCustom: true
+      });
+      state.prefs.quickDateOptions = opts;
+      savePrefs();
+      if (state.prefs.syncSettings) persistData();
+      renderQuickDateConfigList();
+    }
+    function toggleQuickDateOptionFlag(optId, field) {
+      const opts = getQuickDateOptions();
+      const target = opts.find(o => o.id === optId);
+      if (!target) return;
+      target[field] = !target[field];
+      state.prefs.quickDateOptions = opts;
+      savePrefs();
+      if (state.prefs.syncSettings) persistData();
+      renderQuickDateConfigList();
+    }
+    function deleteQuickDateOptionWeb(optId) {
+      state.prefs.quickDateOptions = getQuickDateOptions().filter(o => !(o.id === optId && o.isCustom));
+      savePrefs();
+      if (state.prefs.syncSettings) persistData();
+      renderQuickDateConfigList();
+    }
+    function resetQuickDateOptionsWeb() {
+      state.prefs.quickDateOptions = DEFAULT_QUICK_DATE_OPTIONS.map(o => ({ ...o }));
+      savePrefs();
+      if (state.prefs.syncSettings) persistData();
+      renderQuickDateConfigList();
+      showToast('日付ボタンをデフォルトに戻しました', 'info');
+    }
+    function renderQuickDateConfigList() {
+      const el = document.getElementById('qd-options-list');
+      if (!el) return;
+      const activeSt = 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);';
+      const inactiveSt = 'background:var(--bg-secondary); color:var(--text-secondary);';
+      el.innerHTML = getQuickDateOptions().map(o => `
+        <div class="ios-row gap-2">
+          <span class="font-bold text-[13px] min-w-[54px]">${escapeHtml(o.label)}</span>
+          <div class="flex-1"></div>
+          <button type="button" onclick="toggleQuickDateOptionFlag('${escapeHtml(o.id)}','showInQuickMenu')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-semibold" style="${o.showInQuickMenu ? activeSt : inactiveSt}">クイック</button>
+          <button type="button" onclick="toggleQuickDateOptionFlag('${escapeHtml(o.id)}','showInDateEditor')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-semibold" style="${o.showInDateEditor ? activeSt : inactiveSt}">日時編集</button>
+          ${o.isCustom ? `<button type="button" onclick="deleteQuickDateOptionWeb('${escapeHtml(o.id)}')" class="text-[12px] font-bold px-1.5" style="color: var(--ios-red);" title="削除">×</button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    // ---- 通知内容カスタマイズモーダル ----
+    let tplDailyInsertBody = false;
+    let tplRemInsertBody = false;
+    const DAILY_NOTIF_VARS = ['{合計件数}', '{期限切れ件数}', '{本日件数}', '{期限切れ一覧}', '{本日一覧}', '{日付}'];
+    const REMINDER_NOTIF_VARS = ['{タスク名}', '{種別}', '{タイミング}', '{日時}', '{期限}', '{開始日時}', '{タブ名}'];
+    function openNotifTemplateModal() {
+      const tpl = getNotificationTemplates();
+      document.getElementById('tpl-daily-title').value = tpl.dailyTitle;
+      document.getElementById('tpl-daily-body').value = tpl.dailyBody;
+      document.getElementById('tpl-rem-title').value = tpl.reminderTitle;
+      document.getElementById('tpl-rem-body').value = tpl.reminderBody;
+      document.getElementById('tpl-daily-vars').innerHTML = DAILY_NOTIF_VARS.map(v =>
+        `<button type="button" onclick="insertNotifToken('daily','${v}')" class="px-2 py-1 rounded-[7px] surface-secondary text-[11px] font-bold tabular">${v}</button>`
+      ).join('');
+      document.getElementById('tpl-rem-vars').innerHTML = REMINDER_NOTIF_VARS.map(v =>
+        `<button type="button" onclick="insertNotifToken('reminder','${v}')" class="px-2 py-1 rounded-[7px] surface-secondary text-[11px] font-bold tabular">${v}</button>`
+      ).join('');
+      renderNotifTemplatePreviews();
+      document.getElementById('modal-notif-templates')?.classList.remove('hidden');
+    }
+    function closeNotifTemplateModal() {
+      document.getElementById('modal-notif-templates')?.classList.add('hidden');
+    }
+    function toggleTplInsertTarget(kind) {
+      if (kind === 'daily') {
+        tplDailyInsertBody = !tplDailyInsertBody;
+        const btn = document.getElementById('tpl-daily-target-btn');
+        if (btn) btn.textContent = tplDailyInsertBody ? '挿入先: 本文' : '挿入先: タイトル';
+      } else {
+        tplRemInsertBody = !tplRemInsertBody;
+        const btn = document.getElementById('tpl-rem-target-btn');
+        if (btn) btn.textContent = tplRemInsertBody ? '挿入先: 本文' : '挿入先: タイトル';
+      }
+    }
+    function insertNotifToken(kind, token) {
+      const id = kind === 'daily'
+        ? (tplDailyInsertBody ? 'tpl-daily-body' : 'tpl-daily-title')
+        : (tplRemInsertBody ? 'tpl-rem-body' : 'tpl-rem-title');
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.value = (el.value || '') + token;
+      onNotifTemplateInput();
+    }
+    function onNotifTemplateInput() {
+      state.prefs.notificationTemplates = {
+        dailyTitle: document.getElementById('tpl-daily-title')?.value || '',
+        dailyBody: document.getElementById('tpl-daily-body')?.value || '',
+        reminderTitle: document.getElementById('tpl-rem-title')?.value || '',
+        reminderBody: document.getElementById('tpl-rem-body')?.value || ''
+      };
+      savePrefs();
+      if (state.prefs.syncSettings) persistData();
+      renderNotifTemplatePreviews();
+    }
+    function resetNotifTemplatesWeb() {
+      state.prefs.notificationTemplates = { ...DEFAULT_NOTIFICATION_TEMPLATES };
+      savePrefs();
+      if (state.prefs.syncSettings) persistData();
+      openNotifTemplateModal();
+      showToast('通知文言をデフォルトに戻しました', 'info');
+    }
+    function renderNotifTemplatePreviews() {
+      const tpl = getNotificationTemplates();
+      const todayLabel = fmtJaDate(todayIso()) || '12/14(月)';
+      const applyDaily = (s) => (s || '')
+        .replaceAll('{合計件数}', '3')
+        .replaceAll('{期限切れ件数}', '1')
+        .replaceAll('{本日件数}', '2')
+        .replaceAll('{期限切れ一覧}', '【期限切れ 1件】企画書レビュー')
+        .replaceAll('{本日一覧}', '【本日 2件】会議資料作成、メール返信')
+        .replaceAll('{日付}', todayLabel)
+        .split('\n').map(l => l.trim()).filter(Boolean).join('\n');
+      const applyRem = (s) => (s || '')
+        .replaceAll('{タスク名}', '定例ミーティング')
+        .replaceAll('{種別}', '開始')
+        .replaceAll('{タイミング}', '5分前')
+        .replaceAll('{日時}', `${todayLabel} 10:00`)
+        .replaceAll('{開始日時}', `${todayLabel} 10:00`)
+        .replaceAll('{期限}', `${todayLabel} 11:00`)
+        .replaceAll('{タブ名}', '仕事')
+        .trim();
+      const dt = document.getElementById('tpl-daily-preview-title');
+      const db = document.getElementById('tpl-daily-preview-body');
+      const rt = document.getElementById('tpl-rem-preview-title');
+      const rb = document.getElementById('tpl-rem-preview-body');
+      if (dt) dt.textContent = applyDaily(tpl.dailyTitle) || '本日のタスク確認（計3件）';
+      if (db) db.textContent = applyDaily(tpl.dailyBody);
+      if (rt) rt.textContent = applyRem(tpl.reminderTitle) || '【開始 5分前】定例ミーティング';
+      if (rb) rb.textContent = applyRem(tpl.reminderBody);
+    }
+    function applyScheduleQuickOptionById(optId) {
+      if (!schedCtx) return;
+      const opt = getQuickDateOptions().find(o => o.id === optId);
+      if (!opt) return;
+      const baseIso = schedCtx.editingEnd ? schedCtx.dueDate : schedCtx.startDate;
+      const iso = computeQuickDateOptionIso(opt, baseIso);
+      if (schedCtx.editingEnd) schedCtx.dueDate = iso;
+      else schedCtx.startDate = iso;
+      const ym = initCalendarMonthFrom(iso);
+      schedCtx.calYear = ym.year; schedCtx.calMonth = ym.month;
+      renderScheduleModal();
     }
     function quickSetDraftDate(listId, iso, isStart) {
       closeQuickDatePopover();
@@ -3291,6 +3674,17 @@
       document.getElementById('sched-card-due').style.background = isEnd ? 'var(--mono-soft)' : 'var(--bg-surface)';
       document.getElementById('sched-badge-start').classList.toggle('hidden', isEnd);
       document.getElementById('sched-badge-due').classList.toggle('hidden', !isEnd);
+
+      const qGrid = document.getElementById('sched-quick-grid');
+      if (qGrid) {
+        const curDate = isEnd ? schedCtx.dueDate : schedCtx.startDate;
+        const editorOpts = getQuickDateOptions().filter(o => o.showInDateEditor);
+        qGrid.innerHTML = editorOpts.map(o => {
+          const computed = computeQuickDateOptionIso(o, curDate);
+          const sel = o.presetKey !== 'relative' && curDate === computed;
+          return `<button type="button" onclick="applyScheduleQuickOptionById('${escapeHtml(o.id)}')" class="py-1.5 rounded-[7px] active:opacity-70 truncate px-0.5" style="${sel ? 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);' : 'background:var(--bg-secondary);'}">${escapeHtml(o.label)}</button>`;
+        }).join('') + `<button type="button" onclick="copyOppositeDate()" class="py-1.5 rounded-[7px] font-semibold" style="background: var(--mono-soft); color: var(--text-primary);">同日</button>`;
+      }
 
       const activeBtnStyle = 'background:var(--mono-btn-bg); color:var(--mono-btn-fg); border:1px solid var(--mono-btn-border);';
       const presets = ['08:30', '09:00', '10:00', '12:00', '13:00', '15:00', '17:00', '18:00', '20:00', '21:00'];
