@@ -579,7 +579,7 @@
 
         <div class="flex items-center gap-1.5 pt-1">
           <button id="sched-clear-all-btn" type="button" onclick="clearAllSchedule()" class="px-3 py-2 rounded-[10px] text-xs font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">すべてクリア</button>
-          <button id="sched-cancel-btn" type="button" onclick="closeScheduleModal()" class="px-3 py-2 rounded-[10px] surface-secondary text-sec text-xs font-semibold">キャンセル</button>
+          <button id="sched-cancel-btn" type="button" onclick="cancelScheduleModal()" class="px-3 py-2 rounded-[10px] surface-secondary text-sec text-xs font-semibold">キャンセル</button>
           <button id="sched-new-clear-btn" type="button" onclick="clearNewTaskDetailDraft()" class="hidden px-3 py-2 rounded-[10px] text-xs font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">クリア</button>
           <div class="flex-1"></div>
           <button id="sched-add-continue-btn" type="button" onclick="saveScheduleModal(true)" class="hidden px-3 py-2 rounded-[10px] surface-secondary text-xs font-semibold hairline">続けて追加</button>
@@ -775,7 +775,7 @@
                 <input id="set-web-daily-ex-hol" type="checkbox" class="ios-switch" onchange="updateWebNotifOptions()" />
               </div>
             </div>
-            <div class="ios-row">
+            <div class="ios-row hairline-soft-t">
               <button type="button" onclick="sendWebTestNotification()" class="text-left font-medium text-[13px]" style="color: var(--ios-blue);">5秒後にテスト通知を送る（ブラウザ）</button>
             </div>
             <button type="button" onclick="openNotifTemplateModal()" class="ios-row w-full text-left">
@@ -1084,8 +1084,9 @@
     </div>
   </div>
 
-  <!-- トースト通知（最前面：モーダル上にも表示） -->
-  <div id="toast-container" class="fixed bottom-[168px] md:bottom-[116px] left-1/2 -translate-x-1/2 z-[90] flex flex-col gap-2 pointer-events-none"></div>
+  <!-- トースト通知（タスク操作用：中央下／モーダル・設定用：右下） -->
+  <div id="toast-container" class="fixed bottom-[168px] md:bottom-[116px] left-1/2 -translate-x-1/2 z-[90] flex flex-col items-center gap-2 pointer-events-none"></div>
+  <div id="toast-container-br" class="fixed bottom-5 right-5 z-[95] flex flex-col items-end gap-2 pointer-events-none"></div>
 
   <script>
     const LOCAL_STORAGE_KEY = 'bookmarks_canvas_data_v2';
@@ -2543,7 +2544,7 @@
 
           const showInlineBar = state.prefs.showInlineAddTaskBar !== false || !!state.tempInlineAddListIds[list.id];
           const isTempInlineBar = state.prefs.showInlineAddTaskBar === false && !!state.tempInlineAddListIds[list.id];
-          const bottomGapMinH = showInlineBar ? 'min-h-[4px]' : 'min-h-[76px]';
+          const bottomGapMinH = showInlineBar ? 'min-h-[4px]' : 'min-h-[72px]';
 
           return `
             <section data-col-id="${list.id}" class="relative surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
@@ -3152,7 +3153,7 @@
       const opts = getQuickDateOptions();
       const isDup = opts.some(o => o.label === label || (o.presetKey === 'relative' && o.relativeUnit === unit && Number(o.relativeValue) === val));
       if (isDup) {
-        showToast(`「${label}」はすでに登録されています`, 'error');
+        showToast(`「${label}」はすでに登録されています`, 'error', 'bottom-right');
         return;
       }
       opts.push({
@@ -3164,7 +3165,7 @@
       savePrefs();
       if (state.prefs.syncSettings) persistData();
       renderQuickDateConfigList();
-      showToast(`「${label}」を追加しました`, 'success');
+      showToast(`「${label}」を追加しました`, 'success', 'bottom-right');
     }
     function toggleQuickDateOptionFlag(optId, field) {
       const opts = getQuickDateOptions();
@@ -3194,14 +3195,14 @@
           if (state.prefs.syncSettings) persistData();
           renderQuickDateConfigList();
         }
-      });
+      }, 'bottom-right', 'success');
     }
     function resetQuickDateOptionsWeb() {
       state.prefs.quickDateOptions = DEFAULT_QUICK_DATE_OPTIONS.map(o => ({ ...o }));
       savePrefs();
       if (state.prefs.syncSettings) persistData();
       renderQuickDateConfigList();
-      showToast('日付ボタンをデフォルトに戻しました', 'info');
+      showToast('日付ボタンをデフォルトに戻しました', 'success', 'bottom-right');
     }
     function renderQuickDateConfigList() {
       const el = document.getElementById('qd-options-list');
@@ -3239,6 +3240,7 @@
       ['{通知対象の日時}', '例: 12/14(月) 10:00'],
       ['{開始日時}', 'タスクの開始日時'],
       ['{終了日時}', 'タスクの終了日時'],
+      ['{繰り返し}', '繰り返しタスクの場合「繰り返し」'],
       ['{タブ名}', '所属するタブ名']
     ];
     function renderDailyNotifText(tpl, overdueTitles, todayTitles, targetIso) {
@@ -3263,6 +3265,7 @@
       };
     }
     function renderReminderNotifText(tpl, info) {
+      const recurringLabel = info.isRecurring ? '繰り返し' : '';
       const apply = (s) => (s || '')
         .replaceAll('{タスク名}', info.taskTitle)
         .replaceAll('{開始or終了}', info.kindLabel)
@@ -3274,6 +3277,7 @@
         .replaceAll('{開始日時}', info.startDateTime)
         .replaceAll('{終了日時}', info.dueDateTime)
         .replaceAll('{期限}', info.dueDateTime)
+        .replaceAll('{繰り返し}', recurringLabel)
         .replaceAll('{タブ名}', info.listTitle)
         .trim();
       return {
@@ -3346,7 +3350,7 @@
       savePrefs();
       if (state.prefs.syncSettings) persistData();
       openNotifTemplateModal();
-      showToast('定時まとめ通知をデフォルトに戻しました', 'info');
+      showToast('定時まとめ通知をデフォルトに戻しました', 'success', 'bottom-right');
     }
     function resetReminderNotifTemplateWeb() {
       const cur = getNotificationTemplates();
@@ -3358,7 +3362,7 @@
       savePrefs();
       if (state.prefs.syncSettings) persistData();
       openNotifTemplateModal();
-      showToast('時間指定通知をデフォルトに戻しました', 'info');
+      showToast('時間指定通知をデフォルトに戻しました', 'success', 'bottom-right');
     }
     function renderNotifTemplatePreviews() {
       const tpl = getNotificationTemplates();
@@ -3371,7 +3375,8 @@
         eventDateTime: `${todayLabel} 10:00`,
         startDateTime: `${todayLabel} 10:00`,
         dueDateTime: `${todayLabel} 11:00`,
-        listTitle: '仕事'
+        listTitle: '仕事',
+        isRecurring: true
       });
       const dt = document.getElementById('tpl-daily-preview-title');
       const db = document.getElementById('tpl-daily-preview-body');
@@ -3478,7 +3483,7 @@
         const ok = await requestWebNotificationPermission();
         if (!ok) return;
       }
-      showToast('5秒後にブラウザテスト通知を送信します', 'success');
+      showToast('5秒後にブラウザテスト通知を送信します', 'success', 'bottom-right');
       setTimeout(() => {
         const tIso = todayIso();
         const overdue = [], todayList = [];
@@ -3523,7 +3528,7 @@
       if (state.prefs.webTimeReminderEnabled) {
         const nowMin = now.getHours() * 60 + now.getMinutes();
         const tpl = getNotificationTemplates();
-        const checkItem = (listTitle, itemId, title, done, sDate, sTime, dDate, dTime) => {
+        const checkItem = (listTitle, itemId, title, done, sDate, sTime, dDate, dTime, isRecurring) => {
           if (done || !title) return;
           const sDisp = fmtJaDateTime(sDate, sTime) || '未設定';
           const dDisp = fmtJaDateTime(dDate, dTime) || '未設定';
@@ -3541,7 +3546,7 @@
                     taskTitle: title, kindLabel: kind,
                     timingText: off === 0 ? '定時' : `${off}分前`,
                     eventDateTime: fmtJaDateTime(iso, tm) || `${iso} ${tm}`,
-                    startDateTime: sDisp, dueDateTime: dDisp, listTitle
+                    startDateTime: sDisp, dueDateTime: dDisp, listTitle, isRecurring
                   });
                   try { new Notification(rendered.title, { body: rendered.body, icon: '/icon-192.png' }); } catch (_) {}
                 }
@@ -3550,8 +3555,12 @@
           });
         };
         todoLists().forEach(l => (l.tasks || []).forEach(t => {
-          checkItem(l.title, t.id, t.text, t.done, t.startDate, t.startTime, t.dueDate, t.dueTime);
-          (t.subtasks || []).forEach(s => checkItem(l.title, s.id, s.text, s.done, s.startDate, s.startTime, s.dueDate, s.dueTime));
+          const tRec = !!(t.recurrence && t.recurrence.frequency && t.recurrence.frequency !== 'none');
+          checkItem(l.title, t.id, t.text, t.done, t.startDate, t.startTime, t.dueDate, t.dueTime, tRec);
+          (t.subtasks || []).forEach(s => {
+            const sRec = !!(s.recurrence && s.recurrence.frequency && s.recurrence.frequency !== 'none');
+            checkItem(l.title, s.id, s.text, s.done, s.startDate, s.startTime, s.dueDate, s.dueTime, sRec);
+          });
         }));
       }
     }, 30000);
@@ -3638,13 +3647,26 @@
       renderAll();
       showToast('入力を元に戻しました', 'info');
     }
-    function showToastWithUndo(message, onUndo) {
-      const c = document.getElementById('toast-container');
+    function toastIconSvg(type) {
+      if (type === 'success') {
+        return `<svg class="w-3.5 h-3.5 shrink-0" style="color:var(--ios-green);" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm4.7 8.3-5.2 5.2a1 1 0 0 1-1.4 0l-2.8-2.8a1 1 0 1 1 1.4-1.4l2.1 2.1 4.5-4.5a1 1 0 1 1 1.4 1.4Z"/></svg>`;
+      }
+      if (type === 'error' || type === 'warning') {
+        const col = type === 'error' ? 'var(--ios-red)' : 'var(--ios-orange)';
+        return `<svg class="w-3.5 h-3.5 shrink-0" style="color:${col};" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 14a1 1 0 1 1-2 0v-1a1 1 0 1 1 2 0Zm0-4a1 1 0 1 1-2 0V8a1 1 0 1 1 2 0Z"/></svg>`;
+      }
+      return `<svg class="w-3.5 h-3.5 shrink-0" style="color:var(--ios-blue);" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 15a1 1 0 1 1-2 0v-5a1 1 0 1 1 2 0Zm0-8a1 1 0 1 1-2 0V8a1 1 0 1 1 2 0Z"/></svg>`;
+    }
+    function showToastWithUndo(message, onUndo, position = 'center', type = 'success') {
+      const c = document.getElementById(position === 'bottom-right' ? 'toast-container-br' : 'toast-container');
       const el = document.createElement('div');
-      el.className = 'pointer-events-auto flex items-center gap-2.5 pl-4 pr-2 py-1.5 rounded-full text-[12px] font-semibold';
+      el.className = 'pointer-events-auto flex items-center gap-2 pl-3.5 pr-2 py-1.5 rounded-full text-[12px] font-semibold';
       el.style.background = 'var(--mono-btn-bg)';
       el.style.color = 'var(--mono-btn-fg)';
       el.style.boxShadow = '0 8px 24px rgba(0,0,0,0.22)';
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'flex items-center';
+      iconWrap.innerHTML = toastIconSvg(type);
       const span = document.createElement('span');
       span.textContent = message;
       const btn = document.createElement('button');
@@ -3654,6 +3676,7 @@
       btn.style.background = 'var(--mono-btn-fg)';
       btn.style.color = 'var(--mono-btn-bg)';
       btn.onclick = () => { el.remove(); onUndo(); };
+      el.appendChild(iconWrap);
       el.appendChild(span);
       el.appendChild(btn);
       c.appendChild(el);
@@ -4031,6 +4054,14 @@
     }
     function closeScheduleModal() {
       if (schedCtx && schedCtx.mode === 'newTask') syncNewTaskDetailDraftFromUI();
+      document.getElementById('modal-schedule').classList.add('hidden');
+    }
+    function cancelScheduleModal() {
+      if (schedCtx && schedCtx.mode === 'newTask') {
+        state.newTaskDetailDraft = {
+          listId: schedCtx.listId || '', title: '', memo: '', startDate: '', startTime: '', dueDate: '', dueTime: '', recurrence: null
+        };
+      }
       document.getElementById('modal-schedule').classList.add('hidden');
     }
     function setScheduleSide(isEnd) {
@@ -4695,7 +4726,7 @@
       renderAll();
       const labels = { manual: '手動', incompleteFirst: '未完了を上に', dueDateAsc: '終了日順', startDateAsc: '開始日順', alphabetical: '名前順' };
       const msg = `全タブの並び順を「${labels[mode] || mode}」に${showResetToast ? 'リセットしました' : '設定しました'}`;
-      showToast(msg, 'success');
+      showToast(msg, 'success', 'bottom-right');
     }
     function updateSettingsFromUI() {
       const prevSyncSettings = !!state.prefs.syncSettings;
@@ -4749,13 +4780,12 @@
     }
     function closeTabSwitchModal() { document.getElementById('modal-tab-switch').classList.add('hidden'); }
 
-    function showToast(message, type = 'info') {
-      const c = document.getElementById('toast-container');
+    function showToast(message, type = 'info', position = 'center') {
+      const c = document.getElementById(position === 'bottom-right' ? 'toast-container-br' : 'toast-container');
       const el = document.createElement('div');
-      const dotColor = type === 'success' ? 'var(--ios-green)' : type === 'warning' ? 'var(--ios-orange)' : type === 'error' ? 'var(--ios-red)' : 'var(--ios-blue)';
-      el.className = 'chrome-bar hairline flex items-center gap-2 px-4 py-2 rounded-full text-[12px] font-semibold';
+      el.className = 'chrome-bar hairline flex items-center gap-2 px-3.5 py-2 rounded-full text-[12px] font-semibold';
       el.style.boxShadow = '0 8px 24px rgba(0,0,0,0.16)';
-      el.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background:${dotColor};"></span><span>${escapeHtml(message)}</span>`;
+      el.innerHTML = `${toastIconSvg(type)}<span>${escapeHtml(message)}</span>`;
       c.appendChild(el);
       setTimeout(() => el.remove(), 2600);
     }
