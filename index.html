@@ -299,6 +299,13 @@
         <span id="header-density-badge" class="hidden sm:inline text-[11px] tabular text-sec">65%</span>
       </button>
 
+      <!-- 新規タスク追加方式クイック切替（リスト画面から即変更可能） -->
+      <select id="header-add-mode-select" onchange="onHeaderAddModeChange(this.value)" class="h-8 px-2 rounded-[9px] surface-secondary text-[11px] font-semibold outline-none max-w-[122px] truncate" title="新規タスクの追加方式">
+        <option value="always">入力: 常時表示</option>
+        <option value="fabInline">+で画面下入力</option>
+        <option value="fabDetail">+で詳細画面入力</option>
+      </select>
+
       <!-- アカウント設定 -->
       <button id="btn-account-modal" type="button" onclick="window.TodoFirebase?.openModal()" class="h-8 px-2.5 rounded-[9px] surface-secondary text-xs font-medium flex items-center gap-1.5 transition active:opacity-70" title="アカウント設定">
         <span id="header-account-icon-wrap" class="flex items-center">
@@ -364,8 +371,12 @@
 
       <!-- 上部スクロール領域：詳細編集カード（詳細モード時のみ）＋常時表示グラフィカルカレンダー＋ダイレクト時間入力 -->
       <div id="sched-scroll-body" class="min-h-0 overflow-y-auto p-3 space-y-3 thin-scroll">
-        <!-- タスク詳細編集用：タスク名＆メモカード（タスク名→メモ→日付入力の順） -->
+        <!-- タスク詳細編集・新規タスク詳細追加用：登録先タブ＋タスク名＆メモカード -->
         <div id="sched-detail-top-cards" class="hidden space-y-3">
+          <div id="sched-new-list-row" class="hidden surface rounded-[14px] px-3 py-2 flex items-center justify-between gap-2">
+            <span class="text-[12px] font-semibold text-sec">登録先タブ</span>
+            <select id="new-task-list-select" onchange="onNewTaskListSelectChange(this.value)" class="bg-transparent text-[13px] font-semibold outline-none text-right max-w-[200px] truncate"></select>
+          </div>
           <div class="surface rounded-[14px] p-3 space-y-1.5">
             <div class="flex items-center justify-between">
               <span class="text-[12px] font-semibold text-sec">タスク名</span>
@@ -396,7 +407,8 @@
         </div>
 
         <!-- iOS Graphical DatePicker 準拠の月間カレンダー -->
-        <div class="surface rounded-[14px] p-3">
+        <div id="sched-calendar-card" class="surface rounded-[14px] p-3 transition-opacity">
+          <div id="sched-side-prompt" class="hidden text-[11px] font-semibold text-sec mb-2">開始日時 または 終了日時を選択すると編集できます</div>
           <div class="flex items-center justify-between mb-2">
             <div class="flex items-center gap-2">
               <span id="cal-month-title" class="text-[15px] font-bold tabular">2026年12月</span>
@@ -425,7 +437,7 @@
         </div>
 
         <!-- ダイレクト時間入力UI（24時間表記） -->
-        <div class="surface rounded-[14px] p-3 space-y-2.5">
+        <div id="sched-time-card" class="surface rounded-[14px] p-3 space-y-2.5 transition-opacity">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
               <svg class="w-3.5 h-3.5 text-sec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>
@@ -565,11 +577,13 @@
         <!-- カスタマイズ可能なクイック日付グリッド（日時編集で表示オンの項目＋同日） -->
         <div id="sched-quick-grid" class="grid grid-cols-7 gap-1 text-[11px] font-semibold tabular"></div>
 
-        <div class="flex items-center gap-2 pt-1">
+        <div class="flex items-center gap-1.5 pt-1">
           <button id="sched-clear-all-btn" type="button" onclick="clearAllSchedule()" class="px-3 py-2 rounded-[10px] text-xs font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">すべてクリア</button>
+          <button id="sched-cancel-btn" type="button" onclick="closeScheduleModal()" class="px-3 py-2 rounded-[10px] surface-secondary text-sec text-xs font-semibold">キャンセル</button>
+          <button id="sched-new-clear-btn" type="button" onclick="clearNewTaskDetailDraft()" class="hidden px-3 py-2 rounded-[10px] text-xs font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">クリア</button>
           <div class="flex-1"></div>
-          <button type="button" onclick="closeScheduleModal()" class="px-4 py-2 rounded-[10px] surface-secondary text-sec text-xs font-semibold">キャンセル</button>
-          <button id="sched-save-btn" type="button" onclick="saveScheduleModal()" class="px-5 py-2 rounded-[10px] text-xs font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg); border: 1px solid var(--mono-btn-border);">完了</button>
+          <button id="sched-add-continue-btn" type="button" onclick="saveScheduleModal(true)" class="hidden px-3 py-2 rounded-[10px] surface-secondary text-xs font-semibold hairline">続けて追加</button>
+          <button id="sched-save-btn" type="button" onclick="saveScheduleModal(false)" class="px-4 py-2 rounded-[10px] text-xs font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg); border: 1px solid var(--mono-btn-border);">完了</button>
         </div>
       </div>
     </div>
@@ -705,6 +719,17 @@
                 <option value="parentOnly">親タスクのみ変更（連動しない）</option>
               </select>
             </div>
+            <div class="ios-row">
+              <span class="flex items-center">新規タスク入力欄を画面下に常時表示<span class="info-tip-icon" data-tip="オフにすると各リストの画面下入力欄を非表示にし、右下に「＋」ボタンを表示します。">i</span></span>
+              <input id="set-show-inline-add" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
+            </div>
+            <div id="set-fab-mode-wrap" class="ios-row hidden">
+              <span class="flex items-center">「＋」ボタンの動作<span class="info-tip-icon" data-tip="右下の「＋」ボタンを押したときに画面下の入力欄を表示するか、新しいタスクを追加画面を開くかを選びます。">i</span></span>
+              <select id="set-fab-mode" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[13px] outline-none text-right">
+                <option value="inlineBar">+で画面下入力</option>
+                <option value="detailSheet">+で詳細画面入力</option>
+              </select>
+            </div>
             <button type="button" onclick="openQuickDateConfigModal()" class="ios-row w-full text-left">
               <span class="flex items-center">クイック日付・日時編集のボタン設定<span class="info-tip-icon" data-tip="クイック日付入力や日時編集画面に表示する項目を選択したり、+2日などのカスタムボタンを追加できます。">i</span></span>
               <span class="text-tert text-[13px]">›</span>
@@ -750,9 +775,8 @@
                 <input id="set-web-daily-ex-hol" type="checkbox" class="ios-switch" onchange="updateWebNotifOptions()" />
               </div>
             </div>
-            <div class="ios-row flex-col !items-start gap-1">
+            <div class="ios-row">
               <button type="button" onclick="sendWebTestNotification()" class="text-left font-medium text-[13px]" style="color: var(--ios-blue);">5秒後にテスト通知を送る（ブラウザ）</button>
-              <div id="web-test-notif-feedback" class="hidden text-[12px] font-medium" style="color: var(--ios-green);"></div>
             </div>
             <button type="button" onclick="openNotifTemplateModal()" class="ios-row w-full text-left">
               <span class="flex items-center">通知内容のカスタマイズ<span class="info-tip-icon" data-tip="本日のタスク確認や時間指定リマインダーの通知文言を、変数を使って自由にカスタマイズできます。">i</span></span>
@@ -779,12 +803,9 @@
                   <option value="alphabetical">名前順</option>
                 </select>
               </div>
-              <div class="ios-row hairline-soft-t flex-col !items-start gap-1">
-                <div class="flex items-center w-full">
-                  <button type="button" onclick="applyGlobalSortToAllTabs(true)" class="text-left font-medium flex-1" style="color: var(--ios-blue);">全タブの並び順を共通設定にリセット</button>
-                  <span class="info-tip-icon" data-tip="すべてのタブの並び順を「共通の並び順」にリセットします。">i</span>
-                </div>
-                <div id="set-global-sort-feedback" class="hidden text-[12px] font-medium" style="color: var(--ios-green);"></div>
+              <div class="ios-row hairline-soft-t">
+                <button type="button" onclick="applyGlobalSortToAllTabs(true)" class="text-left font-medium flex-1" style="color: var(--ios-blue);">全タブの並び順を共通設定にリセット</button>
+                <span class="info-tip-icon" data-tip="すべてのタブの並び順を「共通の並び順」にリセットします。">i</span>
               </div>
             </div>
           </div>
@@ -1002,7 +1023,6 @@
             <input id="qd-custom-val" type="number" min="-30" max="30" value="2" oninput="updateCustomQdPreview()" class="w-20 h-9 px-2.5 rounded-[9px] surface-secondary text-[13px] font-semibold tabular outline-none text-center" />
             <button id="qd-custom-add-btn" type="button" onclick="addCustomQuickDateOptionWeb()" class="flex-1 h-9 px-3 rounded-[9px] text-[12px] font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">「+2日」を追加</button>
           </div>
-          <div id="qd-custom-feedback" class="hidden text-[12px] font-medium" style="color: var(--ios-green);"></div>
         </div>
 
         <div class="space-y-1.5">
@@ -1064,8 +1084,8 @@
     </div>
   </div>
 
-  <!-- トースト通知（タスクリスト内の一番下に表示） -->
-  <div id="toast-container" class="fixed bottom-[168px] md:bottom-[116px] left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+  <!-- トースト通知（最前面：モーダル上にも表示） -->
+  <div id="toast-container" class="fixed bottom-[168px] md:bottom-[116px] left-1/2 -translate-x-1/2 z-[90] flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
     const LOCAL_STORAGE_KEY = 'bookmarks_canvas_data_v2';
@@ -1127,9 +1147,22 @@
         globalSortMode: 'manual',
         sortModes: {},
         initialTabSetting: '__last_opened__',
-        lastOpenedTabId: ''
+        lastOpenedTabId: '',
+        showInlineAddTaskBar: true,
+        fabAddActionMode: 'inlineBar'
       },
-      draftNew: {}
+      draftNew: {},
+      tempInlineAddListIds: {},
+      newTaskDetailDraft: {
+        listId: '',
+        title: '',
+        memo: '',
+        startDate: '',
+        startTime: '',
+        dueDate: '',
+        dueTime: '',
+        recurrence: null
+      }
     };
 
     let focusTargetAfterRender = null;
@@ -2434,6 +2467,7 @@
       ensureActiveTab();
       updateGlobalHideUI();
       updateHeaderDensityUI();
+      syncHeaderAddModeUI();
       renderDesktopFilterBar();
 
       const isDesktop = window.innerWidth >= 768;
@@ -2507,8 +2541,12 @@
           const sLabel = fmtJaDateTime(draft.startDate, draft.startTime) || '未設定';
           const dLabel = fmtJaDateTime(draft.dueDate, draft.dueTime) || '未設定';
 
+          const showInlineBar = state.prefs.showInlineAddTaskBar !== false || !!state.tempInlineAddListIds[list.id];
+          const isTempInlineBar = state.prefs.showInlineAddTaskBar === false && !!state.tempInlineAddListIds[list.id];
+          const bottomGapMinH = showInlineBar ? 'min-h-[4px]' : 'min-h-[76px]';
+
           return `
-            <section data-col-id="${list.id}" class="surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
+            <section data-col-id="${list.id}" class="relative surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
               <div class="px-3.5 h-10 flex items-center justify-between gap-2 hairline-b shrink-0" style="background:${hex}1a;">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${hex};"></span>
@@ -2534,15 +2572,17 @@
 
               <div data-col-scroll-id="${list.id}" class="flex-1 overflow-y-auto thin-scroll flex flex-col">
                 ${filtered.length === 0 ? `<div class="flex-1 min-h-[160px] flex items-center justify-center p-4 text-center text-[12px] text-tert transition-colors" ondragover="onEmptyListDragOver(event,'${list.id}')" ondragleave="onEmptyListDragLeave(event)" ondrop="onListBottomDrop(event,'${list.id}')">タスクがありません</div>` :
-                  filtered.map(task => renderTaskBlock(list, task, fontSize, padY, twoLineMinH, false, list.id)).join('') + `<div class="flex-1 min-h-[56px] transition-colors" ondragover="onListBottomDragOver(event,'${list.id}')" ondragleave="onListBottomDragLeave(event)" ondrop="onListBottomDrop(event,'${list.id}')"></div>`}
+                  filtered.map(task => renderTaskBlock(list, task, fontSize, padY, twoLineMinH, false, list.id)).join('') + `<div class="flex-1 ${bottomGapMinH} transition-colors" ondragover="onListBottomDragOver(event,'${list.id}')" ondragleave="onListBottomDragLeave(event)" ondrop="onListBottomDrop(event,'${list.id}')"></div>`}
               </div>
 
+              ${showInlineBar ? `
               <!-- 常時カレンダー表示＋クイック設定＋子タスク同時追加フォーム -->
               <div class="p-2.5 hairline-t surface space-y-1.5 shrink-0">
                 <div class="flex items-end gap-1.5">
                   <textarea rows="1" data-draft-parent="${list.id}" oninput="state.draftNew['${list.id}'].text = this.value; autoGrowDraftInput(this)" onkeydown="handleDraftParentKeydown(event,'${list.id}')" placeholder="新しいタスクを入力..." style="height:32px; line-height:20px;" class="flex-1 min-w-0 min-h-[32px] max-h-[110px] py-[6px] px-2.5 text-[13px] rounded-[9px] surface-secondary outline-none resize-none overflow-y-auto">${escapeHtml(draft.text)}</textarea>
                   <button type="button" onclick="addDraftSubTask('${list.id}')" class="h-8 px-2 rounded-[9px] surface-secondary text-sec text-[11px] font-semibold shrink-0" title="子タスクを同時追加">↳+</button>
                   <button type="button" onclick="handleAddBtnClick(event,'${list.id}')" ondblclick="handleAddBtnDblClick(event,'${list.id}')" class="h-8 px-3 rounded-[9px] text-white text-[12px] font-semibold shrink-0 select-none" style="background:${hex};" title="追加（ダブルクリックで入力クリア）">追加</button>
+                  ${isTempInlineBar ? `<button type="button" onclick="closeTempInlineAddBar('${list.id}')" class="w-7 h-7 mb-0.5 rounded-full shrink-0 flex items-center justify-center" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);" title="入力欄を閉じる"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>` : ''}
                 </div>
                 ${(draft.subtasks || []).length ? `<div class="space-y-1 pl-3">${draft.subtasks.map((rawSt, idx) => {
                   const st = normalizeDraftSub(rawSt);
@@ -2581,6 +2621,11 @@
                   </button>
                 </div>
               </div>
+              ` : `
+              <button type="button" onclick="onColumnFabClick('${list.id}')" class="absolute bottom-3.5 right-3.5 w-11 h-11 rounded-full flex items-center justify-center transition active:scale-95" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg); box-shadow: 0 6px 18px rgba(0,0,0,0.24);" title="新しいタスクを追加">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+              `}
             </section>`;
         }
       }).join('');
@@ -3098,7 +3143,6 @@
         btn.disabled = (val === 0);
       }
     }
-    let qdCustomFeedbackTimer = null;
     function addCustomQuickDateOptionWeb() {
       const unit = document.getElementById('qd-custom-unit')?.value || 'day';
       const val = parseInt(document.getElementById('qd-custom-val')?.value || '2', 10) || 0;
@@ -3106,6 +3150,11 @@
       const unitLbl = unit === 'month' ? '月' : (unit === 'week' ? '週' : '日');
       const label = `${val > 0 ? '+' : ''}${val}${unitLbl}`;
       const opts = getQuickDateOptions();
+      const isDup = opts.some(o => o.label === label || (o.presetKey === 'relative' && o.relativeUnit === unit && Number(o.relativeValue) === val));
+      if (isDup) {
+        showToast(`「${label}」はすでに登録されています`, 'error');
+        return;
+      }
       opts.push({
         id: `custom_${unit}_${val}_${Date.now().toString(36)}`,
         label, presetKey: 'relative', relativeUnit: unit, relativeValue: val,
@@ -3115,13 +3164,7 @@
       savePrefs();
       if (state.prefs.syncSettings) persistData();
       renderQuickDateConfigList();
-      const fb = document.getElementById('qd-custom-feedback');
-      if (fb) {
-        fb.textContent = `✓ 「${label}」を追加しました`;
-        fb.classList.remove('hidden');
-        clearTimeout(qdCustomFeedbackTimer);
-        qdCustomFeedbackTimer = setTimeout(() => fb.classList.add('hidden'), 2500);
-      }
+      showToast(`「${label}」を追加しました`, 'success');
     }
     function toggleQuickDateOptionFlag(optId, field) {
       const opts = getQuickDateOptions();
@@ -3134,10 +3177,24 @@
       renderQuickDateConfigList();
     }
     function deleteQuickDateOptionWeb(optId) {
-      state.prefs.quickDateOptions = getQuickDateOptions().filter(o => !(o.id === optId && o.isCustom));
+      const opts = getQuickDateOptions();
+      const idx = opts.findIndex(o => o.id === optId && o.isCustom);
+      if (idx < 0) return;
+      const [removed] = opts.splice(idx, 1);
+      state.prefs.quickDateOptions = opts;
       savePrefs();
       if (state.prefs.syncSettings) persistData();
       renderQuickDateConfigList();
+      showToastWithUndo(`「${removed.label}」を削除しました`, () => {
+        const cur = getQuickDateOptions();
+        if (!cur.some(o => o.id === removed.id || o.label === removed.label)) {
+          cur.splice(Math.min(idx, cur.length), 0, removed);
+          state.prefs.quickDateOptions = cur;
+          savePrefs();
+          if (state.prefs.syncSettings) persistData();
+          renderQuickDateConfigList();
+        }
+      });
     }
     function resetQuickDateOptionsWeb() {
       state.prefs.quickDateOptions = DEFAULT_QUICK_DATE_OPTIONS.map(o => ({ ...o }));
@@ -3421,12 +3478,7 @@
         const ok = await requestWebNotificationPermission();
         if (!ok) return;
       }
-      const fb = document.getElementById('web-test-notif-feedback');
-      if (fb) {
-        fb.textContent = '✓ 5秒後にブラウザテスト通知を送信します';
-        fb.classList.remove('hidden');
-        setTimeout(() => fb.classList.add('hidden'), 3500);
-      }
+      showToast('5秒後にブラウザテスト通知を送信します', 'success');
       setTimeout(() => {
         const tIso = todayIso();
         const overdue = [], todayList = [];
@@ -3504,7 +3556,7 @@
       }
     }, 30000);
     function applyScheduleQuickOptionById(optId) {
-      if (!schedCtx) return;
+      if (!schedCtx || schedCtx.editingEnd === null) return;
       const opt = getQuickDateOptions().find(o => o.id === optId);
       if (!opt) return;
       const baseIso = schedCtx.editingEnd ? schedCtx.dueDate : schedCtx.startDate;
@@ -3756,6 +3808,42 @@
       setRichMemoHtml('detail-memo-input', '');
       document.getElementById('detail-memo-input')?.focus();
     }
+    function onHeaderAddModeChange(val) {
+      if (val === 'always') {
+        state.prefs.showInlineAddTaskBar = true;
+      } else if (val === 'fabDetail') {
+        state.prefs.showInlineAddTaskBar = false;
+        state.prefs.fabAddActionMode = 'detailSheet';
+        state.tempInlineAddListIds = {};
+      } else {
+        state.prefs.showInlineAddTaskBar = false;
+        state.prefs.fabAddActionMode = 'inlineBar';
+      }
+      savePrefs();
+      renderAll();
+    }
+    function onColumnFabClick(listId) {
+      if (state.prefs.fabAddActionMode === 'detailSheet') {
+        openNewTaskDetailModal(listId);
+      } else {
+        state.tempInlineAddListIds[listId] = true;
+        renderAll();
+        requestAnimationFrame(() => {
+          const ta = document.querySelector(`textarea[data-draft-parent="${listId}"]`);
+          if (ta) ta.focus();
+        });
+      }
+    }
+    function closeTempInlineAddBar(listId) {
+      delete state.tempInlineAddListIds[listId];
+      renderAll();
+    }
+    function syncHeaderAddModeUI() {
+      const sel = document.getElementById('header-add-mode-select');
+      if (!sel) return;
+      if (state.prefs.showInlineAddTaskBar !== false) sel.value = 'always';
+      else sel.value = (state.prefs.fabAddActionMode === 'detailSheet') ? 'fabDetail' : 'fabInline';
+    }
     function openTaskDetailModal(listId, taskId, subId) {
       const list = todoLists().find(l => l.id === listId);
       const task = list?.tasks.find(t => t.id === taskId);
@@ -3764,8 +3852,7 @@
       detailCtx = { listId, taskId, subId: subId || '' };
       document.getElementById('detail-title-input').value = t.text || '';
       setRichMemoHtml('detail-memo-input', t.memo || '');
-      const editingEnd = (!t.startDate || !!t.dueDate);
-      const ym = initCalendarMonthFrom(editingEnd ? t.dueDate : t.startDate);
+      const ym = initCalendarMonthFrom(t.dueDate || t.startDate);
       schedCtx = {
         mode: 'detail', listId, taskId, subId: subId || '',
         title: subId ? '子タスクの詳細' : 'タスクの詳細',
@@ -3774,12 +3861,112 @@
         recurrence: t.recurrence
           ? { interval: 1, monthlyDayOfMonth: null, ...t.recurrence }
           : { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' },
-        editingEnd, calYear: ym.year, calMonth: ym.month
+        editingEnd: null, calYear: ym.year, calMonth: ym.month
       };
       renderScheduleModal();
       document.getElementById('modal-schedule').classList.remove('hidden');
       const sc = document.getElementById('sched-scroll-body');
       if (sc) sc.scrollTop = 0;
+    }
+    function openNewTaskDetailModal(defaultListId) {
+      const lists = todoLists();
+      if (!lists.length) return;
+      const d = state.newTaskDetailDraft || {};
+      const validListId = lists.some(l => l.id === d.listId)
+        ? d.listId
+        : (lists.some(l => l.id === defaultListId) ? defaultListId : lists[0].id);
+      state.newTaskDetailDraft = {
+        listId: validListId,
+        title: d.title || '',
+        memo: d.memo || '',
+        startDate: d.startDate || '',
+        startTime: d.startTime || '',
+        dueDate: d.dueDate || '',
+        dueTime: d.dueTime || '',
+        recurrence: d.recurrence || null
+      };
+      const listSel = document.getElementById('new-task-list-select');
+      if (listSel) {
+        listSel.innerHTML = lists.map(l => `<option value="${l.id}">${escapeHtml(l.title)}</option>`).join('');
+        listSel.value = validListId;
+      }
+      document.getElementById('detail-title-input').value = state.newTaskDetailDraft.title;
+      setRichMemoHtml('detail-memo-input', state.newTaskDetailDraft.memo);
+      const ym = initCalendarMonthFrom(state.newTaskDetailDraft.dueDate || state.newTaskDetailDraft.startDate);
+      schedCtx = {
+        mode: 'newTask', listId: validListId,
+        title: '新しいタスクを追加',
+        startDate: state.newTaskDetailDraft.startDate,
+        startTime: state.newTaskDetailDraft.startTime,
+        dueDate: state.newTaskDetailDraft.dueDate,
+        dueTime: state.newTaskDetailDraft.dueTime,
+        recurrence: state.newTaskDetailDraft.recurrence
+          ? { interval: 1, monthlyDayOfMonth: null, ...state.newTaskDetailDraft.recurrence }
+          : { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' },
+        editingEnd: null, calYear: ym.year, calMonth: ym.month
+      };
+      renderScheduleModal();
+      document.getElementById('modal-schedule').classList.remove('hidden');
+      const sc = document.getElementById('sched-scroll-body');
+      if (sc) sc.scrollTop = 0;
+      setTimeout(() => document.getElementById('detail-title-input')?.focus(), 80);
+    }
+    function onNewTaskListSelectChange(val) {
+      if (schedCtx && schedCtx.mode === 'newTask') {
+        schedCtx.listId = val;
+        state.newTaskDetailDraft.listId = val;
+      }
+    }
+    function syncNewTaskDetailDraftFromUI() {
+      if (!schedCtx || schedCtx.mode !== 'newTask') return;
+      state.newTaskDetailDraft = {
+        listId: document.getElementById('new-task-list-select')?.value || schedCtx.listId || '',
+        title: document.getElementById('detail-title-input')?.value || '',
+        memo: getRichMemoHtml('detail-memo-input'),
+        startDate: schedCtx.startDate || '',
+        startTime: schedCtx.startTime || '',
+        dueDate: schedCtx.dueDate || '',
+        dueTime: schedCtx.dueTime || '',
+        recurrence: (schedCtx.recurrence && schedCtx.recurrence.frequency && schedCtx.recurrence.frequency !== 'none')
+          ? { ...schedCtx.recurrence }
+          : null
+      };
+    }
+    function clearNewTaskDetailDraft() {
+      if (!schedCtx || schedCtx.mode !== 'newTask') return;
+      syncNewTaskDetailDraftFromUI();
+      const snap = JSON.parse(JSON.stringify(state.newTaskDetailDraft));
+      const hasInput = !!(snap.title.trim() || hasVisibleMemoContent(snap.memo) || snap.startDate || snap.startTime || snap.dueDate || snap.dueTime || (snap.recurrence && snap.recurrence.frequency !== 'none'));
+      const sc = document.getElementById('sched-scroll-body');
+      if (!hasInput) {
+        if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      state.newTaskDetailDraft = {
+        listId: snap.listId, title: '', memo: '', startDate: '', startTime: '', dueDate: '', dueTime: '', recurrence: null
+      };
+      document.getElementById('detail-title-input').value = '';
+      setRichMemoHtml('detail-memo-input', '');
+      schedCtx.startDate = schedCtx.startTime = schedCtx.dueDate = schedCtx.dueTime = '';
+      schedCtx.recurrence = { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' };
+      schedCtx.editingEnd = null;
+      renderScheduleModal();
+      if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' });
+      showToastWithUndo('入力内容をクリアしました', () => {
+        state.newTaskDetailDraft = snap;
+        if (schedCtx && schedCtx.mode === 'newTask') {
+          document.getElementById('detail-title-input').value = snap.title || '';
+          setRichMemoHtml('detail-memo-input', snap.memo || '');
+          schedCtx.startDate = snap.startDate || '';
+          schedCtx.startTime = snap.startTime || '';
+          schedCtx.dueDate = snap.dueDate || '';
+          schedCtx.dueTime = snap.dueTime || '';
+          schedCtx.recurrence = snap.recurrence
+            ? { interval: 1, monthlyDayOfMonth: null, ...snap.recurrence }
+            : { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' };
+          renderScheduleModal();
+        }
+      });
     }
     function openScheduleModalForDraftSub(listId, subIdx) {
       const subs = getDraft(listId).subtasks;
@@ -3842,7 +4029,10 @@
       renderScheduleModal();
       document.getElementById('modal-schedule').classList.remove('hidden');
     }
-    function closeScheduleModal() { document.getElementById('modal-schedule').classList.add('hidden'); }
+    function closeScheduleModal() {
+      if (schedCtx && schedCtx.mode === 'newTask') syncNewTaskDetailDraftFromUI();
+      document.getElementById('modal-schedule').classList.add('hidden');
+    }
     function setScheduleSide(isEnd) {
       if (!schedCtx) return;
       schedCtx.editingEnd = isEnd;
@@ -3933,14 +4123,14 @@
       renderScheduleModal();
     }
     function onScheduleDatePicked(val) {
-      if (!schedCtx) return;
+      if (!schedCtx || schedCtx.editingEnd === null) return;
       if (schedCtx.editingEnd) schedCtx.dueDate = val; else schedCtx.startDate = val;
       const ym = initCalendarMonthFrom(val);
       schedCtx.calYear = ym.year; schedCtx.calMonth = ym.month;
       renderScheduleModal();
     }
     function applyScheduleQuickPreset(kind) {
-      if (!schedCtx) return;
+      if (!schedCtx || schedCtx.editingEnd === null) return;
       const t = todayIso();
       const map = {
         today: t, tomorrow: offsetDaysIso(t, 1), dayAfter: offsetDaysIso(t, 2),
@@ -3950,28 +4140,28 @@
       onScheduleDatePicked(map[kind]);
     }
     function adjustScheduleDate(unit, delta) {
-      if (!schedCtx) return;
+      if (!schedCtx || schedCtx.editingEnd === null) return;
       const cur = schedCtx.editingEnd ? schedCtx.dueDate : schedCtx.startDate;
       onScheduleDatePicked(unit === 'month' ? offsetMonthsIso(cur, delta) : offsetDaysIso(cur, delta));
     }
     function copyOppositeDate() {
-      if (!schedCtx) return;
+      if (!schedCtx || schedCtx.editingEnd === null) return;
       if (schedCtx.editingEnd && schedCtx.startDate) onScheduleDatePicked(schedCtx.startDate);
       else if (!schedCtx.editingEnd && schedCtx.dueDate) onScheduleDatePicked(schedCtx.dueDate);
     }
     function setScheduleTime(timeStr) {
-      if (!schedCtx) return;
+      if (!schedCtx || schedCtx.editingEnd === null) return;
       if (schedCtx.editingEnd) { if (!schedCtx.dueDate) schedCtx.dueDate = todayIso(); schedCtx.dueTime = timeStr; }
       else { if (!schedCtx.startDate) schedCtx.startDate = todayIso(); schedCtx.startTime = timeStr; }
       renderScheduleModal();
     }
     function clearScheduleTime() {
-      if (!schedCtx) return;
+      if (!schedCtx || schedCtx.editingEnd === null) return;
       if (schedCtx.editingEnd) schedCtx.dueTime = ''; else schedCtx.startTime = '';
       renderScheduleModal();
     }
     function adjustScheduleTime(deltaMin) {
-      if (!schedCtx) return;
+      if (!schedCtx || schedCtx.editingEnd === null) return;
       const cur = schedCtx.editingEnd ? schedCtx.dueTime : schedCtx.startTime;
       let [h, m] = cur ? cur.split(':').map(Number) : [9, 0];
       let total = (h * 60 + m + deltaMin) % 1440;
@@ -4015,35 +4205,53 @@
     function renderScheduleModal() {
       if (!schedCtx) return;
       const isDetail = schedCtx.mode === 'detail';
-      document.getElementById('sched-detail-top-cards')?.classList.toggle('hidden', !isDetail);
+      const isNewTask = schedCtx.mode === 'newTask';
+      const isDetailOrNew = isDetail || isNewTask;
+      document.getElementById('sched-detail-top-cards')?.classList.toggle('hidden', !isDetailOrNew);
+      document.getElementById('sched-new-list-row')?.classList.toggle('hidden', !isNewTask || todoLists().length < 2);
       const clearAllBtn = document.getElementById('sched-clear-all-btn');
-      if (clearAllBtn) clearAllBtn.textContent = isDetail ? '日時クリア' : 'すべてクリア';
+      if (clearAllBtn) {
+        clearAllBtn.classList.toggle('hidden', isNewTask);
+        clearAllBtn.textContent = isDetail ? '日時クリア' : 'すべてクリア';
+      }
+      document.getElementById('sched-new-clear-btn')?.classList.toggle('hidden', !isNewTask);
+      document.getElementById('sched-add-continue-btn')?.classList.toggle('hidden', !isNewTask);
       const saveBtn = document.getElementById('sched-save-btn');
-      if (saveBtn) saveBtn.textContent = isDetail ? '保存' : '完了';
+      if (saveBtn) saveBtn.textContent = isNewTask ? '追加' : (isDetail ? '保存' : '完了');
       document.getElementById('sched-modal-title').textContent = schedCtx.title;
-      const isEnd = schedCtx.editingEnd;
-      const curTime = isEnd ? schedCtx.dueTime : schedCtx.startTime;
-      document.getElementById('sched-time-preview').textContent = curTime || '時間未設定';
+
+      const sideSelected = schedCtx.editingEnd !== null && schedCtx.editingEnd !== undefined;
+      const isEnd = schedCtx.editingEnd === true;
+      const isStart = schedCtx.editingEnd === false;
+      const curTime = isEnd ? schedCtx.dueTime : (isStart ? schedCtx.startTime : '');
+      document.getElementById('sched-time-preview').textContent = sideSelected ? (curTime || '時間未設定') : '開始・終了を選択後に編集可';
+      document.getElementById('sched-side-prompt')?.classList.toggle('hidden', sideSelected);
+      const calCard = document.getElementById('sched-calendar-card');
+      const timeCard = document.getElementById('sched-time-card');
+      if (calCard) { calCard.style.opacity = sideSelected ? '1' : '0.45'; calCard.style.pointerEvents = sideSelected ? '' : 'none'; }
+      if (timeCard) { timeCard.style.opacity = sideSelected ? '1' : '0.45'; timeCard.style.pointerEvents = sideSelected ? '' : 'none'; }
       renderGraphicalCalendar();
 
       const isRecOn = !!(schedCtx.recurrence && schedCtx.recurrence.frequency && schedCtx.recurrence.frequency !== 'none');
       const recSvg = isRecOn ? '<svg class="w-3 h-3 shrink-0 inline-block mr-1 align-[-1px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : '';
       document.getElementById('sched-val-start').innerHTML = recSvg + escapeHtml(fmtJaDateTime(schedCtx.startDate, schedCtx.startTime) || '未設定');
       document.getElementById('sched-val-due').innerHTML = recSvg + escapeHtml(fmtJaDateTime(schedCtx.dueDate, schedCtx.dueTime) || '未設定');
-      document.getElementById('sched-card-start').style.borderColor = !isEnd ? 'var(--text-primary)' : 'var(--separator)';
-      document.getElementById('sched-card-start').style.background = !isEnd ? 'var(--mono-soft)' : 'var(--bg-surface)';
+      document.getElementById('sched-card-start').style.borderColor = isStart ? 'var(--text-primary)' : 'var(--separator)';
+      document.getElementById('sched-card-start').style.background = isStart ? 'var(--mono-soft)' : 'var(--bg-surface)';
       document.getElementById('sched-card-due').style.borderColor = isEnd ? 'var(--text-primary)' : 'var(--separator)';
       document.getElementById('sched-card-due').style.background = isEnd ? 'var(--mono-soft)' : 'var(--bg-surface)';
-      document.getElementById('sched-badge-start').classList.toggle('hidden', isEnd);
+      document.getElementById('sched-badge-start').classList.toggle('hidden', !isStart);
       document.getElementById('sched-badge-due').classList.toggle('hidden', !isEnd);
 
       const qGrid = document.getElementById('sched-quick-grid');
       if (qGrid) {
-        const curDate = isEnd ? schedCtx.dueDate : schedCtx.startDate;
+        qGrid.style.opacity = sideSelected ? '1' : '0.45';
+        qGrid.style.pointerEvents = sideSelected ? '' : 'none';
+        const curDate = isEnd ? schedCtx.dueDate : (isStart ? schedCtx.startDate : '');
         const editorOpts = getQuickDateOptions().filter(o => o.showInDateEditor);
         qGrid.innerHTML = editorOpts.map(o => {
           const computed = computeQuickDateOptionIso(o, curDate);
-          const sel = o.presetKey !== 'relative' && curDate === computed;
+          const sel = sideSelected && o.presetKey !== 'relative' && curDate === computed;
           return `<button type="button" onclick="applyScheduleQuickOptionById('${escapeHtml(o.id)}')" class="py-1.5 rounded-[7px] active:opacity-70 truncate px-0.5" style="${sel ? 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);' : 'background:var(--bg-secondary);'}">${escapeHtml(o.label)}</button>`;
         }).join('') + `<button type="button" onclick="copyOppositeDate()" class="py-1.5 rounded-[7px] font-semibold" style="background: var(--mono-soft); color: var(--text-primary);">同日</button>`;
       }
@@ -4122,7 +4330,7 @@
       applyNearestDateFromRecurrenceIfNeeded();
       renderScheduleModal();
     }
-    function saveScheduleModal() {
+    function saveScheduleModal(keepOpen = false) {
       if (!schedCtx) return;
       const s = schedCtx.startDate, st = s ? schedCtx.startTime : '';
       const d = schedCtx.dueDate, dt = d ? schedCtx.dueTime : '';
@@ -4130,7 +4338,52 @@
       const rec = (schedCtx.recurrence && schedCtx.recurrence.frequency && schedCtx.recurrence.frequency !== 'none')
         ? { ...schedCtx.recurrence, endDate: schedCtx.recurrence.endDate || undefined }
         : undefined;
-      if (schedCtx.mode === 'draft') {
+      if (schedCtx.mode === 'newTask') {
+        const targetListId = document.getElementById('new-task-list-select')?.value || schedCtx.listId;
+        const list = todoLists().find(l => l.id === targetListId) || todoLists()[0];
+        if (!list) return;
+        const newTitle = (document.getElementById('detail-title-input')?.value || '').trim();
+        const newMemo = getRichMemoHtml('detail-memo-input');
+        if (!newTitle) { showToast('タスク名を入力してください', 'warning'); return; }
+        pushHistory();
+        const newTask = {
+          id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          text: newTitle,
+          done: false,
+          subtasks: []
+        };
+        if (newMemo) newTask.memo = newMemo;
+        if (s) newTask.startDate = s;
+        if (s && st) newTask.startTime = st;
+        if (d) newTask.dueDate = d;
+        if (d && dt) newTask.dueTime = dt;
+        if (rec) newTask.recurrence = rec;
+        list.tasks = list.tasks || [];
+        if (state.prefs.insertPos === 'top') list.tasks.unshift(newTask);
+        else list.tasks.push(newTask);
+        applySortIfNeeded(list);
+        persistData();
+        state.newTaskDetailDraft = {
+          listId: list.id, title: '', memo: '', startDate: '', startTime: '', dueDate: '', dueTime: '', recurrence: null
+        };
+        renderAll();
+        if (keepOpen) {
+          document.getElementById('detail-title-input').value = '';
+          setRichMemoHtml('detail-memo-input', '');
+          schedCtx.startDate = schedCtx.startTime = schedCtx.dueDate = schedCtx.dueTime = '';
+          schedCtx.recurrence = { frequency: 'none', interval: 1, excludeHolidays: false, monthlyEndOfMonth: false, monthlyDayOfMonth: null, baseMode: 'scheduled', endDate: '' };
+          schedCtx.editingEnd = null;
+          renderScheduleModal();
+          const sc = document.getElementById('sched-scroll-body');
+          if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' });
+          setTimeout(() => document.getElementById('detail-title-input')?.focus(), 60);
+          showToast('タスクを追加しました。続けて入力できます', 'success');
+        } else {
+          document.getElementById('modal-schedule').classList.add('hidden');
+          showToast('タスクを追加しました', 'success');
+        }
+        return;
+      } else if (schedCtx.mode === 'draft') {
         const dr = getDraft(schedCtx.listId);
         dr.startDate = s; dr.startTime = st; dr.dueDate = d; dr.dueTime = dt; dr.recurrence = rec || null;
       } else if (schedCtx.mode === 'draftSub') {
@@ -4344,6 +4597,12 @@
       document.getElementById('set-insert-pos').value = state.prefs.insertPos;
       document.getElementById('set-cal-tap').value = state.prefs.calendarTapBehavior || 'quick';
       document.getElementById('set-parent-complete-sync').value = state.prefs.parentCompleteSubtaskBehavior || 'completeChildrenKeepOnUncheck';
+      const showInlineEl = document.getElementById('set-show-inline-add');
+      if (showInlineEl) showInlineEl.checked = state.prefs.showInlineAddTaskBar !== false;
+      const fabWrapEl = document.getElementById('set-fab-mode-wrap');
+      if (fabWrapEl) fabWrapEl.classList.toggle('hidden', state.prefs.showInlineAddTaskBar !== false);
+      const fabModeEl = document.getElementById('set-fab-mode');
+      if (fabModeEl) fabModeEl.value = state.prefs.fabAddActionMode || 'inlineBar';
       document.getElementById('set-global-sort-enabled').checked = !!state.prefs.globalSortEnabled;
       document.getElementById('set-global-sort-mode').value = state.prefs.globalSortMode || 'manual';
       document.getElementById('set-global-sort-wrap').classList.toggle('hidden', !state.prefs.globalSortEnabled);
@@ -4437,15 +4696,6 @@
       const labels = { manual: '手動', incompleteFirst: '未完了を上に', dueDateAsc: '終了日順', startDateAsc: '開始日順', alphabetical: '名前順' };
       const msg = `全タブの並び順を「${labels[mode] || mode}」に${showResetToast ? 'リセットしました' : '設定しました'}`;
       showToast(msg, 'success');
-      if (showResetToast) {
-        const fb = document.getElementById('set-global-sort-feedback');
-        if (fb) {
-          fb.textContent = `✓ ${msg}`;
-          fb.classList.remove('hidden');
-          clearTimeout(globalSortFeedbackTimer);
-          globalSortFeedbackTimer = setTimeout(() => fb.classList.add('hidden'), 2500);
-        }
-      }
     }
     function updateSettingsFromUI() {
       const prevSyncSettings = !!state.prefs.syncSettings;
@@ -4466,6 +4716,14 @@
       state.prefs.insertPos = document.getElementById('set-insert-pos').value;
       state.prefs.calendarTapBehavior = document.getElementById('set-cal-tap').value || 'quick';
       state.prefs.parentCompleteSubtaskBehavior = document.getElementById('set-parent-complete-sync').value || 'completeChildrenKeepOnUncheck';
+      const showInlineEl = document.getElementById('set-show-inline-add');
+      if (showInlineEl) {
+        state.prefs.showInlineAddTaskBar = showInlineEl.checked;
+        document.getElementById('set-fab-mode-wrap')?.classList.toggle('hidden', showInlineEl.checked);
+      }
+      const fabModeEl = document.getElementById('set-fab-mode');
+      if (fabModeEl) state.prefs.fabAddActionMode = fabModeEl.value || 'inlineBar';
+      syncHeaderAddModeUI();
       state.prefs.hideCompleted = document.getElementById('set-hide-done').checked;
       state.prefs.density = Number(document.getElementById('set-density').value);
       document.getElementById('set-density-val').textContent = `${state.prefs.density}%`;
