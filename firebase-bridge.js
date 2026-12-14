@@ -440,9 +440,13 @@ window.TodoFirebase = {
   },
 
   async syncNow() {
-    if (!currentUser || typeof window.__buildCurrentPayload !== 'function') return;
+    if (!currentUser || typeof window.__buildCurrentPayload !== 'function') {
+      toast('アカウントにログインするとクラウド同期できます', 'info');
+      return;
+    }
     const ok = await pushPayloadToFirestore(window.__buildCurrentPayload(), true);
     if (ok) toast('クラウドへ同期しました', 'success');
+    else toast('クラウド同期に失敗しました', 'error');
   },
 
   async logout() {

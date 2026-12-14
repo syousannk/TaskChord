@@ -4180,7 +4180,7 @@
       return `<svg class="w-3.5 h-3.5 shrink-0" style="color:var(--ios-blue);" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 15a1 1 0 1 1-2 0v-5a1 1 0 1 1 2 0Zm0-8a1 1 0 1 1-2 0V8a1 1 0 1 1 2 0Z"/></svg>`;
     }
     function isAnyModalOpenForToast() {
-      const ids = ['modal-settings', 'modal-quick-date-config', 'modal-notif-templates', 'modal-tab-reorder', 'modal-bulk-select'];
+      const ids = ['modal-settings', 'modal-quick-date-config', 'modal-notif-templates', 'modal-tab-reorder', 'modal-bulk-select', 'modal-account', 'modal-task-memo'];
       return ids.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
