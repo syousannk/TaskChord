@@ -1846,6 +1846,7 @@
       applySortIfNeeded(list);
       state.draftNew[listId] = { text: '', memo: '', startDate: '', startTime: '', dueDate: '', dueTime: '', recurrence: null, subtasks: [] };
       persistData(); renderAll();
+      showToastWithUndo('タスクを追加しました', handleUndo);
     }
     function toggleTask(listId, taskId) {
       const list = todoLists().find(l => l.id === listId);
@@ -1896,6 +1897,7 @@
       const list = todoLists().find(l => l.id === listId);
       if (!list) return;
       pushHistory(); list.tasks = list.tasks.filter(t => t.id !== taskId); persistData(); renderAll();
+      showToastWithUndo('タスクを削除しました', handleUndo);
     }
     function deleteCompletedTasks(listId = null) {
       let count = 0;
@@ -1918,7 +1920,7 @@
         }
       }
       persistData(); renderAll();
-      showToast(`完了タスクを${count}件削除しました`, 'info');
+      showToastWithUndo(`完了タスクを${count}件削除しました`, handleUndo);
     }
     function flushActiveInlineEditorBeforeAction() {
       const ta = document.getElementById('active-inline-editor');
@@ -2015,6 +2017,7 @@
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
       if (!task) return;
       pushHistory(); task.subtasks = (task.subtasks || []).filter(s => s.id !== subId); persistData(); renderAll();
+      showToastWithUndo('子タスクを削除しました', handleUndo);
     }
     function toggleSubCollapsed(listId, taskId) {
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
@@ -4411,7 +4414,7 @@
           showToast('タスクを追加しました。続けて入力できます', 'success');
         } else {
           document.getElementById('modal-schedule').classList.add('hidden');
-          showToast('タスクを追加しました', 'success');
+          showToastWithUndo('タスクを追加しました', handleUndo);
         }
         return;
       } else if (schedCtx.mode === 'draft') {
@@ -4443,7 +4446,7 @@
         detailCtx = null;
         closeScheduleModal();
         renderAll();
-        showToast('タスクを更新しました', 'success');
+        showToastWithUndo('タスクを更新しました', handleUndo);
         return;
       } else {
         const list = todoLists().find(l => l.id === schedCtx.listId);
