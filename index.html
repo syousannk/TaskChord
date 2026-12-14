@@ -372,7 +372,7 @@
   </nav>
 
   <!-- 1. 日時設定モーダル（常時表示の日本語グラフィカルカレンダー＋24時間ダイレクトUI＋下部固定ドック） -->
-  <div id="modal-schedule" class="hidden fixed inset-0 z-[60] bg-black/45 flex items-end sm:items-center justify-center sm:p-4" onclick="closeScheduleModal()">
+  <div id="modal-schedule" class="hidden fixed inset-0 z-[60] bg-black/45 flex items-end sm:items-center justify-center sm:p-4" style="z-index: 60;" onclick="closeScheduleModal()">
     <div class="surface-grouped w-full sm:max-w-[430px] max-h-[94vh] sm:max-h-[90vh] sm:rounded-[18px] rounded-t-[18px] hairline overflow-hidden flex flex-col" onclick="event.stopPropagation()">
       <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
         <span id="sched-modal-title" class="font-semibold text-[15px] truncate">日時設定</span>
@@ -939,7 +939,7 @@
 
   <!-- 4c. タスク一覧・一括選択・一括操作モーダル -->
   <div id="modal-bulk-select" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-3" onclick="closeBulkSelectModal()">
-    <div class="surface-grouped rounded-[18px] hairline w-[95vw] max-w-[520px] max-h-[88vh] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
+    <div class="surface-grouped rounded-[18px] hairline w-[95vw] max-w-[520px] h-[82vh] max-h-[680px] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
       <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
         <span id="bulk-selected-badge" class="text-[12px] font-semibold text-sec min-w-[64px]">0件選択</span>
         <span class="font-semibold text-[15px]">タスク一覧・一括操作</span>
@@ -984,7 +984,7 @@
   </div>
 
   <!-- 4d. 設定同期の競合選択モーダル -->
-  <div id="modal-sync-conflict" class="hidden fixed inset-0 z-[65] bg-black/50 flex items-center justify-center p-4" onclick="resolveSyncConflictWeb('cancel')">
+  <div id="modal-sync-conflict" class="hidden fixed inset-0 z-[65] bg-black/50 flex items-center justify-center p-4" style="z-index: 65;" onclick="resolveSyncConflictWeb('cancel')">
     <div class="surface-grouped rounded-[18px] hairline w-[92vw] max-w-[380px] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
       <div class="px-5 pt-5 pb-3 text-center space-y-2">
         <div class="font-semibold text-[16px]">設定の同期方法を選択</div>
@@ -994,6 +994,42 @@
         <button type="button" onclick="resolveSyncConflictWeb('local')" class="w-full py-2.5 px-3 rounded-[11px] text-[13px] font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">この端末（Web版）の設定を採用</button>
         <button type="button" onclick="resolveSyncConflictWeb('remote')" class="w-full py-2.5 px-3 rounded-[11px] surface text-[13px] font-semibold hairline">クラウド（アプリ版）の設定を採用</button>
         <button type="button" onclick="resolveSyncConflictWeb('cancel')" class="w-full py-2 px-3 rounded-[11px] text-[13px] font-semibold text-sec">キャンセル</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4e. タスクメモ編集モーダル（カレンダー／日付ダブルクリック） -->
+  <div id="modal-task-memo" class="hidden fixed inset-0 z-[60] bg-black/45 flex items-center justify-center p-4" style="z-index: 60;" onclick="closeTaskMemoModal()">
+    <div class="surface-grouped rounded-[18px] hairline w-[94vw] max-w-[440px] max-h-[86vh] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
+        <span class="min-w-[48px]"></span>
+        <span class="font-semibold text-[15px]">メモを編集</span>
+        <button type="button" onclick="closeTaskMemoModal()" class="min-w-[48px] text-right text-[14px] font-semibold" style="color: var(--ios-blue);">閉じる</button>
+      </div>
+      <div class="p-4 space-y-2.5 overflow-y-auto flex-1">
+        <div id="task-memo-modal-title" class="text-[13px] font-semibold text-sec truncate"></div>
+        <div class="surface rounded-[12px] hairline overflow-hidden">
+          <div class="rich-memo-toolbar" data-rich-toolbar="task-memo-input">
+            <button type="button" data-cmd="bold" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('task-memo-input','bold')" class="rich-memo-btn" title="太字"><b>B</b></button>
+            <button type="button" data-cmd="italic" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('task-memo-input','italic')" class="rich-memo-btn" title="斜体"><i>I</i></button>
+            <button type="button" data-cmd="underline" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('task-memo-input','underline')" class="rich-memo-btn" title="下線"><u>U</u></button>
+            <button type="button" data-cmd="strikeThrough" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('task-memo-input','strikeThrough')" class="rich-memo-btn" title="取り消し線"><s>S</s></button>
+            <span class="w-px h-4 mx-0.5" style="background:var(--separator);"></span>
+            <button type="button" data-cmd="insertUnorderedList" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('task-memo-input','insertUnorderedList')" class="rich-memo-btn" title="記号リスト">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="5" cy="6" r="1.2" fill="currentColor"/><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="5" cy="18" r="1.2" fill="currentColor"/></svg>
+            </button>
+            <button type="button" data-cmd="insertOrderedList" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('task-memo-input','insertOrderedList')" class="rich-memo-btn" title="番号リスト">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="10" y1="6" x2="20" y2="6"/><line x1="10" y1="12" x2="20" y2="12"/><line x1="10" y1="18" x2="20" y2="18"/><path d="M4 6h1v4M4 10h2M4 15.5c0-.8.6-1.5 1.5-1.5s1.5.6 1.5 1.3c0 .6-.4 1-1 1.4L4 19h3"/></svg>
+            </button>
+          </div>
+          <div id="task-memo-input" contenteditable="true" data-placeholder="タスクのメモを入力..." onkeyup="syncRichMemoToolbar('task-memo-input')" onmouseup="syncRichMemoToolbar('task-memo-input')" onfocus="syncRichMemoToolbar('task-memo-input')" class="rich-memo-editor thin-scroll" style="min-height: 150px;"></div>
+        </div>
+      </div>
+      <div class="px-4 py-3 surface hairline-t flex items-center gap-2 shrink-0">
+        <button type="button" onclick="clearTaskMemoModalInput()" class="px-3 py-2 rounded-[10px] text-[12px] font-semibold" style="background: rgba(255,59,48,0.10); color: var(--ios-red);">クリア</button>
+        <div class="flex-1"></div>
+        <button type="button" onclick="closeTaskMemoModal()" class="px-3.5 py-2 rounded-[10px] surface-secondary text-[12px] font-semibold">キャンセル</button>
+        <button type="button" onclick="saveTaskMemoModal()" class="px-4 py-2 rounded-[10px] text-[12px] font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">保存</button>
       </div>
     </div>
   </div>
@@ -2897,7 +2933,7 @@
               <button type="button" onclick="toggleSubCollapsed('${list.id}','${task.id}')" class="px-1.5 py-0.5 rounded-[6px] text-[10px] font-semibold tabular surface-secondary text-sec shrink-0">
                 ${task.subtasksCollapsed ? '▸' : '▾'} ${subDone}/${task.subtasks.length}
               </button>` : ''}
-            <button type="button" onclick="openQuickDatePopover(event,'${list.id}','${task.id}','')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${badge || (task.recurrence && task.recurrence.frequency !== 'none') ? 'font-semibold' : 'text-tert'}" style="${badge || (task.recurrence && task.recurrence.frequency !== 'none') ? (overdue ? 'background: rgba(255,59,48,0.14); color: var(--ios-red);' : 'background: var(--bg-secondary); color: var(--text-secondary);') : ''}" title="日程・繰り返し設定">
+            <button type="button" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${badge || (task.recurrence && task.recurrence.frequency !== 'none') ? 'font-semibold' : 'text-tert'}" style="${badge || (task.recurrence && task.recurrence.frequency !== 'none') ? (overdue ? 'background: rgba(255,59,48,0.14); color: var(--ios-red);' : 'background: var(--bg-secondary); color: var(--text-secondary);') : ''}" title="クリックで日程設定／ダブルクリックでメモ編集">
               ${task.recurrence && task.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
               ${badge ? escapeHtml(badge) : (task.recurrence && task.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(task.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
             </button>
@@ -2934,7 +2970,7 @@
                   <button type="button" onclick="openTaskDetailModal('${list.id}','${task.id}','${sub.id}')" class="shrink-0 p-0.5" style="color:${hex};" title="メモを表示・編集">
                     <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
                   </button>` : ''}
-                <button type="button" onclick="openQuickDatePopover(event,'${list.id}','${task.id}','${sub.id}')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none') ? 'font-semibold' : 'text-tert'}" style="${sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none') ? (sOver ? 'background: rgba(255,59,48,0.14); color: var(--ios-red);' : 'background: var(--bg-secondary); color: var(--text-secondary);') : ''}">
+                <button type="button" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','${sub.id}')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','${sub.id}')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none') ? 'font-semibold' : 'text-tert'}" style="${sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none') ? (sOver ? 'background: rgba(255,59,48,0.14); color: var(--ios-red);' : 'background: var(--bg-secondary); color: var(--text-secondary);') : ''}" title="クリックで日程設定／ダブルクリックでメモ編集">
                   ${sub.recurrence && sub.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
                   ${sBadge ? escapeHtml(sBadge) : (sub.recurrence && sub.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(sub.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
                 </button>
@@ -3238,6 +3274,58 @@
 
     // ---- クイック日程ポップオーバー（開始日/終了日切替＋3列グリッド＋カスタム項目対応） ----
     let quickPopCtx = null;
+    let taskCalClickTimer = null;
+    let taskMemoCtx = null;
+    function handleTaskCalendarClick(ev, listId, taskId, subId) {
+      ev.stopPropagation();
+      const targetEl = ev.currentTarget;
+      if (taskCalClickTimer) { clearTimeout(taskCalClickTimer); taskCalClickTimer = null; }
+      taskCalClickTimer = setTimeout(() => {
+        taskCalClickTimer = null;
+        openQuickDatePopover({ stopPropagation: () => {}, currentTarget: targetEl }, listId, taskId, subId);
+      }, 220);
+    }
+    function handleTaskCalendarDblClick(ev, listId, taskId, subId) {
+      ev.stopPropagation();
+      ev.preventDefault();
+      if (taskCalClickTimer) { clearTimeout(taskCalClickTimer); taskCalClickTimer = null; }
+      closeQuickDatePopover();
+      openTaskMemoModal(listId, taskId, subId);
+    }
+    function openTaskMemoModal(listId, taskId, subId) {
+      const list = todoLists().find(l => l.id === listId);
+      const task = list?.tasks?.find(t => t.id === taskId);
+      const target = subId ? task?.subtasks?.find(s => s.id === subId) : task;
+      if (!target) return;
+      taskMemoCtx = { listId, taskId, subId: subId || '' };
+      const titleEl = document.getElementById('task-memo-modal-title');
+      if (titleEl) titleEl.textContent = target.text || '(無題)';
+      setRichMemoHtml('task-memo-input', target.memo || '');
+      document.getElementById('modal-task-memo')?.classList.remove('hidden');
+      setTimeout(() => document.getElementById('task-memo-input')?.focus(), 40);
+    }
+    function closeTaskMemoModal() {
+      taskMemoCtx = null;
+      document.getElementById('modal-task-memo')?.classList.add('hidden');
+    }
+    function clearTaskMemoModalInput() {
+      setRichMemoHtml('task-memo-input', '');
+      document.getElementById('task-memo-input')?.focus();
+    }
+    function saveTaskMemoModal() {
+      if (!taskMemoCtx) return;
+      const list = todoLists().find(l => l.id === taskMemoCtx.listId);
+      const task = list?.tasks?.find(t => t.id === taskMemoCtx.taskId);
+      const target = taskMemoCtx.subId ? task?.subtasks?.find(s => s.id === taskMemoCtx.subId) : task;
+      if (!target) { closeTaskMemoModal(); return; }
+      const newMemo = getRichMemoHtml('task-memo-input');
+      pushHistory();
+      if (newMemo) target.memo = newMemo; else delete target.memo;
+      persistData();
+      closeTaskMemoModal();
+      renderAll();
+      showToastWithUndo(newMemo ? 'メモを保存しました' : 'メモをクリアしました', handleUndo);
+    }
     function openQuickDatePopover(ev, listId, taskId, subId) {
       ev.stopPropagation();
       if (state.prefs.calendarTapBehavior === 'detail') {
@@ -4504,14 +4592,14 @@
       renderScheduleModal();
       document.getElementById('modal-schedule').classList.remove('hidden');
     }
-    function openScheduleModalForBulk(editingEnd) {
+    function openScheduleModalForBulk(editingEnd, applyOnSave = false) {
       let startDate = bulkDraftSchedule.startDate || '';
       let dueDate = bulkDraftSchedule.dueDate || '';
       if (editingEnd && !dueDate) dueDate = todayIso();
       if (!editingEnd && !startDate) startDate = todayIso();
       const ym = initCalendarMonthFrom(editingEnd ? dueDate : startDate);
       schedCtx = {
-        mode: 'bulk', title: '一括設定の日時',
+        mode: 'bulk', applyOnSave: !!applyOnSave, title: '一括設定の日時',
         startDate, startTime: bulkDraftSchedule.startTime || '',
         dueDate, dueTime: bulkDraftSchedule.dueTime || '',
         reminderOffsets: null,
@@ -4902,9 +4990,11 @@
         }
         return;
       } else if (schedCtx.mode === 'bulk') {
+        const shouldApply = !!schedCtx.applyOnSave;
         bulkDraftSchedule = { startDate: s, startTime: st, dueDate: d, dueTime: dt };
         renderBulkScheduleButtons();
         closeScheduleModal();
+        if (shouldApply && (s || d)) bulkApplySchedule();
         return;
       } else if (schedCtx.mode === 'draft') {
         const dr = getDraft(schedCtx.listId);
@@ -5407,7 +5497,10 @@
     function bulkApplySchedule() {
       if (!bulkSelectedKeys.size) return;
       const { startDate: s, startTime: st, dueDate: d, dueTime: dt } = bulkDraftSchedule;
-      if (!s && !d) { showToast('開始日時又は終了日時を選択してください', 'warning', 'bottom-right'); return; }
+      if (!s && !d) {
+        openScheduleModalForBulk(true, true);
+        return;
+      }
       pushHistory();
       let count = 0;
       todoLists().forEach(l => {
