@@ -2023,7 +2023,9 @@
           if (!t.done) count += (t.subtasks || []).filter(s => s.done).length;
         }
       }
-      if (!count) { showToast('削除できる完了タスクがありません', 'info'); return; }
+      const inSettings = !document.getElementById('modal-settings')?.classList.contains('hidden');
+      const toastPos = inSettings ? 'bottom-right' : 'center';
+      if (!count) { showToast('削除できる完了タスクがありません', 'info', toastPos); return; }
       const targetMsg = listId ? 'このリストの完了済みタスク' : '全タブの完了済みタスク';
       if (!confirm(`${targetMsg}（${count}件）を一括削除しますか？`)) return;
       pushHistory();
@@ -2035,7 +2037,7 @@
         }
       }
       persistData(); renderAll();
-      showToastWithUndo(`完了タスクを${count}件削除しました`, handleUndo);
+      showToastWithUndo(`完了タスクを${count}件削除しました`, handleUndo, toastPos);
     }
     function flushActiveInlineEditorBeforeAction() {
       const ta = document.getElementById('active-inline-editor');
@@ -4978,26 +4980,83 @@
     function autoAssignDistinctColors() {
       const lists = todoLists();
       if (lists.length < 2) return;
+      const similarThreshold = 145;
       pushHistory();
+      // 1. まずすでに選んだどの色とも似ていない色（距離 >= 145）を最優先で選出
       const selected = [PALETTE.find(p => p.id === 'blue')];
       while (selected.length < Math.min(lists.length, PALETTE.length)) {
+        const unused = PALETTE.filter(c => !selected.some(s => s.id === c.id));
+        const strictlyDistinct = unused.filter(c => selected.every(s => colorDist(c.hex, s.hex) >= similarThreshold));
+        const pool = strictlyDistinct.length ? strictlyDistinct : unused;
         let best = null, bestD = -1;
-        for (const cand of PALETTE) {
-          if (selected.some(s => s.id === cand.id)) continue;
+        for (const cand of pool) {
           const d = Math.min(...selected.map(s => colorDist(cand.hex, s.hex)));
           if (d > bestD) { bestD = d; best = cand; }
         }
         if (best) selected.push(best); else break;
       }
+      // 2. 隣り合うタブが似た色にならないように並べ替え
       const ordered = [selected.shift()];
       while (selected.length) {
         const prev = ordered[ordered.length - 1];
-        let bi = 0, bd = -1;
-        selected.forEach((c, idx) => { const d = colorDist(c.hex, prev.hex); if (d > bd) { bd = d; bi = idx; } });
+        const prevPrev = ordered.length >= 2 ? ordered[ordered.length - 2] : null;
+        const nonSimilarIdx = selected.map((c, i) => i).filter(i => colorDist(selected[i].hex, prev.hex) >= similarThreshold);
+        const idxPool = nonSimilarIdx.length ? nonSimilarIdx : selected.map((_, i) => i);
+        let bi = idxPool[0], bd = -1;
+        idxPool.forEach(idx => {
+          const c = selected[idx];
+          const d = colorDist(c.hex, prev.hex) + (prevPrev ? colorDist(c.hex, prevPrev.hex) * 0.35 : 0);
+          if (d > bd) { bd = d; bi = idx; }
+        });
         ordered.push(selected.splice(bi, 1)[0]);
       }
-      lists.forEach((l, i) => { l.color = ordered[i % ordered.length].id; });
-      persistData(); renderAll(); showToast('全リストを似た色が並ばないように自動配色しました', 'success');
+      // 3. 末尾付近で似た色が隣接した場合はスワップで解消
+      if (ordered.length >= 3) {
+        const minAdjDist = (arr) => {
+          let m = Infinity;
+          for (let i = 0; i < arr.length - 1; i++) m = Math.min(m, colorDist(arr[i].hex, arr[i + 1].hex));
+          return m;
+        };
+        for (let iter = 0; iter < ordered.length * 2; iter++) {
+          let badIdx = -1;
+          for (let i = 0; i < ordered.length - 1; i++) {
+            if (colorDist(ordered[i].hex, ordered[i + 1].hex) < similarThreshold) { badIdx = i; break; }
+          }
+          if (badIdx < 0) break;
+          const targetIdx = badIdx + 1;
+          const curMin = minAdjDist(ordered);
+          let bestSwap = -1, bestScore = curMin;
+          for (let j = 0; j < ordered.length; j++) {
+            if (j === targetIdx || j === badIdx) continue;
+            const trial = [...ordered];
+            [trial[targetIdx], trial[j]] = [trial[j], trial[targetIdx]];
+            const sc = minAdjDist(trial);
+            if (sc > bestScore) { bestScore = sc; bestSwap = j; }
+          }
+          if (bestSwap >= 0) {
+            [ordered[targetIdx], ordered[bestSwap]] = [ordered[bestSwap], ordered[targetIdx]];
+          } else {
+            break;
+          }
+        }
+      }
+      // タブ数がパレット総数を超えた場合は直前と似ていない色から使用回数が少ないものを選ぶ
+      const result = ordered.map(c => c.id);
+      const usage = {};
+      result.forEach(id => { usage[id] = (usage[id] || 0) + 1; });
+      while (result.length < lists.length) {
+        const prevHex = getColorHex(result[result.length - 1]);
+        const nonSim = PALETTE.filter(c => colorDist(c.hex, prevHex) >= similarThreshold);
+        const cands = nonSim.length ? nonSim : PALETTE;
+        cands.sort((a, b) => ((usage[a.id] || 0) - (usage[b.id] || 0)) || (colorDist(b.hex, prevHex) - colorDist(a.hex, prevHex)));
+        const pick = cands[0].id;
+        result.push(pick);
+        usage[pick] = (usage[pick] || 0) + 1;
+      }
+      lists.forEach((l, i) => { l.color = result[i]; });
+      persistData(); renderAll();
+      const inSettings = !document.getElementById('modal-settings')?.classList.contains('hidden');
+      showToastWithUndo('全リストを自動配色しました', handleUndo, inSettings ? 'bottom-right' : 'center', 'success');
     }
 
     // ---- 設定・タブ切替 ----
