@@ -501,7 +501,7 @@
           </div>
           <div id="sched-rem-offsets-grid" class="grid grid-cols-4 gap-1"></div>
           <div class="flex items-center gap-1.5 pt-1">
-            <input id="sched-custom-rem-val" type="number" min="1" max="99" value="45" class="w-14 h-7 px-2 rounded-[7px] surface-secondary text-[12px] font-semibold tabular outline-none text-center" />
+            <input id="sched-custom-rem-val" type="number" min="1" max="365" value="45" class="w-16 h-7 px-2 rounded-[7px] surface-secondary text-[12px] font-semibold tabular outline-none text-center" />
             <select id="sched-custom-rem-unit" class="h-7 px-2 rounded-[7px] surface-secondary text-[11px] font-semibold outline-none">
               <option value="1">分前</option>
               <option value="60">時間前</option>
@@ -832,7 +832,7 @@
                 </div>
                 <div id="set-web-rem-offsets-grid" class="grid grid-cols-4 gap-1"></div>
                 <div class="flex items-center gap-1.5 pt-1">
-                  <input id="set-custom-rem-val" type="number" min="1" max="99" value="45" class="w-14 h-7 px-2 rounded-[7px] surface-secondary text-[12px] font-semibold tabular outline-none text-center" />
+                  <input id="set-custom-rem-val" type="number" min="1" max="365" value="45" class="w-16 h-7 px-2 rounded-[7px] surface-secondary text-[12px] font-semibold tabular outline-none text-center" />
                   <select id="set-custom-rem-unit" class="h-7 px-2 rounded-[7px] surface-secondary text-[11px] font-semibold outline-none">
                     <option value="1">分前</option>
                     <option value="60">時間前</option>
@@ -3386,11 +3386,13 @@
       const list = todoLists().find(l => l.id === listId);
       const task = list?.tasks.find(t => t.id === taskId);
       const target = subId ? task?.subtasks?.find(s => s.id === subId) : task;
+      const sDate = target?.startDate || '';
+      const dDate = target?.dueDate || '';
       quickPopCtx = {
         isDraft: false, listId, taskId, subId: subId || '',
-        isDueSide: true,
-        startDate: target?.startDate || '',
-        dueDate: target?.dueDate || '',
+        isDueSide: !(sDate && !dDate),
+        startDate: sDate,
+        dueDate: dDate,
         anchorRect: ev.currentTarget.getBoundingClientRect()
       };
       renderQuickDatePopoverContent();
@@ -3398,11 +3400,13 @@
     function openDraftQuickDatePopover(ev, listId) {
       ev.stopPropagation();
       const dr = getDraft(listId);
+      const sDate = dr.startDate || '';
+      const dDate = dr.dueDate || '';
       quickPopCtx = {
         isDraft: true, listId, taskId: '', subId: '',
-        isDueSide: true,
-        startDate: dr.startDate || '',
-        dueDate: dr.dueDate || '',
+        isDueSide: !(sDate && !dDate),
+        startDate: sDate,
+        dueDate: dDate,
         anchorRect: ev.currentTarget.getBoundingClientRect()
       };
       renderQuickDatePopoverContent();
@@ -3992,10 +3996,11 @@
     function addCustomReminderOffsetFromModal(source) {
       const valEl = document.getElementById(source === 'sched' ? 'sched-custom-rem-val' : 'set-custom-rem-val');
       const unitEl = document.getElementById(source === 'sched' ? 'sched-custom-rem-unit' : 'set-custom-rem-unit');
-      const val = Math.max(1, Math.min(99, parseInt(valEl?.value || '0', 10) || 0));
       const mult = parseInt(unitEl?.value || '1', 10) || 1;
+      const maxVal = mult === 1440 ? 365 : 99;
+      const val = Math.max(1, Math.min(maxVal, parseInt(valEl?.value || '0', 10) || 0));
       const mins = val * mult;
-      if (!mins || mins > 43200) return;
+      if (!mins || mins > 525600) return;
       const baseMins = new Set(WEB_REMINDER_PRESETS.map(p => p.min));
       const custom = Array.isArray(state.prefs.customReminderOffsets) ? [...state.prefs.customReminderOffsets] : [];
       const alreadyExists = baseMins.has(mins) || custom.includes(mins);
@@ -4028,7 +4033,12 @@
       }
       savePrefs(); persistData(); syncWebNotifSettingsUI();
       if (schedCtx) renderScheduleModal();
-      showToast(`「${formatReminderOffsetLabel(mins)}」を削除しました`, 'info', 'bottom-right');
+      showToastWithUndo(`「${formatReminderOffsetLabel(mins)}」を削除しました`, () => {
+        const cur = Array.isArray(state.prefs.customReminderOffsets) ? [...state.prefs.customReminderOffsets] : [];
+        if (!cur.includes(mins)) { cur.push(mins); cur.sort((a, b) => a - b); state.prefs.customReminderOffsets = cur; }
+        savePrefs(); persistData(); syncWebNotifSettingsUI();
+        if (schedCtx) renderScheduleModal();
+      }, 'bottom-right');
     }
     function toggleSchedReminderOffset(minVal) {
       if (!schedCtx) return;
