@@ -2483,6 +2483,13 @@
         if (!found) return;
         const sameList = found.list.id === dstList.id;
         if (sameList && found.idx === dstList.tasks.length - 1) return;
+        if (state.prefs.keepCompletedAtBottom && !found.task.done) {
+          const remaining = sameList ? dstList.tasks.filter(t => t.id !== found.task.id) : dstList.tasks;
+          if (remaining.some(t => !!t.done)) {
+            showToast('「未完了を上・完了を下に」がオンのため、完了タスクの下には移動できません');
+            return;
+          }
+        }
         pushHistory();
         const [moved] = found.list.tasks.splice(found.idx, 1);
         dstList.tasks.push(moved);
@@ -2496,6 +2503,10 @@
           if (t) { sIdx = (t.subtasks || []).findIndex(s => s.id === p.subTaskId); if (sIdx >= 0) { srcList = l; srcTask = t; break; } }
         }
         if (!srcTask || sIdx < 0) return;
+        if (state.prefs.keepCompletedAtBottom && !srcTask.subtasks[sIdx].done && dstList.tasks.some(t => !!t.done)) {
+          showToast('「未完了を上・完了を下に」がオンのため、完了タスクの下には移動できません');
+          return;
+        }
         const sameList = srcList && srcList.id === dstList.id;
         pushHistory();
         const [sub] = srcTask.subtasks.splice(sIdx, 1);
@@ -2542,6 +2553,16 @@
             if (idx >= 0) { srcList = l; srcIdx = idx; break; }
           }
           if (!srcList || srcIdx < 0) return;
+          const movedTask = srcList.tasks[srcIdx];
+          if (state.prefs.keepCompletedAtBottom && !movedTask.done) {
+            const remaining = srcList.id === dstList.id ? dstList.tasks.filter(t => t.id !== p.taskId) : dstList.tasks;
+            let checkIdx = remaining.findIndex(t => t.id === targetTaskId);
+            if (zone === 'after') checkIdx += 1;
+            if (checkIdx > 0 && remaining.slice(0, checkIdx).some(t => !!t.done)) {
+              showToast('「未完了を上・完了を下に」がオンのため、完了タスクの下には移動できません');
+              return;
+            }
+          }
           pushHistory();
           const [moved] = srcList.tasks.splice(srcIdx, 1);
           let insertIdx = dstList.tasks.findIndex(t => t.id === targetTaskId);
@@ -2556,6 +2577,14 @@
             if (t) { sIdx = (t.subtasks || []).findIndex(s => s.id === p.subTaskId); if (sIdx >= 0) { srcTask = t; break; } }
           }
           if (!srcTask || sIdx < 0) return;
+          if (state.prefs.keepCompletedAtBottom && !srcTask.subtasks[sIdx].done) {
+            let checkIdx = dstList.tasks.findIndex(t => t.id === targetTaskId);
+            if (zone === 'after') checkIdx += 1;
+            if (checkIdx > 0 && dstList.tasks.slice(0, checkIdx).some(t => !!t.done)) {
+              showToast('「未完了を上・完了を下に」がオンのため、完了タスクの下には移動できません');
+              return;
+            }
+          }
           pushHistory();
           const [sub] = srcTask.subtasks.splice(sIdx, 1);
           let insertIdx = dstList.tasks.findIndex(t => t.id === targetTaskId);
@@ -6014,10 +6043,10 @@
             <span class="font-semibold text-[13px] truncate ${l.isHidden ? 'text-tert' : ''}">${escapeHtml(l.title)}</span>
           </button>
           <span class="w-10 text-right text-[11px] text-sec tabular shrink-0">${(l.tasks || []).length}件</span>
+          <input type="checkbox" class="ios-switch shrink-0" ${!l.isHidden ? 'checked' : ''} onchange="toggleListHiddenWeb('${l.id}')" title="表示・非表示" />
           <button type="button" onclick="closeTabReorderModal(); openListModal('${l.id}');" class="w-7 h-7 rounded-[7px] surface-secondary flex items-center justify-center text-sec hover:text-primary shrink-0" title="タブを編集">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
           </button>
-          <input type="checkbox" class="ios-switch shrink-0" ${!l.isHidden ? 'checked' : ''} onchange="toggleListHiddenWeb('${l.id}')" title="表示・非表示" />
           <button type="button" onclick="archiveListWeb('${l.id}')" class="w-[62px] h-7 rounded-[7px] surface-secondary text-[10px] font-semibold text-sec shrink-0 text-center" title="アーカイブ">アーカイブ</button>
         </div>`;
       }).join('') : `<div class="ios-row justify-center text-sec text-[12px]">タブがありません</div>`;
