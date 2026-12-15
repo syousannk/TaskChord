@@ -500,6 +500,15 @@
             </select>
           </div>
           <div id="sched-rem-offsets-grid" class="grid grid-cols-4 gap-1"></div>
+          <div class="flex items-center gap-1.5 pt-1">
+            <input id="sched-custom-rem-val" type="number" min="1" max="99" value="45" class="w-14 h-7 px-2 rounded-[7px] surface-secondary text-[12px] font-semibold tabular outline-none text-center" />
+            <select id="sched-custom-rem-unit" class="h-7 px-2 rounded-[7px] surface-secondary text-[11px] font-semibold outline-none">
+              <option value="1">分前</option>
+              <option value="60">時間前</option>
+              <option value="1440">日前</option>
+            </select>
+            <button type="button" onclick="addCustomReminderOffsetFromModal('sched')" class="h-7 px-2.5 rounded-[7px] text-[11px] font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">追加</button>
+          </div>
         </div>
 
         <!-- 繰り返し設定（なし・日・週・月[末日]・平日[祝日除外]・年・基準日・終了日） -->
@@ -649,6 +658,11 @@
               <span class="text-[14px]">他タブと似た色も除外</span>
               <input id="chk-avoid-similar" type="checkbox" class="ios-switch" onchange="renderColorPaletteGrid()" />
             </div>
+          </div>
+          <div class="flex items-center gap-2 surface rounded-[12px] px-3 py-2 hairline">
+            <span class="text-[13px] flex-1">カスタムカラーを追加</span>
+            <input id="custom-list-color-input" type="color" value="#3b82f6" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0 p-0" />
+            <button type="button" onclick="addCustomTabColorFromModal()" class="px-2.5 py-1 rounded-[8px] text-[12px] font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">登録</button>
           </div>
           <div id="list-color-grid" class="surface rounded-[12px] p-2 grid grid-cols-3 gap-1.5 max-h-52 overflow-y-auto thin-scroll"></div>
         </div>
@@ -817,6 +831,15 @@
                   <span id="set-web-rem-offsets-summary" class="text-[11px] text-sec">5分前・定時</span>
                 </div>
                 <div id="set-web-rem-offsets-grid" class="grid grid-cols-4 gap-1"></div>
+                <div class="flex items-center gap-1.5 pt-1">
+                  <input id="set-custom-rem-val" type="number" min="1" max="99" value="45" class="w-14 h-7 px-2 rounded-[7px] surface-secondary text-[12px] font-semibold tabular outline-none text-center" />
+                  <select id="set-custom-rem-unit" class="h-7 px-2 rounded-[7px] surface-secondary text-[11px] font-semibold outline-none">
+                    <option value="1">分前</option>
+                    <option value="60">時間前</option>
+                    <option value="1440">日前</option>
+                  </select>
+                  <button type="button" onclick="addCustomReminderOffsetFromModal('settings')" class="h-7 px-2.5 rounded-[7px] text-[11px] font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">追加</button>
+                </div>
               </div>
             </div>
             <div class="ios-row">
@@ -865,6 +888,8 @@
                   <option value="incompleteFirst">未完了を上に</option>
                   <option value="dueDateAsc">終了日順</option>
                   <option value="startDateAsc">開始日順</option>
+                  <option value="startThenDue">開始日→終了日</option>
+                  <option value="dueThenStart">終了日→開始日</option>
                   <option value="alphabetical">名前順</option>
                 </select>
               </div>
@@ -872,6 +897,10 @@
                 <button type="button" onclick="applyGlobalSortToAllTabs(true)" class="text-left font-medium flex-1" style="color: var(--ios-blue);">全タブの並び順を共通設定にリセット</button>
                 <span class="info-tip-icon" data-tip="すべてのタブの並び順を「共通の並び順」にリセットします。">i</span>
               </div>
+            </div>
+            <div class="ios-row hairline-soft-t">
+              <span class="flex items-center">未完了を上・完了を下に固定<span class="info-tip-icon" data-tip="オンにすると、どの並び順でも常に未完了タスクを上に、完了タスクを下に配置します。">i</span></span>
+              <input id="set-keep-completed-bottom" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
             </div>
           </div>
         </div>
@@ -1443,8 +1472,13 @@
       const rm = (r1 + r2) / 2, dr = r1 - r2, dg = g1 - g2, db = b1 - b2;
       return Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db);
     }
-    function getColorHex(key) { return (PALETTE.find(p => p.id === key) || PALETTE.find(p => p.id === 'amber')).hex; }
+    function getColorHex(key) {
+      if (typeof key === 'string' && key.startsWith('#')) return key;
+      return (PALETTE.find(p => p.id === key) || PALETTE.find(p => p.id === 'amber')).hex;
+    }
     function todoLists() { return state.items.filter(i => i.type === 'todo'); }
+    function visibleTodoLists() { return todoLists().filter(l => !l.isHidden && !l.isArchived); }
+    function archivedTodoLists() { return todoLists().filter(l => !!l.isArchived); }
     function getDraft(listId) {
       if (!state.draftNew[listId]) state.draftNew[listId] = { text: '', startDate: '', startTime: '', dueDate: '', dueTime: '', recurrence: null, subtasks: [] };
       return state.draftNew[listId];
@@ -1763,6 +1797,9 @@
           parentCompleteSubtaskBehavior: state.prefs.parentCompleteSubtaskBehavior || 'completeChildrenKeepOnUncheck',
           globalSortEnabled: !!state.prefs.globalSortEnabled,
           globalSortMode: state.prefs.globalSortMode || 'manual',
+          keepCompletedAtBottom: !!state.prefs.keepCompletedAtBottom,
+          customTabColors: Array.isArray(state.prefs.customTabColors) ? state.prefs.customTabColors : [],
+          customReminderOffsets: Array.isArray(state.prefs.customReminderOffsets) ? state.prefs.customReminderOffsets : [],
           quickDateOptions: getQuickDateOptions(),
           notificationTemplates: getNotificationTemplates()
         };
@@ -1835,6 +1872,9 @@
             if (typeof s.parentCompleteSubtaskBehavior === 'string' && state.prefs.parentCompleteSubtaskBehavior !== s.parentCompleteSubtaskBehavior) { state.prefs.parentCompleteSubtaskBehavior = s.parentCompleteSubtaskBehavior; prefsChanged = true; }
             if (typeof s.globalSortEnabled === 'boolean' && state.prefs.globalSortEnabled !== s.globalSortEnabled) { state.prefs.globalSortEnabled = s.globalSortEnabled; prefsChanged = true; }
             if (typeof s.globalSortMode === 'string' && state.prefs.globalSortMode !== s.globalSortMode) { state.prefs.globalSortMode = s.globalSortMode; prefsChanged = true; }
+            if (typeof s.keepCompletedAtBottom === 'boolean' && !!state.prefs.keepCompletedAtBottom !== s.keepCompletedAtBottom) { state.prefs.keepCompletedAtBottom = s.keepCompletedAtBottom; prefsChanged = true; }
+            if (Array.isArray(s.customTabColors) && JSON.stringify(state.prefs.customTabColors || []) !== JSON.stringify(s.customTabColors)) { state.prefs.customTabColors = s.customTabColors; prefsChanged = true; }
+            if (Array.isArray(s.customReminderOffsets) && JSON.stringify(state.prefs.customReminderOffsets || []) !== JSON.stringify(s.customReminderOffsets)) { state.prefs.customReminderOffsets = s.customReminderOffsets; prefsChanged = true; }
             if (Array.isArray(s.quickDateOptions) && s.quickDateOptions.length > 0) {
               const nextStr = JSON.stringify(s.quickDateOptions);
               if (JSON.stringify(getQuickDateOptions()) !== nextStr) { state.prefs.quickDateOptions = s.quickDateOptions; prefsChanged = true; }
@@ -1951,22 +1991,29 @@
 
     function applySortIfNeeded(list) {
       const mode = state.prefs.sortModes[list.id] || 'manual';
-      if (mode === 'manual' || !list.tasks || list.tasks.length < 2) return;
+      const keepDoneBottom = !!state.prefs.keepCompletedAtBottom;
+      if ((mode === 'manual' && !keepDoneBottom) || !list.tasks || list.tasks.length < 2) return;
       const indexed = list.tasks.map((t, i) => ({ t, i }));
       indexed.sort((a, b) => {
-        if (mode === 'incompleteFirst') {
-          if (!!a.t.done !== !!b.t.done) return a.t.done ? 1 : -1;
+        if ((keepDoneBottom || mode === 'incompleteFirst') && !!a.t.done !== !!b.t.done) {
+          return a.t.done ? 1 : -1;
+        }
+        if (mode === 'manual' || mode === 'incompleteFirst') return a.i - b.i;
+        const sa = (a.t.startDate || '9999-99-99') + (a.t.startTime || '99:99');
+        const sb = (b.t.startDate || '9999-99-99') + (b.t.startTime || '99:99');
+        const da = (a.t.dueDate || '9999-99-99') + (a.t.dueTime || '99:99');
+        const db = (b.t.dueDate || '9999-99-99') + (b.t.dueTime || '99:99');
+        if (mode === 'dueDateAsc') return da !== db ? (da < db ? -1 : 1) : a.i - b.i;
+        if (mode === 'startDateAsc') return sa !== sb ? (sa < sb ? -1 : 1) : a.i - b.i;
+        if (mode === 'startThenDue') {
+          if (sa !== sb) return sa < sb ? -1 : 1;
+          if (da !== db) return da < db ? -1 : 1;
           return a.i - b.i;
         }
-        if (mode === 'dueDateAsc') {
-          const da = (a.t.dueDate || '9999-99-99') + (a.t.dueTime || '99:99');
-          const db = (b.t.dueDate || '9999-99-99') + (b.t.dueTime || '99:99');
-          return da !== db ? (da < db ? -1 : 1) : a.i - b.i;
-        }
-        if (mode === 'startDateAsc') {
-          const sa = (a.t.startDate || '9999-99-99') + (a.t.startTime || '99:99');
-          const sb = (b.t.startDate || '9999-99-99') + (b.t.startTime || '99:99');
-          return sa !== sb ? (sa < sb ? -1 : 1) : a.i - b.i;
+        if (mode === 'dueThenStart') {
+          if (da !== db) return da < db ? -1 : 1;
+          if (sa !== sb) return sa < sb ? -1 : 1;
+          return a.i - b.i;
         }
         if (mode === 'alphabetical') {
           const c = (a.t.text || '').localeCompare(b.t.text || '', 'ja');
@@ -2628,6 +2675,7 @@
     function getSmartEntries(smartId) {
       const res = [];
       for (const list of todoLists()) {
+        if (list.isArchived) continue;
         for (const task of (list.tasks || [])) {
           let match = false;
           if (smartId === '__smart_all__') match = true;
@@ -2671,7 +2719,7 @@
       const bar = document.getElementById('desktop-filter-bar');
       if (!bar) return;
       const smarts = enabledSmartTabs();
-      const lists = todoLists();
+      const lists = visibleTodoLists();
       const validIds = new Set([...smarts.map(s => s.id), ...lists.map(l => l.id)]);
       const activeFilters = (state.prefs.filteredTabIds || []).filter(id => validIds.has(id));
       const isAll = activeFilters.length === 0;
@@ -2727,7 +2775,7 @@
         });
       }
       const smarts = enabledSmartTabs();
-      const lists = todoLists();
+      const lists = visibleTodoLists();
       const validIds = new Set([...smarts.map(s => s.id), ...lists.map(l => l.id)]);
       const activeFilters = (state.prefs.filteredTabIds || []).filter(id => validIds.has(id));
 
@@ -2768,6 +2816,8 @@
                     <option value="incompleteFirst" ${smartSortMode === 'incompleteFirst' ? 'selected' : ''}>未完了を上に</option>
                     <option value="dueDateAsc" ${smartSortMode === 'dueDateAsc' ? 'selected' : ''}>終了日順</option>
                     <option value="startDateAsc" ${smartSortMode === 'startDateAsc' ? 'selected' : ''}>開始日順</option>
+                    <option value="startThenDue" ${smartSortMode === 'startThenDue' ? 'selected' : ''}>開始日→終了日</option>
+                    <option value="dueThenStart" ${smartSortMode === 'dueThenStart' ? 'selected' : ''}>終了日→開始日</option>
                     <option value="alphabetical" ${smartSortMode === 'alphabetical' ? 'selected' : ''}>名前順</option>
                   </select>
                   <button type="button" onclick="deleteCompletedTasks(null)" class="w-6 h-6 rounded-[7px] surface flex items-center justify-center" style="color: var(--ios-red);" title="全タブの完了タスクを一括削除">
@@ -2796,7 +2846,7 @@
 
           const showInlineBar = state.prefs.showInlineAddTaskBar !== false || !!state.tempInlineAddListIds[list.id];
           const isTempInlineBar = state.prefs.showInlineAddTaskBar === false && !!state.tempInlineAddListIds[list.id];
-          const bottomGapMinH = showInlineBar ? 'min-h-[4px]' : 'min-h-[72px]';
+          const bottomGapMinH = showInlineBar ? 'min-h-[44px]' : 'min-h-[72px]';
 
           return `
             <section data-col-id="${list.id}" class="relative surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
@@ -2812,6 +2862,8 @@
                     <option value="incompleteFirst" ${sortMode === 'incompleteFirst' ? 'selected' : ''}>未完了を上に</option>
                     <option value="dueDateAsc" ${sortMode === 'dueDateAsc' ? 'selected' : ''}>終了日順</option>
                     <option value="startDateAsc" ${sortMode === 'startDateAsc' ? 'selected' : ''}>開始日順</option>
+                    <option value="startThenDue" ${sortMode === 'startThenDue' ? 'selected' : ''}>開始日→終了日</option>
+                    <option value="dueThenStart" ${sortMode === 'dueThenStart' ? 'selected' : ''}>終了日→開始日</option>
                     <option value="alphabetical" ${sortMode === 'alphabetical' ? 'selected' : ''}>名前順</option>
                   </select>
                   <button type="button" onclick="deleteCompletedTasks('${list.id}')" class="w-6 h-6 rounded-[7px] surface flex items-center justify-center" style="color: var(--ios-red);" title="このタブの完了タスクを一括削除">
@@ -3368,10 +3420,48 @@
       if (!opt) return;
       const baseIso = quickPopCtx.isDueSide ? quickPopCtx.dueDate : quickPopCtx.startDate;
       const iso = computeQuickDateOptionIso(opt, baseIso);
-      if (quickPopCtx.isDraft) {
-        quickSetDraftDate(quickPopCtx.listId, iso, !quickPopCtx.isDueSide);
+      if (quickPopCtx.isDueSide) {
+        quickPopCtx.dueDate = iso;
+        if (quickPopCtx.startDate && quickPopCtx.startDate > iso) quickPopCtx.startDate = iso;
       } else {
-        quickSetDate(quickPopCtx.listId, quickPopCtx.taskId, quickPopCtx.subId, iso, !quickPopCtx.isDueSide);
+        quickPopCtx.startDate = iso;
+        if (quickPopCtx.dueDate && quickPopCtx.dueDate < iso) quickPopCtx.dueDate = iso;
+      }
+      renderQuickDatePopoverContent();
+    }
+    function clearQuickPopoverDates() {
+      if (!quickPopCtx) return;
+      quickPopCtx.startDate = '';
+      quickPopCtx.dueDate = '';
+      renderQuickDatePopoverContent();
+    }
+    function commitQuickPopoverDates() {
+      if (!quickPopCtx) return;
+      const s = quickPopCtx.startDate || '';
+      let d = quickPopCtx.dueDate || '';
+      if (s && d && d < s) d = s;
+      if (quickPopCtx.isDraft) {
+        const dr = getDraft(quickPopCtx.listId);
+        dr.startDate = s;
+        if (!s) dr.startTime = '';
+        dr.dueDate = d;
+        if (!d) dr.dueTime = '';
+        closeQuickDatePopover();
+        renderAll();
+      } else {
+        const list = todoLists().find(l => l.id === quickPopCtx.listId);
+        const task = list?.tasks?.find(t => t.id === quickPopCtx.taskId);
+        const target = quickPopCtx.subId ? task?.subtasks?.find(sub => sub.id === quickPopCtx.subId) : task;
+        if (target) {
+          pushHistory();
+          if (s) target.startDate = s; else { delete target.startDate; delete target.startTime; }
+          if (d) target.dueDate = d; else { delete target.dueDate; delete target.dueTime; }
+          if (!quickPopCtx.subId) applySortIfNeeded(list);
+          persistData();
+          showToastWithUndo('日付を更新しました', handleUndo);
+        }
+        closeQuickDatePopover();
+        renderAll();
       }
     }
     function renderQuickDatePopoverContent() {
@@ -3385,11 +3475,8 @@
       const detailCall = quickPopCtx.isDraft
         ? `closeQuickDatePopover(); openScheduleModalForDraft('${quickPopCtx.listId}', true)`
         : `closeQuickDatePopover(); openScheduleModalForTask('${quickPopCtx.listId}','${quickPopCtx.taskId}','${quickPopCtx.subId}')`;
-      const clearCall = quickPopCtx.isDraft
-        ? `quickSetDraftDate('${quickPopCtx.listId}','',false)`
-        : `quickSetDate('${quickPopCtx.listId}','${quickPopCtx.taskId}','${quickPopCtx.subId}','',false)`;
 
-      pop.style.width = '268px';
+      pop.style.width = '276px';
       pop.innerHTML = `
         <div class="p-1.5 space-y-2" onclick="event.stopPropagation()">
           <div class="grid grid-cols-2 gap-1.5">
@@ -3405,15 +3492,18 @@
           <div class="grid grid-cols-3 gap-1.5">
             ${opts.length ? opts.map(o => {
               const pIso = computeQuickDateOptionIso(o, baseIso);
-              return `<button type="button" onclick="applyQuickPopoverOption('${escapeHtml(o.id)}')" class="py-1.5 px-1 rounded-[8px] surface-secondary hover:opacity-80 text-center">
+              const sel = o.presetKey !== 'relative' && baseIso && baseIso === pIso;
+              return `<button type="button" onclick="applyQuickPopoverOption('${escapeHtml(o.id)}')" class="py-1.5 px-1 rounded-[8px] hover:opacity-80 text-center" style="${sel ? activeStyle : inactiveStyle}">
                 <div class="text-[12px] font-bold truncate">${escapeHtml(o.label)}</div>
-                <div class="text-[10px] text-sec tabular truncate">${escapeHtml(fmtJaDate(pIso) || '')}</div>
+                <div class="text-[10px] ${sel ? 'opacity-80' : 'text-sec'} tabular truncate">${escapeHtml(fmtJaDate(pIso) || '')}</div>
               </button>`;
             }).join('') : '<div class="col-span-3 text-center text-[11px] text-sec py-2">設定から項目をオンにしてください</div>'}
           </div>
+          <button type="button" onclick="${detailCall}" class="w-full py-1.5 rounded-[8px] surface-secondary text-[11px] font-semibold">時間・繰り返し・通知の詳細設定</button>
           <div class="flex items-center gap-1.5 pt-1 hairline-soft-t">
-            <button type="button" onclick="${clearCall}" class="px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">クリア</button>
-            <button type="button" onclick="${detailCall}" class="flex-1 py-1.5 rounded-[8px] text-[12px] font-semibold" style="${activeStyle}">詳細設定</button>
+            <button type="button" onclick="clearQuickPopoverDates()" class="px-2 py-1.5 rounded-[8px] text-[11px] font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">クリア</button>
+            <button type="button" onclick="closeQuickDatePopover()" class="px-2.5 py-1.5 rounded-[8px] surface-secondary text-[11px] font-semibold">キャンセル</button>
+            <button type="button" onclick="commitQuickPopoverDates()" class="flex-1 py-1.5 rounded-[8px] text-[12px] font-semibold" style="${activeStyle}">完了</button>
           </div>
         </div>
       `;
@@ -3803,22 +3893,30 @@
 
     // ---- Web独自ブラウザ通知（許可リクエスト・曜日/祝日設定・30秒ポーリング） ----
     function sortSmartEntries(entries, mode) {
-      if (!mode || mode === 'manual' || entries.length < 2) return entries;
+      const keepDoneBottom = !!state.prefs.keepCompletedAtBottom;
+      if ((!mode || mode === 'manual') && !keepDoneBottom) return entries;
+      if (entries.length < 2) return entries;
       return entries.map((e, i) => ({ e, i })).sort((a, b) => {
         const ta = a.e.task, tb = b.e.task;
-        if (mode === 'incompleteFirst') {
-          if (!!ta.done !== !!tb.done) return ta.done ? 1 : -1;
+        if ((keepDoneBottom || mode === 'incompleteFirst') && !!ta.done !== !!tb.done) {
+          return ta.done ? 1 : -1;
+        }
+        if (!mode || mode === 'manual' || mode === 'incompleteFirst') return a.i - b.i;
+        const sa = (ta.startDate || '9999-99-99') + (ta.startTime || '99:99');
+        const sb = (tb.startDate || '9999-99-99') + (tb.startTime || '99:99');
+        const da = (ta.dueDate || '9999-99-99') + (ta.dueTime || '99:99');
+        const db = (tb.dueDate || '9999-99-99') + (tb.dueTime || '99:99');
+        if (mode === 'dueDateAsc') return da !== db ? (da < db ? -1 : 1) : a.i - b.i;
+        if (mode === 'startDateAsc') return sa !== sb ? (sa < sb ? -1 : 1) : a.i - b.i;
+        if (mode === 'startThenDue') {
+          if (sa !== sb) return sa < sb ? -1 : 1;
+          if (da !== db) return da < db ? -1 : 1;
           return a.i - b.i;
         }
-        if (mode === 'dueDateAsc') {
-          const da = (ta.dueDate || '9999-99-99') + (ta.dueTime || '99:99');
-          const db = (tb.dueDate || '9999-99-99') + (tb.dueTime || '99:99');
-          return da !== db ? (da < db ? -1 : 1) : a.i - b.i;
-        }
-        if (mode === 'startDateAsc') {
-          const sa = (ta.startDate || '9999-99-99') + (ta.startTime || '99:99');
-          const sb = (tb.startDate || '9999-99-99') + (tb.startTime || '99:99');
-          return sa !== sb ? (sa < sb ? -1 : 1) : a.i - b.i;
+        if (mode === 'dueThenStart') {
+          if (da !== db) return da < db ? -1 : 1;
+          if (sa !== sb) return sa < sb ? -1 : 1;
+          return a.i - b.i;
         }
         if (mode === 'alphabetical') {
           const c = (ta.text || '').localeCompare(tb.text || '', 'ja');
@@ -3877,10 +3975,61 @@
       schedCtx.reminderTarget = val || '';
       renderScheduleModal();
     }
+    function formatReminderOffsetLabel(min) {
+      if (min === 0) return '定時';
+      if (min >= 1440 && min % 1440 === 0) return `${min / 1440}日前`;
+      if (min >= 60 && min % 60 === 0) return `${min / 60}時間前`;
+      return `${min}分前`;
+    }
+    function getAllWebReminderPresets() {
+      const custom = Array.isArray(state.prefs.customReminderOffsets) ? state.prefs.customReminderOffsets : [];
+      const baseMins = new Set(WEB_REMINDER_PRESETS.map(p => p.min));
+      const extras = custom.filter(m => m > 0 && !baseMins.has(m)).map(m => ({ min: m, label: formatReminderOffsetLabel(m), isCustom: true }));
+      return [...WEB_REMINDER_PRESETS.map(p => ({ ...p, isCustom: false })), ...extras].sort((a, b) => a.min - b.min);
+    }
+    function addCustomReminderOffsetFromModal(source) {
+      const valEl = document.getElementById(source === 'sched' ? 'sched-custom-rem-val' : 'set-custom-rem-val');
+      const unitEl = document.getElementById(source === 'sched' ? 'sched-custom-rem-unit' : 'set-custom-rem-unit');
+      const val = Math.max(1, Math.min(99, parseInt(valEl?.value || '0', 10) || 0));
+      const mult = parseInt(unitEl?.value || '1', 10) || 1;
+      const mins = val * mult;
+      if (!mins || mins > 43200) return;
+      const baseMins = new Set(WEB_REMINDER_PRESETS.map(p => p.min));
+      const custom = Array.isArray(state.prefs.customReminderOffsets) ? [...state.prefs.customReminderOffsets] : [];
+      const alreadyExists = baseMins.has(mins) || custom.includes(mins);
+      if (!alreadyExists) {
+        custom.push(mins);
+        custom.sort((a, b) => a - b);
+        state.prefs.customReminderOffsets = custom;
+      }
+      if (source === 'sched' && schedCtx) {
+        const cur = new Set(Array.isArray(schedCtx.reminderOffsets) ? schedCtx.reminderOffsets : []);
+        cur.add(mins);
+        schedCtx.reminderOffsets = Array.from(cur).sort((a, b) => a - b);
+        savePrefs(); persistData(); renderScheduleModal();
+        showToast(`「${formatReminderOffsetLabel(mins)}」を追加しました`, 'success', 'bottom-right');
+      } else {
+        if (alreadyExists) { showToast('すでに登録されている通知時間です', 'warning', 'bottom-right'); return; }
+        const cur = new Set(getWebReminderOffsets());
+        cur.add(mins);
+        state.prefs.webReminderOffsets = Array.from(cur).sort((a, b) => a - b);
+        savePrefs(); persistData(); syncWebNotifSettingsUI();
+        showToast(`「${formatReminderOffsetLabel(mins)}」を追加しました`, 'success', 'bottom-right');
+      }
+    }
+    function removeCustomReminderOffsetWeb(mins) {
+      state.prefs.customReminderOffsets = (state.prefs.customReminderOffsets || []).filter(m => m !== mins);
+      state.prefs.webReminderOffsets = getWebReminderOffsets().filter(m => m !== mins);
+      if (!state.prefs.webReminderOffsets.length) state.prefs.webReminderOffsets = [0];
+      savePrefs(); persistData(); syncWebNotifSettingsUI();
+      showToast(`「${formatReminderOffsetLabel(mins)}」を削除しました`, 'info', 'bottom-right');
+    }
     function toggleSchedReminderOffset(minVal) {
       if (!schedCtx) return;
       if (minVal === null) {
         schedCtx.reminderOffsets = null;
+      } else if (minVal === -1) {
+        schedCtx.reminderOffsets = [];
       } else {
         const cur = new Set(Array.isArray(schedCtx.reminderOffsets) ? schedCtx.reminderOffsets : []);
         if (cur.has(minVal)) cur.delete(minVal); else cur.add(minVal);
@@ -3917,9 +4066,12 @@
       if (remSumEl) remSumEl.textContent = formatReminderOffsetsSummary(remOffsets);
       const remGrid = document.getElementById('set-web-rem-offsets-grid');
       if (remGrid) {
-        remGrid.innerHTML = WEB_REMINDER_PRESETS.map(p => {
+        remGrid.innerHTML = getAllWebReminderPresets().map(p => {
           const on = remOffsets.includes(p.min);
-          return `<button type="button" onclick="toggleWebReminderOffset(${p.min})" class="py-1.5 rounded-[7px] text-[11px] font-semibold" style="${on ? 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);' : 'background:var(--bg-secondary);'}">${p.label}</button>`;
+          return `<div class="relative">
+            <button type="button" onclick="toggleWebReminderOffset(${p.min})" class="w-full py-1.5 rounded-[7px] text-[11px] font-semibold truncate px-1" style="${on ? 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);' : 'background:var(--bg-secondary);'}">${escapeHtml(p.label)}</button>
+            ${p.isCustom ? `<button type="button" onclick="removeCustomReminderOffsetWeb(${p.min})" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-zinc-500 text-white text-[9px] flex items-center justify-center leading-none" title="削除">×</button>` : ''}
+          </div>`;
         }).join('');
       }
       document.getElementById('web-daily-notif-options')?.classList.toggle('hidden', !state.prefs.webDailySummaryEnabled);
@@ -4546,6 +4698,8 @@
       };
       renderScheduleModal();
       document.getElementById('modal-schedule').classList.remove('hidden');
+      const _sc = document.getElementById('sched-scroll-body');
+      if (_sc) _sc.scrollTop = 0;
     }
     function openScheduleModalForTask(listId, taskId, subId) {
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
@@ -4570,6 +4724,8 @@
       };
       renderScheduleModal();
       document.getElementById('modal-schedule').classList.remove('hidden');
+      const _sc = document.getElementById('sched-scroll-body');
+      if (_sc) _sc.scrollTop = 0;
     }
     function openScheduleModalForDraft(listId, editingEnd) {
       const d = getDraft(listId);
@@ -4591,6 +4747,8 @@
       };
       renderScheduleModal();
       document.getElementById('modal-schedule').classList.remove('hidden');
+      const _sc = document.getElementById('sched-scroll-body');
+      if (_sc) _sc.scrollTop = 0;
     }
     function openScheduleModalForBulk(editingEnd, applyOnSave = false) {
       let startDate = bulkDraftSchedule.startDate || '';
@@ -4609,6 +4767,8 @@
       };
       renderScheduleModal();
       document.getElementById('modal-schedule').classList.remove('hidden');
+      const _sc = document.getElementById('sched-scroll-body');
+      if (_sc) _sc.scrollTop = 0;
     }
     function closeScheduleModal() {
       if (schedCtx && schedCtx.mode === 'newTask') syncNewTaskDetailDraftFromUI();
@@ -4871,10 +5031,12 @@
       const remOffGrid = document.getElementById('sched-rem-offsets-grid');
       if (remOffGrid) {
         const curOffs = Array.isArray(schedCtx.reminderOffsets) ? schedCtx.reminderOffsets : null;
+        const isMuted = Array.isArray(curOffs) && curOffs.length === 0;
         remOffGrid.innerHTML = `<button type="button" onclick="toggleSchedReminderOffset(null)" class="py-1.5 rounded-[7px] text-[11px] font-semibold" style="${!curOffs ? activeBtnStyle : 'background:var(--bg-secondary);'}">既定に従う</button>`
-          + WEB_REMINDER_PRESETS.map(p => {
+          + `<button type="button" onclick="toggleSchedReminderOffset(-1)" class="py-1.5 rounded-[7px] text-[11px] font-semibold" style="${isMuted ? 'background:var(--ios-red); color:#fff;' : 'background:var(--bg-secondary);'}">通知しない</button>`
+          + getAllWebReminderPresets().map(p => {
             const on = !!(curOffs && curOffs.includes(p.min));
-            return `<button type="button" onclick="toggleSchedReminderOffset(${p.min})" class="py-1.5 rounded-[7px] text-[11px] font-semibold" style="${on ? activeBtnStyle : 'background:var(--bg-secondary);'}">${p.label}</button>`;
+            return `<button type="button" onclick="toggleSchedReminderOffset(${p.min})" class="py-1.5 rounded-[7px] text-[11px] font-semibold truncate px-0.5" style="${on ? activeBtnStyle : 'background:var(--bg-secondary);'}">${escapeHtml(p.label)}</button>`;
           }).join('');
       }
 
@@ -5082,6 +5244,27 @@
       return best;
     }
     function pickBestDistinctColorForModal() { selectedListColor = pickBestDistinctColor(editingListId); renderColorPaletteGrid(); }
+    function addCustomTabColorFromModal() {
+      const inp = document.getElementById('custom-list-color-input');
+      const hex = (inp?.value || '').trim().toLowerCase();
+      if (!/^#[0-9a-f]{6}$/.test(hex)) return;
+      const list = Array.isArray(state.prefs.customTabColors) ? [...state.prefs.customTabColors] : [];
+      if (!list.includes(hex)) {
+        list.push(hex);
+        state.prefs.customTabColors = list;
+        savePrefs();
+        if (state.prefs.syncSettings) persistData();
+      }
+      selectedListColor = hex;
+      renderColorPaletteGrid();
+    }
+    function removeCustomTabColorWeb(hex) {
+      state.prefs.customTabColors = (state.prefs.customTabColors || []).filter(c => c.toLowerCase() !== hex.toLowerCase());
+      if (selectedListColor.toLowerCase() === hex.toLowerCase()) selectedListColor = pickBestDistinctColor(editingListId);
+      savePrefs();
+      if (state.prefs.syncSettings) persistData();
+      renderColorPaletteGrid();
+    }
     function renderColorPaletteGrid() {
       const excludeUsed = document.getElementById('chk-exclude-used').checked;
       const avoidSimilar = document.getElementById('chk-avoid-similar').checked;
@@ -5092,7 +5275,18 @@
         const filtered = list.filter(p => p.id === selectedListColor || used.every(u => colorDist(p.hex, getColorHex(u)) >= 145));
         if (filtered.length >= 3) list = filtered;
       }
-      document.getElementById('list-color-grid').innerHTML = list.map(p => {
+      const customColors = Array.isArray(state.prefs.customTabColors) ? state.prefs.customTabColors : [];
+      const customHtml = customColors.map(hex => {
+        const sel = selectedListColor.toLowerCase() === hex.toLowerCase();
+        return `<div class="relative flex items-center gap-1 px-2 py-1.5 rounded-[9px] border-[1.5px] transition ${sel ? 'font-semibold' : 'surface-secondary border-transparent'}" style="${sel ? `background:${hex}20; border-color:${hex};` : ''}">
+          <button type="button" onclick="selectedListColor='${hex}'; renderColorPaletteGrid();" class="flex items-center gap-1.5 flex-1 min-w-0 text-left">
+            <span class="w-3 h-3 rounded-full shrink-0" style="background:${hex};"></span>
+            <span class="truncate text-[10px] tabular">${hex.toUpperCase()}</span>
+          </button>
+          <button type="button" onclick="removeCustomTabColorWeb('${hex}')" class="text-tert hover:text-red-500 text-[11px] leading-none px-0.5" title="カスタムカラーを削除">×</button>
+        </div>`;
+      }).join('');
+      document.getElementById('list-color-grid').innerHTML = customHtml + list.map(p => {
         const sel = p.id === selectedListColor;
         return `<button type="button" onclick="selectedListColor='${p.id}'; renderColorPaletteGrid();" class="flex items-center gap-1.5 px-2 py-1.5 rounded-[9px] border-[1.5px] text-left transition ${sel ? 'font-semibold' : 'surface-secondary border-transparent'}" style="${sel ? `background:${p.hex}20; border-color:${p.hex};` : ''}">
           <span class="w-3 h-3 rounded-full shrink-0" style="background:${p.hex};"></span>
@@ -5288,6 +5482,8 @@
       document.getElementById('set-global-sort-enabled').checked = !!state.prefs.globalSortEnabled;
       document.getElementById('set-global-sort-mode').value = state.prefs.globalSortMode || 'manual';
       document.getElementById('set-global-sort-wrap').classList.toggle('hidden', !state.prefs.globalSortEnabled);
+      const keepDoneChk = document.getElementById('set-keep-completed-bottom');
+      if (keepDoneChk) keepDoneChk.checked = !!state.prefs.keepCompletedAtBottom;
       document.getElementById('set-hide-done').checked = state.prefs.hideCompleted;
       document.getElementById('set-density').value = state.prefs.density;
       document.getElementById('set-density-val').textContent = `${state.prefs.density}%`;
@@ -5667,28 +5863,60 @@
       tabReorderDragIdx = null;
       reorderTodoLists(src, insertAt);
     }
+    function toggleListHiddenWeb(listId) {
+      const l = todoLists().find(x => x.id === listId);
+      if (!l) return;
+      pushHistory();
+      l.isHidden = !l.isHidden;
+      persistData(); renderAll(); renderTabReorderList();
+    }
+    function archiveListWeb(listId) {
+      const l = todoLists().find(x => x.id === listId);
+      if (!l) return;
+      pushHistory();
+      l.isArchived = true;
+      persistData(); renderAll(); renderTabReorderList();
+      showToastWithUndo(`「${l.title}」をアーカイブしました`, handleUndo, 'bottom-right');
+    }
+    function restoreArchivedListWeb(listId) {
+      const l = todoLists().find(x => x.id === listId);
+      if (!l) return;
+      pushHistory();
+      l.isArchived = false;
+      l.isHidden = false;
+      state.activeTodoId = l.id;
+      persistData(); renderAll(); renderTabReorderList();
+      showToast(`「${l.title}」を復元しました`, 'success', 'bottom-right');
+    }
     function renderTabReorderList() {
       const box = document.getElementById('tab-reorder-list');
       if (!box) return;
-      const lists = todoLists();
-      if (!lists.length) {
-        box.innerHTML = `<div class="ios-row justify-center text-sec text-[12px]">タブがありません</div>`;
-        return;
-      }
-      box.innerHTML = lists.map((l, idx) => {
+      const lists = todoLists().filter(l => !l.isArchived);
+      const archived = archivedTodoLists();
+      const activeHtml = lists.length ? lists.map((l, idx) => {
         const hex = getColorHex(l.color);
         return `
         <div data-tr-idx="${idx}" draggable="true" ondragstart="onTabReorderDragStart(event,${idx})" ondragend="onTabReorderDragEnd(event)" ondragover="onTabReorderDragOver(event,${idx})" ondragleave="onTabReorderDragLeave(event)" ondrop="onTabReorderDrop(event,${idx})" class="ios-row gap-2 cursor-grab active:cursor-grabbing">
           <span class="text-tert text-[13px] select-none shrink-0" title="ドラッグで並べ替え">≡</span>
           <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${hex};"></span>
-          <span class="font-semibold text-[13px] flex-1 truncate">${escapeHtml(l.title)}</span>
+          <span class="font-semibold text-[13px] flex-1 truncate ${l.isHidden ? 'text-tert' : ''}">${escapeHtml(l.title)}</span>
           <span class="text-[11px] text-sec tabular shrink-0">${(l.tasks || []).length}件</span>
-          <div class="flex items-center gap-0.5 shrink-0">
-            <button type="button" onclick="reorderTodoLists(${idx},${idx - 1})" ${idx === 0 ? 'disabled' : ''} class="w-6 h-6 rounded-[6px] surface-secondary text-[11px] font-bold disabled:opacity-25 flex items-center justify-center" title="上へ">↑</button>
-            <button type="button" onclick="reorderTodoLists(${idx},${idx + 1})" ${idx === lists.length - 1 ? 'disabled' : ''} class="w-6 h-6 rounded-[6px] surface-secondary text-[11px] font-bold disabled:opacity-25 flex items-center justify-center" title="下へ">↓</button>
-          </div>
+          <button type="button" onclick="archiveListWeb('${l.id}')" class="px-1.5 h-6 rounded-[6px] surface-secondary text-[10px] font-semibold text-sec shrink-0" title="アーカイブ">アーカイブ</button>
+          <input type="checkbox" class="ios-switch shrink-0" ${!l.isHidden ? 'checked' : ''} onchange="toggleListHiddenWeb('${l.id}')" title="表示・非表示" />
         </div>`;
-      }).join('');
+      }).join('') : `<div class="ios-row justify-center text-sec text-[12px]">タブがありません</div>`;
+      const archivedHtml = archived.length ? `
+        <div class="px-3 pt-3 pb-1 text-[11px] font-semibold text-sec hairline-soft-t">アーカイブ済みタブ</div>
+        ${archived.map(l => {
+          const hex = getColorHex(l.color);
+          return `<div class="ios-row gap-2">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 opacity-60" style="background:${hex};"></span>
+            <span class="text-[13px] text-sec flex-1 truncate">${escapeHtml(l.title)}</span>
+            <span class="text-[11px] text-sec tabular shrink-0">${(l.tasks || []).length}件</span>
+            <button type="button" onclick="restoreArchivedListWeb('${l.id}')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-semibold shrink-0" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">元に戻す</button>
+          </div>`;
+        }).join('')}` : '';
+      box.innerHTML = activeHtml + archivedHtml;
     }
     function showSettingInfoTooltip(targetEl) {
       const tip = document.getElementById('setting-info-tooltip');
@@ -5759,7 +5987,7 @@
       savePrefs();
       persistData();
       renderAll();
-      const labels = { manual: '手動', incompleteFirst: '未完了を上に', dueDateAsc: '終了日順', startDateAsc: '開始日順', alphabetical: '名前順' };
+      const labels = { manual: '手動', incompleteFirst: '未完了を上に', dueDateAsc: '終了日順', startDateAsc: '開始日順', startThenDue: '開始日→終了日', dueThenStart: '終了日→開始日', alphabetical: '名前順' };
       const msg = `全タブの並び順を「${labels[mode] || mode}」に${showResetToast ? 'リセットしました' : '設定しました'}`;
       showToast(msg, 'success', 'bottom-right');
     }
@@ -5786,6 +6014,9 @@
       if (typeof s.parentCompleteSubtaskBehavior === 'string' && state.prefs.parentCompleteSubtaskBehavior !== s.parentCompleteSubtaskBehavior) return true;
       if (typeof s.globalSortEnabled === 'boolean' && state.prefs.globalSortEnabled !== s.globalSortEnabled) return true;
       if (typeof s.globalSortMode === 'string' && state.prefs.globalSortMode !== s.globalSortMode) return true;
+      if (typeof s.keepCompletedAtBottom === 'boolean' && !!state.prefs.keepCompletedAtBottom !== s.keepCompletedAtBottom) return true;
+      if (Array.isArray(s.customTabColors) && JSON.stringify(state.prefs.customTabColors || []) !== JSON.stringify(s.customTabColors)) return true;
+      if (Array.isArray(s.customReminderOffsets) && JSON.stringify(state.prefs.customReminderOffsets || []) !== JSON.stringify(s.customReminderOffsets)) return true;
       if (Array.isArray(s.quickDateOptions) && s.quickDateOptions.length > 0) {
         if (JSON.stringify(getQuickDateOptions()) !== JSON.stringify(s.quickDateOptions)) return true;
       }
@@ -5822,6 +6053,9 @@
           if (typeof s.parentCompleteSubtaskBehavior === 'string') state.prefs.parentCompleteSubtaskBehavior = s.parentCompleteSubtaskBehavior;
           if (typeof s.globalSortEnabled === 'boolean') state.prefs.globalSortEnabled = s.globalSortEnabled;
           if (typeof s.globalSortMode === 'string') state.prefs.globalSortMode = s.globalSortMode;
+          if (typeof s.keepCompletedAtBottom === 'boolean') state.prefs.keepCompletedAtBottom = s.keepCompletedAtBottom;
+          if (Array.isArray(s.customTabColors)) state.prefs.customTabColors = s.customTabColors;
+          if (Array.isArray(s.customReminderOffsets)) state.prefs.customReminderOffsets = s.customReminderOffsets;
           if (Array.isArray(s.quickDateOptions) && s.quickDateOptions.length > 0) state.prefs.quickDateOptions = s.quickDateOptions;
           if (s.notificationTemplates && typeof s.notificationTemplates === 'object') {
             state.prefs.notificationTemplates = { ...DEFAULT_NOTIFICATION_TEMPLATES, ...s.notificationTemplates };
@@ -5879,6 +6113,14 @@
       document.getElementById('set-density-val').textContent = `${state.prefs.density}%`;
       state.prefs.columnWidth = Number(document.getElementById('set-colwidth').value);
       document.getElementById('set-colwidth-val').textContent = `${state.prefs.columnWidth}px`;
+      const keepDoneEl = document.getElementById('set-keep-completed-bottom');
+      if (keepDoneEl) {
+        const prevKeep = !!state.prefs.keepCompletedAtBottom;
+        state.prefs.keepCompletedAtBottom = keepDoneEl.checked;
+        if (state.prefs.keepCompletedAtBottom && !prevKeep) {
+          todoLists().forEach(l => applySortIfNeeded(l));
+        }
+      }
       state.prefs.excludeUsedColors = document.getElementById('set-exclude-used').checked;
       state.prefs.avoidSimilarColors = document.getElementById('set-avoid-similar').checked;
       todoLists().forEach(l => { l.hideCompleted = state.prefs.hideCompleted; l.taskDensity = state.prefs.density; });
