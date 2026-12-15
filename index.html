@@ -3708,7 +3708,7 @@
           <span class="text-tert text-[13px] select-none shrink-0" title="ドラッグで並べ替え">≡</span>
           ${isRenaming
             ? `<input id="qd-rename-input" type="text" value="${escapeHtml(o.label)}" onblur="commitRenameQuickDateOptionWeb('${escapeHtml(o.id)}', this.value)" onkeydown="handleQdRenameKeydown(event,'${escapeHtml(o.id)}')" class="w-24 h-7 px-2 rounded-[7px] surface-secondary text-[13px] font-bold outline-none" />`
-            : `<button type="button" onclick="startRenameQuickDateOptionWeb('${escapeHtml(o.id)}')" class="flex items-center gap-1 min-w-[52px] text-left group shrink-0" title="クリックで表示名を変更"><span class="font-bold text-[13px]">${escapeHtml(o.label)}</span><svg class="w-3 h-3 text-tert opacity-70 group-hover:opacity-100 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>`}
+            : `<span class="font-bold text-[13px] min-w-[48px] truncate">${escapeHtml(o.label)}</span>`}
           <div class="flex-1"></div>
           <div class="flex items-center gap-0.5 shrink-0 mr-1">
             <button type="button" onclick="moveQuickDateOptionWeb(${idx},-1)" ${idx === 0 ? 'disabled' : ''} class="w-5 h-6 rounded-[5px] surface-secondary text-[10px] font-bold disabled:opacity-25 flex items-center justify-center" title="上へ">↑</button>
@@ -3716,6 +3716,9 @@
           </div>
           <button type="button" onclick="toggleQuickDateOptionFlag('${escapeHtml(o.id)}','showInQuickMenu')" class="px-2 py-1 rounded-[7px] text-[11px] font-semibold whitespace-nowrap shrink-0" style="${o.showInQuickMenu ? activeSt : inactiveSt}">クイック</button>
           <button type="button" onclick="toggleQuickDateOptionFlag('${escapeHtml(o.id)}','showInDateEditor')" class="px-2 py-1 rounded-[7px] text-[11px] font-semibold whitespace-nowrap shrink-0" style="${o.showInDateEditor ? activeSt : inactiveSt}">日時編集</button>
+          <button type="button" onclick="startRenameQuickDateOptionWeb('${escapeHtml(o.id)}')" class="w-6 h-6 rounded-[6px] surface-secondary shrink-0 flex items-center justify-center text-sec hover:text-primary" title="表示名を変更">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
           ${o.isCustom
             ? `<button type="button" onclick="deleteQuickDateOptionWeb('${escapeHtml(o.id)}')" class="w-6 h-6 shrink-0 flex items-center justify-center text-[13px] font-bold" style="color: var(--ios-red);" title="削除">×</button>`
             : `<span class="w-6 h-6 shrink-0 inline-block" aria-hidden="true"></span>`}
@@ -4073,7 +4076,7 @@
           const on = remOffsets.includes(p.min);
           return `<div class="relative">
             <button type="button" onclick="toggleWebReminderOffset(${p.min})" class="w-full py-1.5 rounded-[7px] text-[11px] font-semibold truncate px-1" style="${on ? 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);' : 'background:var(--bg-secondary);'}">${escapeHtml(p.label)}</button>
-            ${p.isCustom ? `<button type="button" onclick="removeCustomReminderOffsetWeb(${p.min})" class="absolute -top-1 -right-1 w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center leading-none" style="background: rgba(255,59,48,0.20); color: var(--ios-red); border: 1px solid var(--bg-surface);" title="削除">×</button>` : ''}
+            ${p.isCustom ? `<button type="button" onclick="removeCustomReminderOffsetWeb(${p.min})" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center leading-none" style="background: var(--ios-red); color: #fff; border: 1.5px solid var(--bg-surface);" title="削除">×</button>` : ''}
           </div>`;
         }).join('');
       }
@@ -5041,7 +5044,7 @@
             const on = !!(curOffs && curOffs.includes(p.min));
             return `<div class="relative">
               <button type="button" onclick="toggleSchedReminderOffset(${p.min})" class="w-full py-1.5 rounded-[7px] text-[11px] font-semibold truncate px-0.5" style="${on ? activeBtnStyle : 'background:var(--bg-secondary);'}">${escapeHtml(p.label)}</button>
-              ${p.isCustom ? `<button type="button" onclick="removeCustomReminderOffsetWeb(${p.min})" class="absolute -top-1 -right-1 w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center leading-none" style="background: rgba(255,59,48,0.20); color: var(--ios-red); border: 1px solid var(--bg-surface);" title="削除">×</button>` : ''}
+              ${p.isCustom ? `<button type="button" onclick="removeCustomReminderOffsetWeb(${p.min})" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center leading-none" style="background: var(--ios-red); color: #fff; border: 1.5px solid var(--bg-surface);" title="削除">×</button>` : ''}
             </div>`;
           }).join('');
       }
@@ -5910,6 +5913,15 @@
       persistData(); renderAll(); renderTabReorderList();
       showToast(`「${l.title}」を復元しました`, 'success', 'bottom-right');
     }
+    function deleteArchivedListWeb(listId) {
+      const idx = state.items.findIndex(x => x.type === 'todo' && x.id === listId);
+      if (idx < 0) return;
+      const name = state.items[idx].title || 'タブ';
+      pushHistory();
+      state.items.splice(idx, 1);
+      persistData(); renderAll(); renderTabReorderList();
+      showToastWithUndo(`「${name}」を削除しました`, handleUndo, 'bottom-right');
+    }
     function renderTabReorderList() {
       const box = document.getElementById('tab-reorder-list');
       if (!box) return;
@@ -5925,8 +5937,11 @@
             <span class="font-semibold text-[13px] truncate ${l.isHidden ? 'text-tert' : ''}">${escapeHtml(l.title)}</span>
           </button>
           <span class="w-10 text-right text-[11px] text-sec tabular shrink-0">${(l.tasks || []).length}件</span>
+          <button type="button" onclick="closeTabReorderModal(); openListModal('${l.id}');" class="w-7 h-7 rounded-[7px] surface-secondary flex items-center justify-center text-sec hover:text-primary shrink-0" title="タブを編集">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
           <input type="checkbox" class="ios-switch shrink-0" ${!l.isHidden ? 'checked' : ''} onchange="toggleListHiddenWeb('${l.id}')" title="表示・非表示" />
-          <button type="button" onclick="archiveListWeb('${l.id}')" class="w-[62px] h-6 rounded-[6px] surface-secondary text-[10px] font-semibold text-sec shrink-0 text-center" title="アーカイブ">アーカイブ</button>
+          <button type="button" onclick="archiveListWeb('${l.id}')" class="w-[62px] h-7 rounded-[7px] surface-secondary text-[10px] font-semibold text-sec shrink-0 text-center" title="アーカイブ">アーカイブ</button>
         </div>`;
       }).join('') : `<div class="ios-row justify-center text-sec text-[12px]">タブがありません</div>`;
       const archivedHtml = archived.length ? `
@@ -5937,7 +5952,10 @@
             <span class="w-2.5 h-2.5 rounded-full shrink-0 opacity-60" style="background:${hex};"></span>
             <span class="text-[13px] text-sec flex-1 truncate">${escapeHtml(l.title)}</span>
             <span class="w-10 text-right text-[11px] text-sec tabular shrink-0">${(l.tasks || []).length}件</span>
-            <button type="button" onclick="restoreArchivedListWeb('${l.id}')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-semibold shrink-0" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">元に戻す</button>
+            <button type="button" onclick="restoreArchivedListWeb('${l.id}')" class="px-2.5 h-7 rounded-[7px] text-[11px] font-semibold shrink-0" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">元に戻す</button>
+            <button type="button" onclick="deleteArchivedListWeb('${l.id}')" class="w-7 h-7 rounded-[7px] flex items-center justify-center shrink-0" style="background: rgba(255,59,48,0.12); color: var(--ios-red);" title="完全に削除">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+            </button>
           </div>`;
         }).join('')}` : '';
       box.innerHTML = activeHtml + archivedHtml;
