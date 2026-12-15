@@ -885,7 +885,6 @@
                 <span class="flex items-center">共通の並び順<span class="info-tip-icon" data-tip="全タブ共通で適用する並び替え基準を選びます。">i</span></span>
                 <select id="set-global-sort-mode" onchange="onChangeGlobalSortModeUI()" class="bg-transparent text-sec text-[14px] outline-none text-right">
                   <option value="manual">手動</option>
-                  <option value="incompleteFirst">未完了を上に</option>
                   <option value="dueDateAsc">終了日順</option>
                   <option value="startDateAsc">開始日順</option>
                   <option value="startThenDue">開始日→終了日</option>
@@ -1064,7 +1063,7 @@
   </div>
 
   <!-- 5. クイック日程ポップオーバー（開始日→終了日→下にカレンダー設定） -->
-  <div id="quick-date-popover" class="hidden fixed z-50 surface rounded-[14px] hairline p-1.5 w-52 text-[13px] space-y-0.5" style="box-shadow: 0 12px 32px rgba(0,0,0,0.18);"></div>
+  <div id="quick-date-popover" class="hidden fixed z-50 surface rounded-[14px] hairline p-1.5 w-52 text-[13px] space-y-0.5" style="box-shadow: 0 12px 32px rgba(0,0,0,0.18);" onclick="event.stopPropagation()"></div>
   <div id="setting-info-tooltip" class="hidden"></div>
 
   <!-- 6. アカウント設定・ログインモーダル（Enterキー認証対応・iOS Form調） -->
@@ -1936,8 +1935,9 @@
       );
     }
     function ensureActiveTab() {
-      const allIds = [...enabledSmartTabs().map(s => s.id), ...todoLists().map(l => l.id)];
-      if (!allIds.includes(state.activeTodoId)) state.activeTodoId = todoLists()[0]?.id || allIds[0] || '';
+      const vis = visibleTodoLists();
+      const allIds = [...enabledSmartTabs().map(s => s.id), ...vis.map(l => l.id)];
+      if (!allIds.includes(state.activeTodoId)) state.activeTodoId = vis[0]?.id || allIds[0] || '';
     }
     function applyInitialTabSetting() {
       const allIds = [...enabledSmartTabs().map(s => s.id), ...todoLists().map(l => l.id)];
@@ -2813,7 +2813,6 @@
                 <div class="flex items-center gap-1 shrink-0">
                   <select onchange="setSmartSortMode('${st.id}', this.value)" class="text-[11px] font-medium surface rounded-[7px] px-1.5 py-1 outline-none hairline" title="並べ替え">
                     <option value="manual" ${smartSortMode === 'manual' ? 'selected' : ''}>手動</option>
-                    <option value="incompleteFirst" ${smartSortMode === 'incompleteFirst' ? 'selected' : ''}>未完了を上に</option>
                     <option value="dueDateAsc" ${smartSortMode === 'dueDateAsc' ? 'selected' : ''}>終了日順</option>
                     <option value="startDateAsc" ${smartSortMode === 'startDateAsc' ? 'selected' : ''}>開始日順</option>
                     <option value="startThenDue" ${smartSortMode === 'startThenDue' ? 'selected' : ''}>開始日→終了日</option>
@@ -2859,7 +2858,6 @@
                 <div class="flex items-center gap-1 shrink-0">
                   <select onchange="setListSortMode('${list.id}', this.value)" class="text-[11px] font-medium surface rounded-[7px] px-1.5 py-1 outline-none hairline" title="並べ替え">
                     <option value="manual" ${sortMode === 'manual' ? 'selected' : ''}>手動</option>
-                    <option value="incompleteFirst" ${sortMode === 'incompleteFirst' ? 'selected' : ''}>未完了を上に</option>
                     <option value="dueDateAsc" ${sortMode === 'dueDateAsc' ? 'selected' : ''}>終了日順</option>
                     <option value="startDateAsc" ${sortMode === 'startDateAsc' ? 'selected' : ''}>開始日順</option>
                     <option value="startThenDue" ${sortMode === 'startThenDue' ? 'selected' : ''}>開始日→終了日</option>
@@ -3303,7 +3301,7 @@
     function renderMobileTabs() {
       const strip = document.getElementById('mobile-tabs-strip');
       if (!strip) return;
-      const smarts = enabledSmartTabs(), lists = todoLists();
+      const smarts = enabledSmartTabs(), lists = visibleTodoLists();
       strip.innerHTML = [
         ...smarts.map(st => {
           const active = state.activeTodoId === st.id;
@@ -3422,10 +3420,8 @@
       const iso = computeQuickDateOptionIso(opt, baseIso);
       if (quickPopCtx.isDueSide) {
         quickPopCtx.dueDate = iso;
-        if (quickPopCtx.startDate && quickPopCtx.startDate > iso) quickPopCtx.startDate = iso;
       } else {
         quickPopCtx.startDate = iso;
-        if (quickPopCtx.dueDate && quickPopCtx.dueDate < iso) quickPopCtx.dueDate = iso;
       }
       renderQuickDatePopoverContent();
     }
@@ -3438,8 +3434,11 @@
     function commitQuickPopoverDates() {
       if (!quickPopCtx) return;
       const s = quickPopCtx.startDate || '';
-      let d = quickPopCtx.dueDate || '';
-      if (s && d && d < s) d = s;
+      const d = quickPopCtx.dueDate || '';
+      if (s && d && s > d) {
+        showToast('開始日時は終了日時以前を指定してください', 'warning');
+        return;
+      }
       if (quickPopCtx.isDraft) {
         const dr = getDraft(quickPopCtx.listId);
         dr.startDate = s;
@@ -3473,18 +3472,18 @@
       const activeStyle = 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);';
       const inactiveStyle = 'background:var(--bg-secondary); color:var(--text-primary);';
       const detailCall = quickPopCtx.isDraft
-        ? `closeQuickDatePopover(); openScheduleModalForDraft('${quickPopCtx.listId}', true)`
-        : `closeQuickDatePopover(); openScheduleModalForTask('${quickPopCtx.listId}','${quickPopCtx.taskId}','${quickPopCtx.subId}')`;
+        ? `event.stopPropagation(); closeQuickDatePopover(); openScheduleModalForDraft('${quickPopCtx.listId}', true)`
+        : `event.stopPropagation(); closeQuickDatePopover(); openScheduleModalForTask('${quickPopCtx.listId}','${quickPopCtx.taskId}','${quickPopCtx.subId}')`;
 
       pop.style.width = '276px';
       pop.innerHTML = `
         <div class="p-1.5 space-y-2" onclick="event.stopPropagation()">
           <div class="grid grid-cols-2 gap-1.5">
-            <button type="button" onclick="setQuickPopoverSide(false)" class="py-1.5 px-2 rounded-[8px] text-center transition" style="${!isDue ? activeStyle : inactiveStyle}">
+            <button type="button" onclick="event.stopPropagation(); setQuickPopoverSide(false)" class="py-1.5 px-2 rounded-[8px] text-center transition" style="${!isDue ? activeStyle : inactiveStyle}">
               <div class="text-[11px] font-bold">開始日</div>
               <div class="text-[10px] opacity-80 tabular truncate">${escapeHtml(fmtJaDate(quickPopCtx.startDate) || '未設定')}</div>
             </button>
-            <button type="button" onclick="setQuickPopoverSide(true)" class="py-1.5 px-2 rounded-[8px] text-center transition" style="${isDue ? activeStyle : inactiveStyle}">
+            <button type="button" onclick="event.stopPropagation(); setQuickPopoverSide(true)" class="py-1.5 px-2 rounded-[8px] text-center transition" style="${isDue ? activeStyle : inactiveStyle}">
               <div class="text-[11px] font-bold">終了日</div>
               <div class="text-[10px] opacity-80 tabular truncate">${escapeHtml(fmtJaDate(quickPopCtx.dueDate) || '未設定')}</div>
             </button>
@@ -3493,7 +3492,7 @@
             ${opts.length ? opts.map(o => {
               const pIso = computeQuickDateOptionIso(o, baseIso);
               const sel = o.presetKey !== 'relative' && baseIso && baseIso === pIso;
-              return `<button type="button" onclick="applyQuickPopoverOption('${escapeHtml(o.id)}')" class="py-1.5 px-1 rounded-[8px] hover:opacity-80 text-center" style="${sel ? activeStyle : inactiveStyle}">
+              return `<button type="button" onclick="event.stopPropagation(); applyQuickPopoverOption('${escapeHtml(o.id)}')" class="py-1.5 px-1 rounded-[8px] hover:opacity-80 text-center" style="${sel ? activeStyle : inactiveStyle}">
                 <div class="text-[12px] font-bold truncate">${escapeHtml(o.label)}</div>
                 <div class="text-[10px] ${sel ? 'opacity-80' : 'text-sec'} tabular truncate">${escapeHtml(fmtJaDate(pIso) || '')}</div>
               </button>`;
@@ -3501,9 +3500,9 @@
           </div>
           <button type="button" onclick="${detailCall}" class="w-full py-1.5 rounded-[8px] surface-secondary text-[11px] font-semibold">時間・繰り返し・通知の詳細設定</button>
           <div class="flex items-center gap-1.5 pt-1 hairline-soft-t">
-            <button type="button" onclick="clearQuickPopoverDates()" class="px-2 py-1.5 rounded-[8px] text-[11px] font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">クリア</button>
-            <button type="button" onclick="closeQuickDatePopover()" class="px-2.5 py-1.5 rounded-[8px] surface-secondary text-[11px] font-semibold">キャンセル</button>
-            <button type="button" onclick="commitQuickPopoverDates()" class="flex-1 py-1.5 rounded-[8px] text-[12px] font-semibold" style="${activeStyle}">完了</button>
+            <button type="button" onclick="event.stopPropagation(); clearQuickPopoverDates()" class="px-2 py-1.5 rounded-[8px] text-[11px] font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">クリア</button>
+            <button type="button" onclick="event.stopPropagation(); closeQuickDatePopover()" class="px-2.5 py-1.5 rounded-[8px] surface-secondary text-[11px] font-semibold">キャンセル</button>
+            <button type="button" onclick="event.stopPropagation(); commitQuickPopoverDates()" class="flex-1 py-1.5 rounded-[8px] text-[12px] font-semibold" style="${activeStyle}">完了</button>
           </div>
         </div>
       `;
@@ -4021,7 +4020,11 @@
       state.prefs.customReminderOffsets = (state.prefs.customReminderOffsets || []).filter(m => m !== mins);
       state.prefs.webReminderOffsets = getWebReminderOffsets().filter(m => m !== mins);
       if (!state.prefs.webReminderOffsets.length) state.prefs.webReminderOffsets = [0];
+      if (schedCtx && Array.isArray(schedCtx.reminderOffsets)) {
+        schedCtx.reminderOffsets = schedCtx.reminderOffsets.filter(m => m !== mins);
+      }
       savePrefs(); persistData(); syncWebNotifSettingsUI();
+      if (schedCtx) renderScheduleModal();
       showToast(`「${formatReminderOffsetLabel(mins)}」を削除しました`, 'info', 'bottom-right');
     }
     function toggleSchedReminderOffset(minVal) {
@@ -4070,7 +4073,7 @@
           const on = remOffsets.includes(p.min);
           return `<div class="relative">
             <button type="button" onclick="toggleWebReminderOffset(${p.min})" class="w-full py-1.5 rounded-[7px] text-[11px] font-semibold truncate px-1" style="${on ? 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);' : 'background:var(--bg-secondary);'}">${escapeHtml(p.label)}</button>
-            ${p.isCustom ? `<button type="button" onclick="removeCustomReminderOffsetWeb(${p.min})" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-zinc-500 text-white text-[9px] flex items-center justify-center leading-none" title="削除">×</button>` : ''}
+            ${p.isCustom ? `<button type="button" onclick="removeCustomReminderOffsetWeb(${p.min})" class="absolute -top-1 -right-1 w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center leading-none" style="background: rgba(255,59,48,0.20); color: var(--ios-red); border: 1px solid var(--bg-surface);" title="削除">×</button>` : ''}
           </div>`;
         }).join('');
       }
@@ -5036,7 +5039,10 @@
           + `<button type="button" onclick="toggleSchedReminderOffset(-1)" class="py-1.5 rounded-[7px] text-[11px] font-semibold" style="${isMuted ? 'background:var(--ios-red); color:#fff;' : 'background:var(--bg-secondary);'}">通知しない</button>`
           + getAllWebReminderPresets().map(p => {
             const on = !!(curOffs && curOffs.includes(p.min));
-            return `<button type="button" onclick="toggleSchedReminderOffset(${p.min})" class="py-1.5 rounded-[7px] text-[11px] font-semibold truncate px-0.5" style="${on ? activeBtnStyle : 'background:var(--bg-secondary);'}">${escapeHtml(p.label)}</button>`;
+            return `<div class="relative">
+              <button type="button" onclick="toggleSchedReminderOffset(${p.min})" class="w-full py-1.5 rounded-[7px] text-[11px] font-semibold truncate px-0.5" style="${on ? activeBtnStyle : 'background:var(--bg-secondary);'}">${escapeHtml(p.label)}</button>
+              ${p.isCustom ? `<button type="button" onclick="removeCustomReminderOffsetWeb(${p.min})" class="absolute -top-1 -right-1 w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center leading-none" style="background: rgba(255,59,48,0.20); color: var(--ios-red); border: 1px solid var(--bg-surface);" title="削除">×</button>` : ''}
+            </div>`;
           }).join('');
       }
 
@@ -5697,6 +5703,24 @@
         openScheduleModalForBulk(true, true);
         return;
       }
+      if (s && d && (d < s || (d === s && st && dt && dt < st))) {
+        showToast('開始日時は終了日時以前を指定してください', 'warning', 'bottom-right');
+        return;
+      }
+      let hasInvalidOrder = false;
+      todoLists().forEach(l => {
+        (l.tasks || []).forEach(t => {
+          if (bulkSelectedKeys.has(`${l.id}::${t.id}`)) {
+            const effS = s || t.startDate || '';
+            const effD = d || t.dueDate || '';
+            if (effS && effD && effS > effD) hasInvalidOrder = true;
+          }
+        });
+      });
+      if (hasInvalidOrder) {
+        showToast('開始日時は終了日時以前を指定してください', 'warning', 'bottom-right');
+        return;
+      }
       pushHistory();
       let count = 0;
       todoLists().forEach(l => {
@@ -5705,12 +5729,10 @@
             if (s) {
               t.startDate = s;
               if (st) t.startTime = st; else delete t.startTime;
-              if (!d && t.dueDate && t.dueDate < s) { t.dueDate = s; if (t.dueTime && st && t.dueTime < st) t.dueTime = st; }
             }
             if (d) {
               t.dueDate = d;
               if (dt) t.dueTime = dt; else delete t.dueTime;
-              if (!s && t.startDate && t.startDate > d) { t.startDate = d; if (t.startTime && dt && t.startTime > dt) t.startTime = dt; }
             }
             count++;
           }
@@ -5898,11 +5920,13 @@
         return `
         <div data-tr-idx="${idx}" draggable="true" ondragstart="onTabReorderDragStart(event,${idx})" ondragend="onTabReorderDragEnd(event)" ondragover="onTabReorderDragOver(event,${idx})" ondragleave="onTabReorderDragLeave(event)" ondrop="onTabReorderDrop(event,${idx})" class="ios-row gap-2 cursor-grab active:cursor-grabbing">
           <span class="text-tert text-[13px] select-none shrink-0" title="ドラッグで並べ替え">≡</span>
-          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${hex};"></span>
-          <span class="font-semibold text-[13px] flex-1 truncate ${l.isHidden ? 'text-tert' : ''}">${escapeHtml(l.title)}</span>
-          <span class="text-[11px] text-sec tabular shrink-0">${(l.tasks || []).length}件</span>
-          <button type="button" onclick="archiveListWeb('${l.id}')" class="px-1.5 h-6 rounded-[6px] surface-secondary text-[10px] font-semibold text-sec shrink-0" title="アーカイブ">アーカイブ</button>
+          <button type="button" onclick="if(todoLists().find(x=>x.id==='${l.id}')?.isHidden) toggleListHiddenWeb('${l.id}'); closeTabReorderModal(); selectActiveTab('${l.id}', { persist: true, scroll: true, smooth: true });" class="flex items-center gap-2 flex-1 min-w-0 text-left">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${hex};"></span>
+            <span class="font-semibold text-[13px] truncate ${l.isHidden ? 'text-tert' : ''}">${escapeHtml(l.title)}</span>
+          </button>
+          <span class="w-10 text-right text-[11px] text-sec tabular shrink-0">${(l.tasks || []).length}件</span>
           <input type="checkbox" class="ios-switch shrink-0" ${!l.isHidden ? 'checked' : ''} onchange="toggleListHiddenWeb('${l.id}')" title="表示・非表示" />
+          <button type="button" onclick="archiveListWeb('${l.id}')" class="w-[62px] h-6 rounded-[6px] surface-secondary text-[10px] font-semibold text-sec shrink-0 text-center" title="アーカイブ">アーカイブ</button>
         </div>`;
       }).join('') : `<div class="ios-row justify-center text-sec text-[12px]">タブがありません</div>`;
       const archivedHtml = archived.length ? `
@@ -5912,7 +5936,7 @@
           return `<div class="ios-row gap-2">
             <span class="w-2.5 h-2.5 rounded-full shrink-0 opacity-60" style="background:${hex};"></span>
             <span class="text-[13px] text-sec flex-1 truncate">${escapeHtml(l.title)}</span>
-            <span class="text-[11px] text-sec tabular shrink-0">${(l.tasks || []).length}件</span>
+            <span class="w-10 text-right text-[11px] text-sec tabular shrink-0">${(l.tasks || []).length}件</span>
             <button type="button" onclick="restoreArchivedListWeb('${l.id}')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-semibold shrink-0" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">元に戻す</button>
           </div>`;
         }).join('')}` : '';
@@ -6127,17 +6151,7 @@
       applyAppearance(); savePrefs(); persistData(); renderAll();
     }
     function openTabSwitchModal() {
-      const box = document.getElementById('tab-switch-list');
-      const smarts = enabledSmartTabs(), lists = todoLists();
-      box.innerHTML = `
-        ${smarts.length ? `<div><div class="ios-section-title">集約タブ</div><div class="ios-group">${smarts.map(s =>
-          `<button type="button" onclick="closeTabSwitchModal(); selectActiveTab('${s.id}', { persist: false, scroll: true, smooth: true });" class="ios-row w-full text-left"><span class="flex items-center gap-2 font-medium"><span style="color:${s.hex};">${s.svg}</span>${escapeHtml(s.title)}</span><span class="text-sec tabular text-[13px]">${getSmartEntries(s.id).length}件</span></button>`
-        ).join('')}</div></div>` : ''}
-        <div><div class="ios-section-title">すべてのタブ</div><div class="ios-group">${lists.map(l => {
-          const hex = getColorHex(l.color);
-          return `<button type="button" onclick="closeTabSwitchModal(); selectActiveTab('${l.id}', { persist: true, scroll: true, smooth: true });" class="ios-row w-full text-left"><span class="flex items-center gap-2.5 font-medium"><span class="w-2.5 h-2.5 rounded-full" style="background:${hex};"></span>${escapeHtml(l.title)}</span><span class="text-sec tabular text-[13px]">${(l.tasks || []).length}件</span></button>`;
-        }).join('')}</div></div>`;
-      document.getElementById('modal-tab-switch').classList.remove('hidden');
+      openTabReorderModal();
     }
     function closeTabSwitchModal() { document.getElementById('modal-tab-switch').classList.add('hidden'); }
 
