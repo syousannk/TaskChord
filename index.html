@@ -1741,19 +1741,86 @@
       ['btn-undo-pc', 'btn-undo-sp'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = !canU; });
       ['btn-redo-pc', 'btn-redo-sp'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = !canR; });
     }
+    function shortHistoryLabelWeb(raw, limit = 12) {
+      const s = String(raw || '').trim();
+      if (!s) return '無題';
+      return s.length <= limit ? s : (s.slice(0, limit) + '…');
+    }
+    function summarizeHistoryDiffWeb(beforeItems, afterItems) {
+      const bLists = (beforeItems || []).filter(i => i.type === 'todo');
+      const aLists = (afterItems || []).filter(i => i.type === 'todo');
+      const bMap = new Map(bLists.map(l => [l.id, l]));
+      const aMap = new Map(aLists.map(l => [l.id, l]));
+      const addedL = aLists.filter(l => !bMap.has(l.id));
+      if (addedL.length) return addedL.length === 1 ? `タブ「${shortHistoryLabelWeb(addedL[0].title)}」の追加` : `タブ${addedL.length}件の追加`;
+      const removedL = bLists.filter(l => !aMap.has(l.id));
+      if (removedL.length) return removedL.length === 1 ? `タブ「${shortHistoryLabelWeb(removedL[0].title)}」の削除` : `タブ${removedL.length}件の削除`;
+      for (const al of aLists) {
+        const bl = bMap.get(al.id);
+        if (!bl) continue;
+        if (!!bl.isArchived !== !!al.isArchived) return al.isArchived ? `タブ「${shortHistoryLabelWeb(al.title)}」のアーカイブ` : `タブ「${shortHistoryLabelWeb(al.title)}」の復元`;
+        if (!!bl.isHidden !== !!al.isHidden) return `タブ「${shortHistoryLabelWeb(al.title)}」の表示切替`;
+        if (bl.title !== al.title) return 'タブ名変更';
+      }
+      if (bLists.map(l => l.id).join(',') !== aLists.map(l => l.id).join(',')) return 'タブの並べ替え';
+      if (bLists.map(l => l.color).join(',') !== aLists.map(l => l.color).join(',')) return 'タブの配色変更';
+      const bTasks = new Map(), aTasks = new Map();
+      bLists.forEach(l => (l.tasks || []).forEach(t => bTasks.set(t.id, { listId: l.id, task: t })));
+      aLists.forEach(l => (l.tasks || []).forEach(t => aTasks.set(t.id, { listId: l.id, task: t })));
+      const addedT = Array.from(aTasks.values()).filter(x => !bTasks.has(x.task.id));
+      const removedT = Array.from(bTasks.values()).filter(x => !aTasks.has(x.task.id));
+      if (addedT.length && !removedT.length) return addedT.length === 1 ? `「${shortHistoryLabelWeb(addedT[0].task.text)}」の追加` : `タスク${addedT.length}件の追加`;
+      if (removedT.length && !addedT.length) return removedT.length === 1 ? `「${shortHistoryLabelWeb(removedT[0].task.text)}」の削除` : `タスク${removedT.length}件の削除`;
+      const moved = [], doneChg = [], dateChg = [], memoChg = [], textChg = [];
+      let subSummary = '';
+      for (const [id, ap] of aTasks) {
+        const bp = bTasks.get(id);
+        if (!bp) continue;
+        if (bp.listId !== ap.listId) moved.push(ap.task);
+        if (!!bp.task.done !== !!ap.task.done) doneChg.push(ap.task);
+        if ((bp.task.startDate||'') !== (ap.task.startDate||'') || (bp.task.startTime||'') !== (ap.task.startTime||'') || (bp.task.dueDate||'') !== (ap.task.dueDate||'') || (bp.task.dueTime||'') !== (ap.task.dueTime||'')) dateChg.push(ap.task);
+        if ((bp.task.memo||'') !== (ap.task.memo||'')) memoChg.push(ap.task);
+        if ((bp.task.text||'') !== (ap.task.text||'')) textChg.push(ap.task);
+        if (!subSummary && JSON.stringify(bp.task.subtasks || []) !== JSON.stringify(ap.task.subtasks || [])) {
+          const bS = new Map((bp.task.subtasks || []).map(s => [s.id, s]));
+          const aS = new Map((ap.task.subtasks || []).map(s => [s.id, s]));
+          const addS = (ap.task.subtasks || []).find(s => !bS.has(s.id));
+          const remS = (bp.task.subtasks || []).find(s => !aS.has(s.id));
+          const doneS = (ap.task.subtasks || []).find(s => bS.has(s.id) && !!bS.get(s.id).done !== !!s.done);
+          if (addS) subSummary = `子タスク「${shortHistoryLabelWeb(addS.text)}」の追加`;
+          else if (remS) subSummary = `子タスク「${shortHistoryLabelWeb(remS.text)}」の削除`;
+          else if (doneS) subSummary = `子タスク「${shortHistoryLabelWeb(doneS.text)}」の${doneS.done ? '完了' : '未完了'}`;
+          else subSummary = '子タスクの移動・編集';
+        }
+      }
+      if (moved.length) return moved.length === 1 ? `「${shortHistoryLabelWeb(moved[0].text)}」の移動` : `タスク${moved.length}件の移動`;
+      if (doneChg.length) return doneChg.length === 1 ? `「${shortHistoryLabelWeb(doneChg[0].text)}」の${doneChg[0].done ? '完了' : '未完了'}` : `タスク${doneChg.length}件の完了切替`;
+      if (subSummary) return subSummary;
+      if (dateChg.length) return dateChg.length === 1 ? `「${shortHistoryLabelWeb(dateChg[0].text)}」の日時変更` : `タスク${dateChg.length}件の日時変更`;
+      if (memoChg.length) return `「${shortHistoryLabelWeb(memoChg[0].text)}」のメモ編集`;
+      if (textChg.length) return `「${shortHistoryLabelWeb(textChg[0].text)}」の編集`;
+      return 'タスクの移動';
+    }
     function handleUndo() {
       if (!state.undoStack.length) return;
-      state.redoStack.push(JSON.stringify(state.items));
-      state.items = JSON.parse(state.undoStack.pop());
+      const curItems = state.items;
+      const prevItems = JSON.parse(state.undoStack.pop());
+      const summary = summarizeHistoryDiffWeb(prevItems, curItems);
+      state.redoStack.push(JSON.stringify(curItems));
+      state.items = prevItems;
       updateUndoButtons(); persistData(); renderAll();
       if (!document.getElementById('modal-bulk-select')?.classList.contains('hidden')) renderBulkSelectList();
-      showToast('操作を元に戻しました', 'info');
+      showToast(`「${summary}」を元に戻しました`, 'info');
     }
     function handleRedo() {
       if (!state.redoStack.length) return;
-      state.undoStack.push(JSON.stringify(state.items));
-      state.items = JSON.parse(state.redoStack.pop());
-      updateUndoButtons(); persistData(); renderAll(); showToast('操作をやり直しました', 'info');
+      const curItems = state.items;
+      const nextItems = JSON.parse(state.redoStack.pop());
+      const summary = summarizeHistoryDiffWeb(curItems, nextItems);
+      state.undoStack.push(JSON.stringify(curItems));
+      state.items = nextItems;
+      updateUndoButtons(); persistData(); renderAll();
+      showToast(`「${summary}」をやり直しました`, 'info');
     }
 
     function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch (e) {} }
@@ -6187,7 +6254,7 @@
       const resolvedPos = position || (isAnyModalOpenForToast() ? 'bottom-right' : 'center');
       const c = document.getElementById(resolvedPos === 'bottom-right' ? 'toast-container-br' : 'toast-container');
       const el = document.createElement('div');
-      el.className = 'chrome-bar hairline flex items-center gap-2 px-3.5 py-2 rounded-full text-[12px] font-semibold';
+      el.className = 'chrome-bar hairline flex items-center gap-2 px-3.5 py-2 rounded-[14px] text-[12px] font-semibold max-w-[calc(100vw-24px)] break-words';
       el.style.boxShadow = '0 8px 24px rgba(0,0,0,0.16)';
       el.innerHTML = `${toastIconSvg(type)}<span>${escapeHtml(message)}</span>`;
       c.appendChild(el);
