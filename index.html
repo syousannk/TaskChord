@@ -6043,11 +6043,11 @@
             <span class="font-semibold text-[13px] truncate ${l.isHidden ? 'text-tert' : ''}">${escapeHtml(l.title)}</span>
           </button>
           <span class="w-10 text-right text-[11px] text-sec tabular shrink-0">${(l.tasks || []).length}件</span>
-          <input type="checkbox" class="ios-switch shrink-0" ${!l.isHidden ? 'checked' : ''} onchange="toggleListHiddenWeb('${l.id}')" title="表示・非表示" />
           <button type="button" onclick="closeTabReorderModal(); openListModal('${l.id}');" class="w-7 h-7 rounded-[7px] surface-secondary flex items-center justify-center text-sec hover:text-primary shrink-0" title="タブを編集">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
           </button>
           <button type="button" onclick="archiveListWeb('${l.id}')" class="w-[62px] h-7 rounded-[7px] surface-secondary text-[10px] font-semibold text-sec shrink-0 text-center" title="アーカイブ">アーカイブ</button>
+          <input type="checkbox" class="ios-switch shrink-0" ${!l.isHidden ? 'checked' : ''} onchange="toggleListHiddenWeb('${l.id}')" title="表示・非表示" />
         </div>`;
       }).join('') : `<div class="ios-row justify-center text-sec text-[12px]">タブがありません</div>`;
       const archivedHtml = archived.length ? `
