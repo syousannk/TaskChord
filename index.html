@@ -2111,9 +2111,17 @@
       if (!list) return;
       const draft = getDraft(listId);
       const text = (draft.text || '').trim();
-      if (!text) return;
+      if (!text) {
+        showToast('タスク名を入力してください', 'info');
+        return;
+      }
+      const normalizedSubs = (draft.subtasks || []).map(normalizeDraftSub);
+      if (normalizedSubs.some(s => !(s.text || '').trim())) {
+        showToast('子タスク名を入力してください', 'info');
+        return;
+      }
       pushHistory();
-      const subs = (draft.subtasks || []).map(normalizeDraftSub).filter(s => (s.text || '').trim()).map(s => ({
+      const subs = normalizedSubs.map(s => ({
         id: `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
         text: s.text.trim(),
         done: false,
