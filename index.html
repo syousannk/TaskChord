@@ -2290,12 +2290,17 @@
     }
     function duplicateFromScheduleModal() {
       if (!schedCtx || !schedCtx.listId || !schedCtx.taskId) return;
-      const res = duplicateTaskWeb(schedCtx.listId, schedCtx.taskId, schedCtx.subTaskId || '');
-      if (!res) return;
-      schedCtx.taskId = res.taskId;
-      schedCtx.subTaskId = res.subId || '';
+      schedCtx.isCreatingDuplicate = true;
+      const list = todoLists().find(l => l.id === schedCtx.listId);
+      const task = list?.tasks?.find(t => t.id === schedCtx.taskId);
+      const sub = schedCtx.subTaskId ? (task?.subtasks || []).find(s => s.id === schedCtx.subTaskId) : null;
+      schedCtx.attachments = JSON.parse(JSON.stringify((sub || task)?.attachments || []));
+      document.getElementById('sched-duplicate-btn')?.classList.add('hidden');
+      document.getElementById('sched-modal-title').textContent = schedCtx.subTaskId ? '子タスクを複製' : 'タスクを複製';
+      const saveBtn = document.getElementById('sched-save-btn');
+      if (saveBtn) saveBtn.textContent = '複製して保存';
       renderScheduleAttachmentsPreview();
-      showToast('複製しました（複製先を編集中）', 'success', 'bottom-right');
+      showToast('複製モードに切り替えました（保存で追加されます）', 'success', 'bottom-right');
     }
     function adjustCustomRemVal(source, delta) {
       const el = document.getElementById(source === 'settings' ? 'set-custom-rem-val' : 'sched-custom-rem-val');
@@ -2326,7 +2331,7 @@
     }
     function openScheduleAttachmentsModal() {
       if (!schedCtx) return;
-      if (schedCtx.mode === 'detail' && schedCtx.listId && schedCtx.taskId) {
+      if (schedCtx.mode === 'detail' && !schedCtx.isCreatingDuplicate && schedCtx.listId && schedCtx.taskId) {
         openAttachmentsModal(schedCtx.listId, schedCtx.taskId, schedCtx.subTaskId || '');
         return;
       }
@@ -2342,7 +2347,7 @@
       const box = document.getElementById('sched-detail-att-preview');
       if (!titleEl || !box || !schedCtx) return;
       let arr = [];
-      if (schedCtx.mode === 'detail' && schedCtx.listId && schedCtx.taskId) {
+      if (schedCtx.mode === 'detail' && !schedCtx.isCreatingDuplicate && schedCtx.listId && schedCtx.taskId) {
         const task = todoLists().find(l => l.id === schedCtx.listId)?.tasks?.find(t => t.id === schedCtx.taskId);
         const sub = schedCtx.subTaskId ? (task?.subtasks || []).find(s => s.id === schedCtx.subTaskId) : null;
         arr = Array.isArray((sub || task)?.attachments) ? (sub || task).attachments : [];
@@ -2634,6 +2639,7 @@
         if (task.subtasks[idx].text !== trimmed) { pushHistory(); task.subtasks[idx].text = trimmed; persistData(); }
       } else {
         if (task.text !== trimmed) { pushHistory(); task.text = trimmed; applySortIfNeeded(list); persistData(); }
+        else { applySortIfNeeded(list); persistData(); }
       }
       pendingFirebasePayload = null;
       renderAll();
@@ -5671,13 +5677,44 @@
         };
       } else if (schedCtx.mode === 'detail' && detailCtx) {
         const list = todoLists().find(l => l.id === detailCtx.listId);
-        const task = list?.tasks.find(t => t.id === detailCtx.taskId);
+        const tIdx = list?.tasks.findIndex(t => t.id === detailCtx.taskId);
+        const task = (tIdx != null && tIdx >= 0) ? list.tasks[tIdx] : null;
         const target = detailCtx.subId ? task?.subtasks?.find(sub => sub.id === detailCtx.subId) : task;
         if (target) {
           const newTitle = (document.getElementById('detail-title-input')?.value || '').trim();
           const newMemo = getRichMemoHtml('detail-memo-input');
           if (!newTitle) { showToast('タスク名を入力してください', 'warning'); return; }
           pushHistory();
+          if (schedCtx.isCreatingDuplicate) {
+            const copy = JSON.parse(JSON.stringify(target));
+            copy.id = detailCtx.subId ? `sub-${Date.now()}-${Math.floor(Math.random()*900+100)}` : `task-${Date.now()}-${Math.floor(Math.random()*900+100)}`;
+            copy.text = newTitle;
+            copy.done = false;
+            delete copy.spawnedNextId; delete copy.previousRecurrence;
+            if (newMemo) copy.memo = newMemo; else delete copy.memo;
+            copy.startDate = s || undefined;
+            copy.startTime = s && st ? st : undefined;
+            copy.dueDate = d || undefined;
+            copy.dueTime = d && dt ? dt : undefined;
+            if (Array.isArray(schedCtx.reminderOffsets) && schedCtx.reminderOffsets.length) copy.reminderOffsets = [...schedCtx.reminderOffsets]; else delete copy.reminderOffsets;
+            if (schedCtx.reminderTarget) copy.reminderTarget = schedCtx.reminderTarget; else delete copy.reminderTarget;
+            if (rec) copy.recurrence = rec; else delete copy.recurrence;
+            if (Array.isArray(schedCtx.attachments) && schedCtx.attachments.length) copy.attachments = [...schedCtx.attachments]; else delete copy.attachments;
+            if (detailCtx.subId) {
+              const sIdx = task.subtasks.findIndex(x => x.id === detailCtx.subId);
+              task.subtasks.splice(sIdx + 1, 0, copy);
+            } else {
+              copy.subtasks = (copy.subtasks || []).map((sb, i) => ({ ...sb, id: `sub-${Date.now()}-${i}-${Math.floor(Math.random()*900+100)}`, done: false }));
+              list.tasks.splice(tIdx + 1, 0, copy);
+              applySortIfNeeded(list);
+            }
+            persistData();
+            detailCtx = null;
+            closeScheduleModal();
+            renderAll();
+            showToastWithUndo(detailCtx?.subId ? '子タスクを複製しました' : 'タスクを複製しました', handleUndo);
+            return;
+          }
           target.text = newTitle;
           if (newMemo) target.memo = newMemo; else delete target.memo;
           target.startDate = s || undefined;
