@@ -501,7 +501,9 @@
           </div>
           <div id="sched-rem-offsets-grid" class="grid grid-cols-4 gap-1"></div>
           <div class="flex items-center gap-1.5 pt-1">
-            <input id="sched-custom-rem-val" type="number" min="1" max="365" value="45" class="w-16 h-7 px-2 rounded-[7px] surface-secondary text-[12px] font-semibold tabular outline-none text-center" />
+            <button type="button" onclick="adjustCustomRemVal('sched',-1)" class="w-7 h-7 rounded-[7px] surface-secondary font-bold text-[13px]">−</button>
+            <input id="sched-custom-rem-val" type="number" min="1" max="365" value="45" class="w-14 h-7 px-1 rounded-[7px] surface-secondary text-[12px] font-semibold tabular outline-none text-center" />
+            <button type="button" onclick="adjustCustomRemVal('sched',1)" class="w-7 h-7 rounded-[7px] surface-secondary font-bold text-[13px]">＋</button>
             <select id="sched-custom-rem-unit" class="h-7 px-2 rounded-[7px] surface-secondary text-[11px] font-semibold outline-none">
               <option value="1">分前</option>
               <option value="60">時間前</option>
@@ -617,6 +619,7 @@
 
         <div class="flex items-center gap-1.5 pt-1">
           <button id="sched-clear-all-btn" type="button" onclick="clearAllSchedule()" class="px-3 py-2 rounded-[10px] text-xs font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">すべてクリア</button>
+          <button id="sched-duplicate-btn" type="button" onclick="duplicateFromScheduleModal()" class="hidden px-2.5 py-2 rounded-[10px] surface-secondary text-xs font-semibold">複製</button>
           <button id="sched-cancel-btn" type="button" onclick="cancelScheduleModal()" class="px-3 py-2 rounded-[10px] surface-secondary text-sec text-xs font-semibold">キャンセル</button>
           <button id="sched-new-clear-btn" type="button" onclick="clearNewTaskDetailDraft()" class="hidden px-3 py-2 rounded-[10px] text-xs font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">クリア</button>
           <div class="flex-1"></div>
@@ -625,6 +628,34 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- 1.5 添付ファイルモーダル（画像サムネイル・ファイル追加・プレビュー・削除） -->
+  <div id="modal-attachments" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center p-3" onclick="closeAttachmentsModal()">
+    <div class="surface-grouped w-[94vw] max-w-md max-h-[86vh] rounded-[18px] hairline flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+      <div class="px-4 h-11 surface hairline-b flex items-center justify-between shrink-0">
+        <span id="att-modal-title" class="font-semibold text-[14px] truncate">添付ファイル</span>
+        <button type="button" onclick="closeAttachmentsModal()" class="text-[13px] font-semibold text-sec">閉じる</button>
+      </div>
+      <div class="p-3 overflow-y-auto thin-scroll space-y-3 flex-1">
+        <div class="grid grid-cols-2 gap-2">
+          <label class="cursor-pointer h-10 rounded-[10px] text-[12px] font-semibold flex items-center justify-center gap-1.5" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+            <span>画像を追加</span>
+            <input type="file" accept="image/*" class="hidden" onchange="handleAttachmentFileSelect(event, true)" />
+          </label>
+          <label class="cursor-pointer h-10 rounded-[10px] surface text-[12px] font-semibold flex items-center justify-center gap-1.5 hairline">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6M9 15h6"/></svg>
+            <span>ファイルを追加</span>
+            <input type="file" class="hidden" onchange="handleAttachmentFileSelect(event, false)" />
+          </label>
+        </div>
+        <div id="att-modal-body" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </div>
+  <div id="modal-att-preview" class="hidden fixed inset-0 z-[80] bg-black/85 flex items-center justify-center p-4" onclick="document.getElementById('modal-att-preview').classList.add('hidden')">
+    <img id="att-preview-img" src="" alt="" class="max-w-full max-h-[88vh] rounded-[12px] object-contain" onclick="event.stopPropagation()" />
   </div>
 
   <!-- 2. リスト（タブ）作成・編集モーダル（iOSインセットグループ調） -->
@@ -832,7 +863,9 @@
                 </div>
                 <div id="set-web-rem-offsets-grid" class="grid grid-cols-4 gap-1"></div>
                 <div class="flex items-center gap-1.5 pt-1">
-                  <input id="set-custom-rem-val" type="number" min="1" max="365" value="45" class="w-16 h-7 px-2 rounded-[7px] surface-secondary text-[12px] font-semibold tabular outline-none text-center" />
+                  <button type="button" onclick="adjustCustomRemVal('settings',-1)" class="w-7 h-7 rounded-[7px] surface-secondary font-bold text-[13px]">−</button>
+                  <input id="set-custom-rem-val" type="number" min="1" max="365" value="45" class="w-14 h-7 px-1 rounded-[7px] surface-secondary text-[12px] font-semibold tabular outline-none text-center" />
+                  <button type="button" onclick="adjustCustomRemVal('settings',1)" class="w-7 h-7 rounded-[7px] surface-secondary font-bold text-[13px]">＋</button>
                   <select id="set-custom-rem-unit" class="h-7 px-2 rounded-[7px] surface-secondary text-[11px] font-semibold outline-none">
                     <option value="1">分前</option>
                     <option value="60">時間前</option>
@@ -1605,12 +1638,20 @@
       const step = Math.max(1, Number(rule.interval) || 1);
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const hasStart = !!startDate, hasDue = !!dueDate;
-      const anchor = (rule.baseMode === 'completed')
-        ? new Date(today)
-        : (parseIso(dueDate) || parseIso(startDate) || new Date(today));
-      const spanDays = (hasStart && hasDue)
-        ? Math.max(0, Math.round((parseIso(dueDate) - parseIso(startDate)) / 86400000))
+      const startParsed = parseIso(startDate);
+      const dueParsed = parseIso(dueDate);
+      const spanDays = (hasStart && hasDue && startParsed && dueParsed)
+        ? Math.max(0, Math.round((dueParsed - startParsed) / 86400000))
         : 0;
+      const usesWeekdaySearch = (rule.frequency === 'weekly' && Array.isArray(rule.weeklyDays) && rule.weeklyDays.length > 0) || rule.frequency === 'weekdays';
+      let anchor;
+      if (rule.baseMode === 'completed') {
+        anchor = new Date(today);
+      } else if (hasStart && hasDue && startParsed && dueParsed) {
+        anchor = (usesWeekdaySearch && spanDays > 0) ? new Date(dueParsed) : new Date(startParsed);
+      } else {
+        anchor = dueParsed || startParsed || new Date(today);
+      }
 
       let nextAnchor = new Date(anchor);
       if (rule.frequency === 'daily') {
@@ -1663,8 +1704,8 @@
       if (rule.endDate && nextIso > rule.endDate) return null;
 
       if (hasStart && hasDue) {
-        const ns = new Date(nextAnchor); ns.setDate(ns.getDate() - spanDays);
-        return { startDate: toIso(ns), dueDate: nextIso };
+        const nd = new Date(nextAnchor); nd.setDate(nd.getDate() + spanDays);
+        return { startDate: nextIso, dueDate: toIso(nd) };
       } else if (hasStart && !hasDue) {
         return { startDate: nextIso, dueDate: undefined };
       } else {
@@ -2142,11 +2183,12 @@
         dueDate: draft.dueDate || undefined,
         dueTime: draft.dueDate && draft.dueTime ? draft.dueTime : undefined,
         recurrence: (draft.recurrence && draft.recurrence.frequency !== 'none') ? draft.recurrence : undefined,
+        attachments: Array.isArray(draft.attachments) && draft.attachments.length ? draft.attachments : undefined,
         subtasksCollapsed: false, subtasks: subs
       };
       if (state.prefs.insertPos === 'top') list.tasks.unshift(newTask); else list.tasks.push(newTask);
       applySortIfNeeded(list);
-      state.draftNew[listId] = { text: '', memo: '', startDate: '', startTime: '', dueDate: '', dueTime: '', recurrence: null, subtasks: [] };
+      state.draftNew[listId] = { text: '', memo: '', startDate: '', startTime: '', dueDate: '', dueTime: '', recurrence: null, attachments: [], subtasks: [] };
       persistData(); renderAll();
       showToastWithUndo('タスクを追加しました', handleUndo);
     }
@@ -2176,24 +2218,213 @@
         if (nextDates) {
           const nextTask = {
             id: `task-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
-            text: task.text, done: false,
+            text: task.text, memo: task.memo, done: false,
             startDate: nextDates.startDate, startTime: task.startTime,
             dueDate: nextDates.dueDate, dueTime: task.dueTime,
             reminderOffsets: task.reminderOffsets, reminderTarget: task.reminderTarget,
-            recurrence: rule, subtasksCollapsed: task.subtasksCollapsed,
+            recurrence: rule,
+            attachments: Array.isArray(task.attachments) && task.attachments.length ? JSON.parse(JSON.stringify(task.attachments)) : undefined,
+            subtasksCollapsed: task.subtasksCollapsed,
             subtasks: (task.subtasks || []).map(s => ({
               ...s, id: `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`, done: false
             }))
           };
+          task.spawnedNextId = nextTask.id;
+          task.previousRecurrence = rule;
           if (state.prefs.insertPos === 'top') list.tasks.unshift(nextTask); else list.tasks.push(nextTask);
           showToastWithUndo(`次回の繰り返しタスク（${fmtJaDate(nextDates.dueDate || nextDates.startDate)}）を作成しました`, handleUndo);
         } else {
+          task.previousRecurrence = rule;
           showToastWithUndo('繰り返し終了日に達したため繰り返しを終了しました', handleUndo);
         }
+      } else if (!willComplete) {
+        let removedSpawned = false;
+        if (task.spawnedNextId) {
+          const spIdx = list.tasks.findIndex(t => t.id === task.spawnedNextId && !t.done);
+          if (spIdx >= 0) { list.tasks.splice(spIdx, 1); removedSpawned = true; }
+        }
+        if (task.previousRecurrence) task.recurrence = task.previousRecurrence;
+        delete task.spawnedNextId;
+        delete task.previousRecurrence;
+        showToastWithUndo(removedSpawned ? '未完了に戻し、次回の繰り返しタスクを削除しました' : 'タスクを未完了に戻しました', handleUndo);
       } else {
-        showToastWithUndo(willComplete ? 'タスクを完了しました' : 'タスクを未完了に戻しました', handleUndo);
+        showToastWithUndo('タスクを完了しました', handleUndo);
       }
       applySortIfNeeded(list); persistData(); renderAll();
+    }
+    function duplicateTaskWeb(listId, taskId, subId = '') {
+      const list = todoLists().find(l => l.id === listId);
+      const tIdx = list?.tasks?.findIndex(t => t.id === taskId);
+      if (!list || tIdx == null || tIdx < 0) return;
+      pushHistory();
+      if (subId) {
+        const subs = list.tasks[tIdx].subtasks || [];
+        const sIdx = subs.findIndex(s => s.id === subId);
+        if (sIdx < 0) return;
+        const copy = JSON.parse(JSON.stringify(subs[sIdx]));
+        copy.id = `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
+        copy.done = false;
+        delete copy.spawnedNextId; delete copy.previousRecurrence;
+        subs.splice(sIdx + 1, 0, copy);
+        persistData(); renderAll();
+        showToastWithUndo('子タスクを複製しました', handleUndo);
+        return;
+      }
+      const copy = JSON.parse(JSON.stringify(list.tasks[tIdx]));
+      copy.id = `task-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
+      copy.done = false;
+      delete copy.spawnedNextId; delete copy.previousRecurrence;
+      copy.subtasks = (copy.subtasks || []).map((s, i) => ({ ...s, id: `sub-${Date.now()}-${i}-${Math.floor(Math.random() * 900 + 100)}`, done: false }));
+      list.tasks.splice(tIdx + 1, 0, copy);
+      applySortIfNeeded(list); persistData(); renderAll();
+      showToastWithUndo('タスクを複製しました', handleUndo);
+    }
+    function duplicateFromScheduleModal() {
+      if (!schedCtx || !schedCtx.listId || !schedCtx.taskId) return;
+      const { listId, taskId, subTaskId } = schedCtx;
+      closeScheduleModal();
+      duplicateTaskWeb(listId, taskId, subTaskId || '');
+    }
+    function adjustCustomRemVal(source, delta) {
+      const el = document.getElementById(source === 'settings' ? 'set-custom-rem-val' : 'sched-custom-rem-val');
+      const unitEl = document.getElementById(source === 'settings' ? 'set-custom-rem-unit' : 'sched-custom-rem-unit');
+      if (!el) return;
+      const maxV = Number(unitEl?.value) === 1440 ? 365 : 99;
+      const cur = Math.max(1, parseInt(el.value, 10) || 1);
+      el.value = String(Math.max(1, Math.min(maxV, cur + delta)));
+    }
+    let attModalCtx = null;
+    function openAttachmentsModal(listId, taskId, subId = '') {
+      const list = todoLists().find(l => l.id === listId);
+      const task = list?.tasks?.find(t => t.id === taskId);
+      if (!task) return;
+      const sub = subId ? (task.subtasks || []).find(s => s.id === subId) : null;
+      attModalCtx = { kind: 'task', listId, taskId, subId };
+      const t = document.getElementById('att-modal-title');
+      if (t) t.textContent = `${(sub ? sub.text : task.text) || 'タスク'} の添付`;
+      renderAttachmentsModalBody();
+      document.getElementById('modal-attachments')?.classList.remove('hidden');
+    }
+    function openDraftAttachmentsModal(listId) {
+      attModalCtx = { kind: 'draft', listId };
+      const t = document.getElementById('att-modal-title');
+      if (t) t.textContent = '新規タスクの添付ファイル';
+      renderAttachmentsModalBody();
+      document.getElementById('modal-attachments')?.classList.remove('hidden');
+    }
+    function closeAttachmentsModal() {
+      document.getElementById('modal-attachments')?.classList.add('hidden');
+      attModalCtx = null;
+    }
+    function getAttModalArray() {
+      if (!attModalCtx) return [];
+      if (attModalCtx.kind === 'draft') {
+        const d = getDraft(attModalCtx.listId);
+        d.attachments = Array.isArray(d.attachments) ? d.attachments : [];
+        return d.attachments;
+      }
+      const task = todoLists().find(l => l.id === attModalCtx.listId)?.tasks?.find(t => t.id === attModalCtx.taskId);
+      if (!task) return [];
+      if (attModalCtx.subId) {
+        const sub = (task.subtasks || []).find(s => s.id === attModalCtx.subId);
+        if (!sub) return [];
+        sub.attachments = Array.isArray(sub.attachments) ? sub.attachments : [];
+        return sub.attachments;
+      }
+      task.attachments = Array.isArray(task.attachments) ? task.attachments : [];
+      return task.attachments;
+    }
+    function renderAttachmentsModalBody() {
+      const box = document.getElementById('att-modal-body');
+      if (!box) return;
+      const arr = getAttModalArray();
+      if (!arr.length) {
+        box.innerHTML = `<div class="surface rounded-[12px] p-6 text-center text-[12px] text-sec">添付ファイルはありません（画像・書類260KBまで）</div>`;
+        return;
+      }
+      const imgs = arr.filter(a => (a.mimeType || '').startsWith('image/'));
+      const files = arr.filter(a => !(a.mimeType || '').startsWith('image/'));
+      let html = '';
+      if (imgs.length) {
+        html += `<div class="text-[11px] font-semibold text-sec">画像（${imgs.length}件）</div><div class="grid grid-cols-3 gap-2">` +
+          imgs.map(a => `<div class="relative surface rounded-[10px] p-1">
+            <img src="data:${escapeHtml(a.mimeType)};base64,${a.dataBase64}" onclick="previewAttachmentImg('${escapeHtml(a.id)}')" class="w-full h-24 object-cover rounded-[8px] cursor-pointer" />
+            <div class="text-[10px] truncate mt-1 text-center">${escapeHtml(a.name)}</div>
+            <button type="button" onclick="removeAttachmentFromModal('${escapeHtml(a.id)}')" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center" style="background: var(--ios-red);">×</button>
+          </div>`).join('') + `</div>`;
+      }
+      if (files.length) {
+        html += `<div class="text-[11px] font-semibold text-sec">ファイル（${files.length}件）</div><div class="ios-group">` +
+          files.map(a => `<div class="ios-row gap-2">
+            <span class="text-[12px] font-medium truncate flex-1">${escapeHtml(a.name)}</span>
+            <span class="text-[10px] text-sec tabular shrink-0">${((a.sizeBytes || 0) / 1024).toFixed(1)}KB</span>
+            <a download="${escapeHtml(a.name)}" href="data:${escapeHtml(a.mimeType)};base64,${a.dataBase64}" class="px-2 py-1 rounded-[6px] surface-secondary text-[10px] font-semibold shrink-0">保存</a>
+            <button type="button" onclick="removeAttachmentFromModal('${escapeHtml(a.id)}')" class="text-[12px] font-bold px-1" style="color: var(--ios-red);">×</button>
+          </div>`).join('') + `</div>`;
+      }
+      box.innerHTML = html;
+    }
+    function previewAttachmentImg(attId) {
+      const a = getAttModalArray().find(x => x.id === attId);
+      if (!a) return;
+      const img = document.getElementById('att-preview-img');
+      if (img) img.src = `data:${a.mimeType};base64,${a.dataBase64}`;
+      document.getElementById('modal-att-preview')?.classList.remove('hidden');
+    }
+    function removeAttachmentFromModal(attId) {
+      const arr = getAttModalArray();
+      const idx = arr.findIndex(x => x.id === attId);
+      if (idx < 0) return;
+      if (attModalCtx?.kind === 'task') pushHistory();
+      arr.splice(idx, 1);
+      if (attModalCtx?.kind === 'task') persistData();
+      renderAttachmentsModalBody();
+      renderAll();
+    }
+    function handleAttachmentFileSelect(ev, isImgMode) {
+      const file = ev.target?.files?.[0];
+      ev.target.value = '';
+      if (!file) return;
+      const maxBytes = 260 * 1024;
+      const isImg = isImgMode || (file.type || '').startsWith('image/');
+      if (isImg) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1024;
+            const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            let q = 0.72, dataUrl = canvas.toDataURL('image/jpeg', q);
+            while (dataUrl.length * 0.75 > maxBytes && q > 0.2) { q -= 0.15; dataUrl = canvas.toDataURL('image/jpeg', q); }
+            const b64 = dataUrl.split(',')[1] || '';
+            const arr = getAttModalArray();
+            if (attModalCtx?.kind === 'task') pushHistory();
+            arr.push({ id: `att-${Date.now()}-${Math.floor(Math.random()*900+100)}`, name: file.name, mimeType: 'image/jpeg', dataBase64: b64, sizeBytes: Math.round(b64.length * 0.75) });
+            if (attModalCtx?.kind === 'task') persistData();
+            renderAttachmentsModalBody(); renderAll();
+            showToast(`「${file.name}」を添付しました`, 'success', 'bottom-right');
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+        return;
+      }
+      if (file.size > maxBytes) { showToast('ファイルサイズが大きすぎます（260KB以下にしてください）', 'info', 'bottom-right'); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const b64 = String(reader.result || '').split(',')[1] || '';
+        const arr = getAttModalArray();
+        if (attModalCtx?.kind === 'task') pushHistory();
+        arr.push({ id: `att-${Date.now()}-${Math.floor(Math.random()*900+100)}`, name: file.name, mimeType: file.type || 'application/octet-stream', dataBase64: b64, sizeBytes: file.size });
+        if (attModalCtx?.kind === 'task') persistData();
+        renderAttachmentsModalBody(); renderAll();
+        showToast(`「${file.name}」を添付しました`, 'success', 'bottom-right');
+      };
+      reader.readAsDataURL(file);
     }
     function deleteTask(listId, taskId) {
       const list = todoLists().find(l => l.id === listId);
@@ -2300,20 +2531,35 @@
         delete sub.recurrence;
         const nextDates = computeNextOccurrenceDates(rule, sub.startDate, sub.dueDate);
         if (nextDates) {
-          task.subtasks.splice(sIdx + 1, 0, {
+          const nextSub = {
             id: `sub-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
-            text: sub.text, done: false,
+            text: sub.text, memo: sub.memo, done: false,
             startDate: nextDates.startDate, startTime: sub.startTime,
             dueDate: nextDates.dueDate, dueTime: sub.dueTime,
             reminderOffsets: sub.reminderOffsets, reminderTarget: sub.reminderTarget,
-            recurrence: rule
-          });
+            recurrence: rule,
+            attachments: Array.isArray(sub.attachments) && sub.attachments.length ? JSON.parse(JSON.stringify(sub.attachments)) : undefined
+          };
+          sub.spawnedNextId = nextSub.id;
+          sub.previousRecurrence = rule;
+          task.subtasks.splice(sIdx + 1, 0, nextSub);
           showToastWithUndo(`次回の繰り返しサブタスク（${fmtJaDate(nextDates.dueDate || nextDates.startDate)}）を作成しました`, handleUndo);
         } else {
+          sub.previousRecurrence = rule;
           showToastWithUndo('繰り返し終了日に達したため繰り返しを終了しました', handleUndo);
         }
+      } else if (!willComplete) {
+        let removedSpawned = false;
+        if (sub.spawnedNextId) {
+          const spIdx = task.subtasks.findIndex(s => s.id === sub.spawnedNextId && !s.done);
+          if (spIdx >= 0) { task.subtasks.splice(spIdx, 1); removedSpawned = true; }
+        }
+        if (sub.previousRecurrence) sub.recurrence = sub.previousRecurrence;
+        delete sub.spawnedNextId;
+        delete sub.previousRecurrence;
+        showToastWithUndo(removedSpawned ? '未完了に戻し、次回の繰り返しサブタスクを削除しました' : '子タスクを未完了に戻しました', handleUndo);
       } else {
-        showToastWithUndo(willComplete ? '子タスクを完了しました' : '子タスクを未完了に戻しました', handleUndo);
+        showToastWithUndo('子タスクを完了しました', handleUndo);
       }
       persistData(); renderAll();
     }
@@ -2908,11 +3154,11 @@
           }), smartSortMode);
           return `
             <section data-col-id="${st.id}" class="surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
-              <div class="px-3.5 h-10 flex items-center justify-between gap-2 hairline-b shrink-0" style="background:${st.hex}18;">
+              <div class="px-3.5 h-10 flex items-center justify-between gap-2 hairline-b shrink-0 surface">
                 <div class="flex items-center gap-2 min-w-0">
                   <span style="color:${st.hex};">${st.svg}</span>
-                  <span class="font-semibold text-[14px] truncate">${escapeHtml(st.title)}</span>
-                  <span class="text-[11px] font-semibold tabular px-1.5 py-0.5 rounded-full surface" style="color:${st.hex};">${doneCount}/${allEntries.length}</span>
+                  <span class="font-semibold text-[14px] truncate" style="color:${st.hex};">${escapeHtml(st.title)}</span>
+                  <span class="text-[11px] font-semibold tabular px-1.5 py-0.5 rounded-full" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">${doneCount}/${allEntries.length}</span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                   <select onchange="setSmartSortMode('${st.id}', this.value)" class="text-[11px] font-medium surface rounded-[7px] px-1.5 py-1 outline-none hairline" title="並べ替え">
@@ -2953,11 +3199,11 @@
 
           return `
             <section data-col-id="${list.id}" class="relative surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
-              <div class="px-3.5 h-10 flex items-center justify-between gap-2 hairline-b shrink-0" style="background:${hex}1a;">
+              <div class="px-3.5 h-10 flex items-center justify-between gap-2 hairline-b shrink-0 surface">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${hex};"></span>
-                  <span class="font-semibold text-[14px] truncate">${escapeHtml(list.title)}</span>
-                  <span class="text-[11px] font-semibold tabular px-1.5 py-0.5 rounded-full surface" style="color:${hex};">${doneCount}/${(list.tasks || []).length}</span>
+                  <span class="font-semibold text-[14px] truncate" style="color:${hex};">${escapeHtml(list.title)}</span>
+                  <span class="text-[11px] font-semibold tabular px-1.5 py-0.5 rounded-full" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">${doneCount}/${(list.tasks || []).length}</span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                   <select onchange="setListSortMode('${list.id}', this.value)" class="text-[11px] font-medium surface rounded-[7px] px-1.5 py-1 outline-none hairline" title="並べ替え">
@@ -3026,6 +3272,9 @@
                   <button type="button" onclick="openDraftMemoModal('${list.id}')" class="w-8 h-7 rounded-[8px] shrink-0 flex items-center justify-center ${hasVisibleMemoContent(draft.memo) ? '' : 'surface-secondary text-sec'}" style="${hasVisibleMemoContent(draft.memo) ? `background:${hex}1e; color:${hex};` : ''}" title="新規タスクのメモ">
                     <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
                   </button>
+                  <button type="button" onclick="openDraftAttachmentsModal('${list.id}')" class="w-8 h-7 rounded-[8px] shrink-0 flex items-center justify-center ${(draft.attachments && draft.attachments.length) ? '' : 'surface-secondary text-sec'}" style="${(draft.attachments && draft.attachments.length) ? `background:${hex}1e; color:${hex};` : ''}" title="新規タスクにファイルを添付">
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                  </button>
                 </div>
               </div>
               ` : `
@@ -3087,10 +3336,23 @@
               <button type="button" onclick="toggleSubCollapsed('${list.id}','${task.id}')" class="px-1.5 py-0.5 rounded-[6px] text-[10px] font-semibold tabular surface-secondary text-sec shrink-0">
                 ${task.subtasksCollapsed ? '▸' : '▾'} ${subDone}/${task.subtasks.length}
               </button>` : ''}
-            <button type="button" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${badge || (task.recurrence && task.recurrence.frequency !== 'none') ? 'font-semibold' : 'text-tert'}" style="${badge || (task.recurrence && task.recurrence.frequency !== 'none') ? (overdue ? 'background: rgba(255,59,48,0.14); color: var(--ios-red);' : 'background: var(--bg-secondary); color: var(--text-secondary);') : ''}" title="クリックで日程設定／ダブルクリックでメモ編集">
+            ${(task.attachments && task.attachments.length) ? `
+              <button type="button" onclick="openAttachmentsModal('${list.id}','${task.id}','')" class="shrink-0 px-1 py-0.5 rounded-[5px] flex items-center gap-0.5 text-[10px] font-semibold" style="background:${hex}1a; color:${hex};" title="添付ファイル（${task.attachments.length}件）">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>${task.attachments.length > 1 ? task.attachments.length : ''}
+              </button>` : ''}
+            ${(() => {
+              const sameSD = !!(task.startDate && task.dueDate && task.startDate === task.dueDate && (task.startTime || '') === (task.dueTime || ''));
+              const stStyle = badge || (task.recurrence && task.recurrence.frequency !== 'none')
+                ? (overdue
+                    ? `background: rgba(255,59,48,0.14); color: var(--ios-red); ${sameSD ? 'border: 1px solid rgba(255,59,48,0.6);' : ''}`
+                    : (sameSD ? `background:${hex}1c; color:${hex}; border: 1px solid ${hex}88;` : 'background: var(--bg-secondary); color: var(--text-secondary);'))
+                : '';
+              return `<button type="button" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','')" oncontextmenu="event.preventDefault(); openAttachmentsModal('${list.id}','${task.id}','')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${badge || (task.recurrence && task.recurrence.frequency !== 'none') ? 'font-semibold' : 'text-tert'}" style="${stStyle}" title="クリックで日程設定／ダブルクリックでメモ編集／右クリックで添付ファイル">
+              ${sameSD ? '<span class="text-[9px]">⇄</span>' : ''}
               ${task.recurrence && task.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
               ${badge ? escapeHtml(badge) : (task.recurrence && task.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(task.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
-            </button>
+            </button>`;
+            })()}
             <button type="button" onmousedown="event.preventDefault()" onclick="addSubTask('${list.id}','${task.id}','${targetColId}')" class="text-tert px-0.5 text-xs shrink-0" title="子タスク追加">↳</button>
             <button type="button" onclick="deleteTask('${list.id}','${task.id}')" class="text-tert px-0.5 text-xs shrink-0" title="削除">×</button>
           </div>
@@ -3124,10 +3386,23 @@
                   <button type="button" onclick="openTaskDetailModal('${list.id}','${task.id}','${sub.id}')" class="shrink-0 p-0.5" style="color:${hex};" title="メモを表示・編集">
                     <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
                   </button>` : ''}
-                <button type="button" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','${sub.id}')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','${sub.id}')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none') ? 'font-semibold' : 'text-tert'}" style="${sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none') ? (sOver ? 'background: rgba(255,59,48,0.14); color: var(--ios-red);' : 'background: var(--bg-secondary); color: var(--text-secondary);') : ''}" title="クリックで日程設定／ダブルクリックでメモ編集">
+                ${(sub.attachments && sub.attachments.length) ? `
+                  <button type="button" onclick="openAttachmentsModal('${list.id}','${task.id}','${sub.id}')" class="shrink-0 px-1 py-0.5 rounded-[5px] flex items-center gap-0.5 text-[10px] font-semibold" style="background:${hex}1a; color:${hex};" title="添付ファイル（${sub.attachments.length}件）">
+                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>${sub.attachments.length > 1 ? sub.attachments.length : ''}
+                  </button>` : ''}
+                ${(() => {
+                  const sSameSD = !!(sub.startDate && sub.dueDate && sub.startDate === sub.dueDate && (sub.startTime || '') === (sub.dueTime || ''));
+                  const sStyle = sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none')
+                    ? (sOver
+                        ? `background: rgba(255,59,48,0.14); color: var(--ios-red); ${sSameSD ? 'border: 1px solid rgba(255,59,48,0.6);' : ''}`
+                        : (sSameSD ? `background:${hex}1c; color:${hex}; border: 1px solid ${hex}88;` : 'background: var(--bg-secondary); color: var(--text-secondary);'))
+                    : '';
+                  return `<button type="button" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','${sub.id}')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','${sub.id}')" oncontextmenu="event.preventDefault(); openAttachmentsModal('${list.id}','${task.id}','${sub.id}')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none') ? 'font-semibold' : 'text-tert'}" style="${sStyle}" title="クリックで日程設定／ダブルクリックでメモ編集／右クリックで添付ファイル">
+                  ${sSameSD ? '<span class="text-[9px]">⇄</span>' : ''}
                   ${sub.recurrence && sub.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
                   ${sBadge ? escapeHtml(sBadge) : (sub.recurrence && sub.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(sub.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
-                </button>
+                </button>`;
+                })()}
                 <button type="button" onmousedown="event.preventDefault()" onclick="promoteSubTaskToParent('${list.id}','${task.id}','${sub.id}','${targetColId}')" class="text-tert px-0.5 text-xs shrink-0" title="親タスクに昇格">↰</button>
                 <button type="button" onclick="deleteSubTask('${list.id}','${task.id}','${sub.id}')" class="text-tert px-0.5 text-xs shrink-0">×</button>
               </div>`;
@@ -5085,6 +5360,7 @@
         clearAllBtn.classList.toggle('hidden', isNewTask);
         clearAllBtn.textContent = isDetail ? '日時クリア' : 'すべてクリア';
       }
+      document.getElementById('sched-duplicate-btn')?.classList.toggle('hidden', !isDetail);
       document.getElementById('sched-new-clear-btn')?.classList.toggle('hidden', !isNewTask);
       document.getElementById('sched-add-continue-btn')?.classList.toggle('hidden', !isNewTask);
       const saveBtn = document.getElementById('sched-save-btn');
