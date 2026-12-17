@@ -501,6 +501,7 @@ window.TodoFirebase = {
 async function initFirebaseBridge() {
   const cfg = await resolveFirebaseConfig();
   if (!cfg || !cfg.apiKey || !cfg.projectId) {
+    document.body.classList.remove('auth-gate-active');
     renderAccountModalState();
     return;
   }
@@ -513,6 +514,7 @@ async function initFirebaseBridge() {
       currentUser = user || null;
       updateHeaderAccountUI();
       if (user) {
+        document.body.classList.remove('auth-gate-active');
         document.getElementById('modal-account')?.classList.add('hidden');
         await startFirestoreSync(user);
       } else {
@@ -520,11 +522,13 @@ async function initFirebaseBridge() {
           unsubscribeDoc();
           unsubscribeDoc = null;
         }
-        // 未ログイン時は自動的にログイン画面を表示（ログイン必須）
+        // 未ログイン時はアプリ画面を隠しログイン画面のみを表示（ログイン必須）
+        document.body.classList.add('auth-gate-active');
         document.getElementById('modal-account')?.classList.remove('hidden');
       }
     });
   } catch (e) {
+    document.body.classList.remove('auth-gate-active');
     console.error('Firebase init failed:', e);
   }
 }

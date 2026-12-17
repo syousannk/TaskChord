@@ -179,6 +179,13 @@
       pointer-events: none;
     }
 
+    body.auth-gate-active > :not(#modal-account):not(#toast-container) {
+      display: none !important;
+    }
+    body.auth-gate-active #modal-account {
+      background: var(--bg-grouped) !important;
+    }
+
     /* リッチメモエディタ＆書式ツールバー */
     .rich-memo-toolbar {
       display: flex; align-items: center; gap: 4px; padding: 4px 6px;
@@ -254,7 +261,7 @@
     }
   </style>
 </head>
-<body class="flex flex-col h-full select-none">
+<body class="auth-gate-active flex flex-col h-full select-none">
 
   <!-- 上部ナビゲーションバー（iOS統一） -->
   <header class="chrome-bar hairline-b h-12 px-3 flex items-center gap-2 shrink-0 z-30">
@@ -3251,11 +3258,11 @@
           }), smartSortMode);
           return `
             <section data-col-id="${st.id}" class="surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
-              <div class="px-3.5 h-10 flex items-center justify-between gap-2 hairline-b shrink-0 surface">
+              <div class="px-3.5 flex items-center justify-between gap-2 hairline-b shrink-0 surface" style="min-height:${twoLineMinH + padY * 2}px; padding-top:${padY}px; padding-bottom:${padY}px;">
                 <div class="flex items-center gap-2 min-w-0">
                   <span style="color:${st.hex};">${st.svg}</span>
-                  <span class="font-semibold text-[14px] truncate" style="color:${st.hex};">${escapeHtml(st.title)}</span>
-                  <span class="text-[11px] font-semibold tabular px-1.5 py-0.5 rounded-full" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">${doneCount}/${allEntries.length}</span>
+                  <span class="font-bold text-[17px] truncate" style="color:${st.hex};">${escapeHtml(st.title)}</span>
+                  <span class="text-[12px] font-semibold tabular px-2 py-0.5 rounded-full" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">${doneCount}/${allEntries.length}</span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                   <select onchange="setSmartSortMode('${st.id}', this.value)" class="text-[11px] font-medium surface rounded-[7px] px-1.5 py-1 outline-none hairline" title="並べ替え">
@@ -3296,11 +3303,11 @@
 
           return `
             <section data-col-id="${list.id}" class="relative surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
-              <div class="px-3.5 h-10 flex items-center justify-between gap-2 hairline-b shrink-0 surface">
+              <div class="px-3.5 flex items-center justify-between gap-2 hairline-b shrink-0 surface" style="min-height:${twoLineMinH + padY * 2}px; padding-top:${padY}px; padding-bottom:${padY}px;">
                 <div class="flex items-center gap-2 min-w-0">
-                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${hex};"></span>
-                  <span class="font-semibold text-[14px] truncate" style="color:${hex};">${escapeHtml(list.title)}</span>
-                  <span class="text-[11px] font-semibold tabular px-1.5 py-0.5 rounded-full" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">${doneCount}/${(list.tasks || []).length}</span>
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background:${hex};"></span>
+                  <span class="font-bold text-[17px] truncate" style="color:${hex};">${escapeHtml(list.title)}</span>
+                  <span class="text-[12px] font-semibold tabular px-2 py-0.5 rounded-full" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">${doneCount}/${(list.tasks || []).length}</span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                   <select onchange="setListSortMode('${list.id}', this.value)" class="text-[11px] font-medium surface rounded-[7px] px-1.5 py-1 outline-none hairline" title="並べ替え">
