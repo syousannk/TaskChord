@@ -453,13 +453,16 @@ window.TodoFirebase = {
     if (!auth) return;
     if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
     await signOut(auth);
+    currentUser = null;
     lastUploadedJson = '';
     if (typeof window.__clearLocalTodoData === 'function') {
       window.__clearLocalTodoData();
     }
     document.getElementById('modal-settings')?.classList.add('hidden');
+    document.body.classList.add('auth-gate-active');
+    renderAccountModalState();
+    document.getElementById('modal-account')?.classList.remove('hidden');
     toast('ログアウトしました', 'info');
-    this.closeModal();
   },
 
   async deleteAccount() {
@@ -486,12 +489,16 @@ window.TodoFirebase = {
         await deleteDoc(getUserDocRef(currentUser.uid));
       } catch (e) {}
       await deleteUser(currentUser);
+      currentUser = null;
       lastUploadedJson = '';
       if (typeof window.__clearLocalTodoData === 'function') {
         window.__clearLocalTodoData();
       }
+      document.getElementById('modal-settings')?.classList.add('hidden');
+      document.body.classList.add('auth-gate-active');
+      renderAccountModalState();
+      document.getElementById('modal-account')?.classList.remove('hidden');
       toast('アカウントとデータを削除しました', 'info');
-      this.closeModal();
     } catch (e) {
       toast(friendlyAuthError(e), 'error');
     }
