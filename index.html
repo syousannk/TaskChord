@@ -1006,9 +1006,9 @@
   <div id="modal-tab-reorder" class="hidden fixed inset-0 z-[55] bg-black/50 flex items-center justify-center p-3" onclick="closeTabReorderModal()">
     <div class="surface-grouped rounded-[18px] hairline w-[94vw] max-w-[420px] max-h-[85vh] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
       <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
-        <span class="min-w-[44px]"></span>
-        <span class="font-semibold text-[15px]">タブの並べ替え</span>
-        <button type="button" onclick="closeTabReorderModal()" class="min-w-[44px] text-right text-[14px] font-semibold" style="color: var(--ios-blue);">完了</button>
+        <button type="button" onclick="closeTabReorderModal(); openListModal(null);" class="min-w-[64px] text-left text-[13px] font-semibold" style="color: var(--ios-blue);">＋追加</button>
+        <span class="font-semibold text-[15px]">タブの切り替え・並べ替え</span>
+        <button type="button" onclick="closeTabReorderModal()" class="min-w-[64px] text-right text-[14px] font-semibold" style="color: var(--ios-blue);">完了</button>
       </div>
       <div class="p-4 space-y-2 overflow-y-auto thin-scroll text-[13px]">
         <div class="ios-section-title">ドラッグまたは↑↓で順序を変更</div>
@@ -2009,6 +2009,12 @@
             if (typeof s.parentCompleteSubtaskBehavior === 'string' && state.prefs.parentCompleteSubtaskBehavior !== s.parentCompleteSubtaskBehavior) { state.prefs.parentCompleteSubtaskBehavior = s.parentCompleteSubtaskBehavior; prefsChanged = true; }
             if (typeof s.globalSortEnabled === 'boolean' && state.prefs.globalSortEnabled !== s.globalSortEnabled) { state.prefs.globalSortEnabled = s.globalSortEnabled; prefsChanged = true; }
             if (typeof s.globalSortMode === 'string' && state.prefs.globalSortMode !== s.globalSortMode) { state.prefs.globalSortMode = s.globalSortMode; prefsChanged = true; }
+            if (state.prefs.globalSortEnabled) {
+              const gMode = state.prefs.globalSortMode || 'manual';
+              state.prefs.sortModes = state.prefs.sortModes || {};
+              SMART_TABS.forEach(st => { state.prefs.sortModes[st.id] = gMode; });
+              todoLists().forEach(l => { state.prefs.sortModes[l.id] = gMode; });
+            }
             if (typeof s.keepCompletedAtBottom === 'boolean' && !!state.prefs.keepCompletedAtBottom !== s.keepCompletedAtBottom) { state.prefs.keepCompletedAtBottom = s.keepCompletedAtBottom; prefsChanged = true; }
             if (Array.isArray(s.customTabColors) && JSON.stringify(state.prefs.customTabColors || []) !== JSON.stringify(s.customTabColors)) { state.prefs.customTabColors = s.customTabColors; prefsChanged = true; }
             if (Array.isArray(s.customReminderOffsets) && JSON.stringify(state.prefs.customReminderOffsets || []) !== JSON.stringify(s.customReminderOffsets)) { state.prefs.customReminderOffsets = s.customReminderOffsets; prefsChanged = true; }
@@ -2127,8 +2133,15 @@
       }
     }
 
+    function getEffectiveSortMode(id) {
+      if (state.prefs.globalSortEnabled) {
+        return state.prefs.globalSortMode || 'manual';
+      }
+      return (state.prefs.sortModes && state.prefs.sortModes[id]) || 'manual';
+    }
+
     function applySortIfNeeded(list) {
-      const mode = state.prefs.sortModes[list.id] || 'manual';
+      const mode = getEffectiveSortMode(list.id);
       const keepDoneBottom = !!state.prefs.keepCompletedAtBottom;
       if ((mode === 'manual' && !keepDoneBottom) || !list.tasks || list.tasks.length < 2) return;
       const indexed = list.tasks.map((t, i) => ({ t, i }));
@@ -2163,10 +2176,30 @@
     }
 
     function setListSortMode(listId, mode) {
+      state.prefs.sortModes = state.prefs.sortModes || {};
+      if (state.prefs.globalSortEnabled) {
+        state.prefs.globalSortMode = mode;
+        const sel = document.getElementById('set-global-sort-mode');
+        if (sel) sel.value = mode;
+        SMART_TABS.forEach(st => { state.prefs.sortModes[st.id] = mode; });
+        let didPush = false;
+        todoLists().forEach(l => {
+          state.prefs.sortModes[l.id] = mode;
+          if (mode !== 'manual' && (l.tasks || []).length > 1) {
+            if (!didPush) { pushHistory(); didPush = true; }
+            applySortIfNeeded(l);
+          }
+        });
+        savePrefs();
+        persistData();
+        renderAll();
+        return;
+      }
       state.prefs.sortModes[listId] = mode;
       savePrefs();
       const list = todoLists().find(l => l.id === listId);
       if (list && mode !== 'manual') { pushHistory(); applySortIfNeeded(list); persistData(); }
+      else if (state.prefs.syncSettings) { persistData(); }
       renderAll();
     }
 
@@ -3265,7 +3298,7 @@
           const st = col.data;
           const allEntries = getSmartEntries(st.id);
           const doneCount = allEntries.filter(e => e.task.done).length;
-          const smartSortMode = state.prefs.sortModes[st.id] || 'manual';
+          const smartSortMode = getEffectiveSortMode(st.id);
           const filtered = sortSmartEntries(allEntries.filter(({ list, task }) => {
             if (state.prefs.hideCompleted && task.done) return false;
             if (!q) return true;
@@ -3280,7 +3313,7 @@
                   <span class="text-[12px] font-semibold tabular px-2 py-0.5 rounded-full" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">${doneCount}/${allEntries.length}</span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  <select onchange="setSmartSortMode('${st.id}', this.value)" class="text-[11px] font-medium surface rounded-[7px] px-1.5 py-1 outline-none hairline" title="並べ替え">
+                  <select onchange="setSmartSortMode('${st.id}', this.value)" class="text-[11px] font-medium surface rounded-[7px] px-1.5 py-1 outline-none hairline" title="${state.prefs.globalSortEnabled ? '並べ替え（全タブ共通）' : '並べ替え'}">
                     <option value="manual" ${smartSortMode === 'manual' ? 'selected' : ''}>手動</option>
                     <option value="dueDateAsc" ${smartSortMode === 'dueDateAsc' ? 'selected' : ''}>終了日順</option>
                     <option value="startDateAsc" ${smartSortMode === 'startDateAsc' ? 'selected' : ''}>開始日順</option>
@@ -3288,8 +3321,8 @@
                     <option value="dueThenStart" ${smartSortMode === 'dueThenStart' ? 'selected' : ''}>終了日→開始日</option>
                     <option value="alphabetical" ${smartSortMode === 'alphabetical' ? 'selected' : ''}>名前順</option>
                   </select>
-                  <button type="button" onclick="deleteCompletedTasks(null)" class="w-6 h-6 rounded-[7px] surface flex items-center justify-center" style="color: var(--ios-red);" title="全タブの完了タスクを一括削除">
-                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+                  <button type="button" onclick="openTabSwitchModal()" class="w-7 h-7 rounded-[7px] surface-secondary flex items-center justify-center text-sec hover:text-primary" title="タブの切り替え・並べ替え">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
                   </button>
                 </div>
               </div>
@@ -3302,7 +3335,7 @@
           const list = col.data;
           const hex = getColorHex(list.color);
           const doneCount = (list.tasks || []).filter(t => t.done).length;
-          const sortMode = state.prefs.sortModes[list.id] || 'manual';
+          const sortMode = getEffectiveSortMode(list.id);
           const filtered = (list.tasks || []).filter(task => {
             if (state.prefs.hideCompleted && task.done) return false;
             if (!q) return true;
@@ -3325,7 +3358,7 @@
                   <span class="text-[12px] font-semibold tabular px-2 py-0.5 rounded-full" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">${doneCount}/${(list.tasks || []).length}</span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  <select onchange="setListSortMode('${list.id}', this.value)" class="text-[11px] font-medium surface rounded-[7px] px-1.5 py-1 outline-none hairline" title="並べ替え">
+                  <select onchange="setListSortMode('${list.id}', this.value)" class="text-[11px] font-medium surface rounded-[7px] px-1.5 py-1 outline-none hairline" title="${state.prefs.globalSortEnabled ? '並べ替え（全タブ共通）' : '並べ替え'}">
                     <option value="manual" ${sortMode === 'manual' ? 'selected' : ''}>手動</option>
                     <option value="dueDateAsc" ${sortMode === 'dueDateAsc' ? 'selected' : ''}>終了日順</option>
                     <option value="startDateAsc" ${sortMode === 'startDateAsc' ? 'selected' : ''}>開始日順</option>
@@ -3333,11 +3366,8 @@
                     <option value="dueThenStart" ${sortMode === 'dueThenStart' ? 'selected' : ''}>終了日→開始日</option>
                     <option value="alphabetical" ${sortMode === 'alphabetical' ? 'selected' : ''}>名前順</option>
                   </select>
-                  <button type="button" onclick="deleteCompletedTasks('${list.id}')" class="w-6 h-6 rounded-[7px] surface flex items-center justify-center" style="color: var(--ios-red);" title="このタブの完了タスクを一括削除">
-                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-                  </button>
-                  <button type="button" onclick="openListModal('${list.id}')" class="w-6 h-6 rounded-[7px] surface flex items-center justify-center text-sec" title="リスト設定">
-                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  <button type="button" onclick="openTabSwitchModal()" class="w-7 h-7 rounded-[7px] surface-secondary flex items-center justify-center text-sec hover:text-primary" title="タブの切り替え・並べ替え">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
                   </button>
                 </div>
               </div>
@@ -4448,6 +4478,24 @@
     }
     function setSmartSortMode(smartId, mode) {
       state.prefs.sortModes = state.prefs.sortModes || {};
+      if (state.prefs.globalSortEnabled) {
+        state.prefs.globalSortMode = mode;
+        const sel = document.getElementById('set-global-sort-mode');
+        if (sel) sel.value = mode;
+        SMART_TABS.forEach(st => { state.prefs.sortModes[st.id] = mode; });
+        let didPush = false;
+        todoLists().forEach(l => {
+          state.prefs.sortModes[l.id] = mode;
+          if (mode !== 'manual' && (l.tasks || []).length > 1) {
+            if (!didPush) { pushHistory(); didPush = true; }
+            applySortIfNeeded(l);
+          }
+        });
+        savePrefs();
+        persistData();
+        renderAll();
+        return;
+      }
       state.prefs.sortModes[smartId] = mode;
       savePrefs();
       if (state.prefs.syncSettings) persistData();
@@ -6560,8 +6608,12 @@
       state.prefs.globalSortEnabled = enabled;
       document.getElementById('set-global-sort-wrap').classList.toggle('hidden', !enabled);
       savePrefs();
-      if (enabled) applyGlobalSortToAllTabs(false);
-      else if (state.prefs.syncSettings) persistData();
+      if (enabled) {
+        applyGlobalSortToAllTabs(false);
+      } else {
+        if (state.prefs.syncSettings) persistData();
+        renderAll();
+      }
     }
     function onChangeGlobalSortModeUI() {
       state.prefs.globalSortMode = document.getElementById('set-global-sort-mode').value || 'manual';
@@ -6658,6 +6710,12 @@
           if (typeof s.parentCompleteSubtaskBehavior === 'string') state.prefs.parentCompleteSubtaskBehavior = s.parentCompleteSubtaskBehavior;
           if (typeof s.globalSortEnabled === 'boolean') state.prefs.globalSortEnabled = s.globalSortEnabled;
           if (typeof s.globalSortMode === 'string') state.prefs.globalSortMode = s.globalSortMode;
+          if (state.prefs.globalSortEnabled) {
+            const gMode = state.prefs.globalSortMode || 'manual';
+            state.prefs.sortModes = state.prefs.sortModes || {};
+            SMART_TABS.forEach(st => { state.prefs.sortModes[st.id] = gMode; });
+            todoLists().forEach(l => { state.prefs.sortModes[l.id] = gMode; applySortIfNeeded(l); });
+          }
           if (typeof s.keepCompletedAtBottom === 'boolean') state.prefs.keepCompletedAtBottom = s.keepCompletedAtBottom;
           if (Array.isArray(s.customTabColors)) state.prefs.customTabColors = s.customTabColors;
           if (Array.isArray(s.customReminderOffsets)) state.prefs.customReminderOffsets = s.customReminderOffsets;
