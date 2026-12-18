@@ -3432,10 +3432,10 @@
             ondragover="onParentRowDragOver(event,'${task.id}')"
             ondragleave="onParentRowDragLeave(event)"
             ondrop="onParentRowDrop(event,'${list.id}','${task.id}')">
-            <div class="shrink-0 flex flex-col items-center justify-center min-w-[26px]">
+            <div class="relative shrink-0 flex items-center justify-center min-w-[26px]">
               <button type="button" onclick="toggleTask('${list.id}','${task.id}')" class="flex items-center justify-center">${checkboxSvg(task.done, hex, 18)}</button>
               ${(task.subtasks || []).length ? `
-                <button type="button" onclick="toggleSubCollapsed('${list.id}','${task.id}')" class="mt-0.5 flex items-center gap-[1px] text-[9px] font-semibold tabular leading-none ${subDone === task.subtasks.length ? 'text-green-600 dark:text-green-400' : 'text-sec'} hover:opacity-75 whitespace-nowrap" title="子タスクを${task.subtasksCollapsed ? '展開' : '折りたたむ'}">
+                <button type="button" onclick="toggleSubCollapsed('${list.id}','${task.id}')" class="absolute top-full left-1/2 -translate-x-1/2 mt-[2px] flex items-center gap-[1px] text-[9px] font-semibold tabular leading-none ${subDone === task.subtasks.length ? 'text-green-600 dark:text-green-400' : 'text-sec'} hover:opacity-75 whitespace-nowrap" title="子タスクを${task.subtasksCollapsed ? '展開' : '折りたたむ'}">
                   <span>${task.subtasksCollapsed ? '▸' : '▾'}</span><span>${subDone}/${task.subtasks.length}</span>
                 </button>` : ''}
             </div>
