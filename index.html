@@ -3432,7 +3432,13 @@
             ondragover="onParentRowDragOver(event,'${task.id}')"
             ondragleave="onParentRowDragLeave(event)"
             ondrop="onParentRowDrop(event,'${list.id}','${task.id}')">
-            <button type="button" onclick="toggleTask('${list.id}','${task.id}')" class="shrink-0 flex items-center">${checkboxSvg(task.done, hex, 18)}</button>
+            <div class="shrink-0 flex flex-col items-center justify-center min-w-[26px]">
+              <button type="button" onclick="toggleTask('${list.id}','${task.id}')" class="flex items-center justify-center">${checkboxSvg(task.done, hex, 18)}</button>
+              ${(task.subtasks || []).length ? `
+                <button type="button" onclick="toggleSubCollapsed('${list.id}','${task.id}')" class="mt-0.5 flex items-center gap-[1px] text-[9px] font-semibold tabular leading-none ${subDone === task.subtasks.length ? 'text-green-600 dark:text-green-400' : 'text-sec'} hover:opacity-75 whitespace-nowrap" title="子タスクを${task.subtasksCollapsed ? '展開' : '折りたたむ'}">
+                  <span>${task.subtasksCollapsed ? '▸' : '▾'}</span><span>${subDone}/${task.subtasks.length}</span>
+                </button>` : ''}
+            </div>
             <div class="flex-1 min-w-0 flex flex-col justify-center" style="min-height:${twoLineMinH}px;">
               ${showListBadge ? `<div class="flex items-center gap-1 text-[10px] text-sec mb-0.5"><span class="w-1.5 h-1.5 rounded-full" style="background:${hex};"></span><span>${escapeHtml(list.title)}</span></div>` : ''}
               <div class="flex items-center w-full">
@@ -3443,10 +3449,6 @@
             ${hasVisibleMemoContent(task.memo) ? `
               <button type="button" onclick="openTaskDetailModal('${list.id}','${task.id}','')" class="shrink-0 p-0.5" style="color:${hex};" title="メモを表示・編集">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
-              </button>` : ''}
-            ${(task.subtasks || []).length ? `
-              <button type="button" onclick="toggleSubCollapsed('${list.id}','${task.id}')" class="px-1.5 py-0.5 rounded-[6px] text-[10px] font-semibold tabular surface-secondary text-sec shrink-0">
-                ${task.subtasksCollapsed ? '▸' : '▾'} ${subDone}/${task.subtasks.length}
               </button>` : ''}
             ${(task.attachments && task.attachments.length) ? `
               <button type="button" onclick="openAttachmentsModal('${list.id}','${task.id}','')" class="shrink-0 px-1 py-0.5 rounded-[5px] flex items-center gap-0.5 text-[10px] font-semibold" style="background:${hex}1a; color:${hex};" title="添付ファイル（${task.attachments.length}件）">
