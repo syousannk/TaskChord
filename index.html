@@ -1010,9 +1010,8 @@
         <span class="font-semibold text-[15px]">タブの切り替え・並べ替え</span>
         <button type="button" onclick="closeTabReorderModal()" class="min-w-[64px] text-right text-[14px] font-semibold" style="color: var(--ios-blue);">完了</button>
       </div>
-      <div class="p-4 space-y-2 overflow-y-auto thin-scroll text-[13px]">
-        <div class="ios-section-title">ドラッグまたは↑↓で順序を変更</div>
-        <div id="tab-reorder-list" class="ios-group"></div>
+      <div class="p-4 space-y-3 overflow-y-auto thin-scroll text-[13px]">
+        <div id="tab-reorder-list" class="space-y-3"></div>
       </div>
     </div>
   </div>
@@ -6531,19 +6530,55 @@
       persistData(); renderAll(); renderTabReorderList();
       showToastWithUndo(`「${name}」を削除しました`, handleUndo, 'bottom-right');
     }
+    function isSmartTabVisibleWeb(smartId) {
+      if (smartId === '__smart_all__') return !!state.prefs.showSmartAll;
+      if (smartId === '__smart_overdue__') return !!state.prefs.showSmartOverdue;
+      if (smartId === '__smart_today__') return !!state.prefs.showSmartToday;
+      return true;
+    }
+    function setSmartTabVisibleWeb(smartId, visible) {
+      if (smartId === '__smart_all__') state.prefs.showSmartAll = !!visible;
+      else if (smartId === '__smart_overdue__') state.prefs.showSmartOverdue = !!visible;
+      else if (smartId === '__smart_today__') state.prefs.showSmartToday = !!visible;
+      savePrefs();
+      if (state.prefs.syncSettings) persistData();
+      renderAll();
+      renderTabReorderList();
+    }
     function renderTabReorderList() {
       const box = document.getElementById('tab-reorder-list');
       if (!box) return;
       const lists = todoLists().filter(l => !l.isArchived);
       const archived = archivedTodoLists();
-      const activeHtml = lists.length ? lists.map((l, idx) => {
+
+      // 1. 集約タブ
+      const smartRowsHtml = SMART_TABS.map(st => {
+        const visible = isSmartTabVisibleWeb(st.id);
+        const entries = getSmartEntries(st.id);
+        const isActive = state.activeTodoId === st.id;
+        return `
+        <div class="ios-row gap-2">
+          <button type="button" onclick="if(!isSmartTabVisibleWeb('${st.id}')) setSmartTabVisibleWeb('${st.id}', true); closeTabReorderModal(); selectActiveTab('${st.id}', { persist: true, scroll: true, smooth: true });" class="flex items-center gap-2 flex-1 min-w-0 text-left">
+            <span class="shrink-0" style="color:${visible ? st.hex : 'var(--text-tertiary)'};">${st.svg}</span>
+            <span class="font-semibold text-[13px] truncate ${visible ? '' : 'text-tert'}">${escapeHtml(st.title)}</span>
+            ${isActive ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0" style="background:${st.hex}1c; color:${st.hex};">表示中</span>` : ''}
+          </button>
+          <span class="w-10 text-right text-[11px] text-sec tabular shrink-0">${entries.length}件</span>
+          <input type="checkbox" class="ios-switch shrink-0" ${visible ? 'checked' : ''} onchange="setSmartTabVisibleWeb('${st.id}', this.checked)" title="表示・非表示" />
+        </div>`;
+      }).join('');
+
+      // 2. 通常タブ（並べ替え・表示・編集・アーカイブ）
+      const activeRowsHtml = lists.length ? lists.map((l, idx) => {
         const hex = getColorHex(l.color);
+        const isActive = state.activeTodoId === l.id;
         return `
         <div data-tr-idx="${idx}" draggable="true" ondragstart="onTabReorderDragStart(event,${idx})" ondragend="onTabReorderDragEnd(event)" ondragover="onTabReorderDragOver(event,${idx})" ondragleave="onTabReorderDragLeave(event)" ondrop="onTabReorderDrop(event,${idx})" class="ios-row gap-2 cursor-grab active:cursor-grabbing">
           <span class="text-tert text-[13px] select-none shrink-0" title="ドラッグで並べ替え">≡</span>
           <button type="button" onclick="if(todoLists().find(x=>x.id==='${l.id}')?.isHidden) toggleListHiddenWeb('${l.id}'); closeTabReorderModal(); selectActiveTab('${l.id}', { persist: true, scroll: true, smooth: true });" class="flex items-center gap-2 flex-1 min-w-0 text-left">
             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${hex};"></span>
             <span class="font-semibold text-[13px] truncate ${l.isHidden ? 'text-tert' : ''}">${escapeHtml(l.title)}</span>
+            ${isActive ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0" style="background:${hex}1c; color:${hex};">表示中</span>` : ''}
           </button>
           <span class="w-10 text-right text-[11px] text-sec tabular shrink-0">${(l.tasks || []).length}件</span>
           <button type="button" onclick="closeTabReorderModal(); openListModal('${l.id}');" class="w-7 h-7 rounded-[7px] surface-secondary flex items-center justify-center text-sec hover:text-primary shrink-0" title="タブを編集">
@@ -6553,21 +6588,52 @@
           <input type="checkbox" class="ios-switch shrink-0" ${!l.isHidden ? 'checked' : ''} onchange="toggleListHiddenWeb('${l.id}')" title="表示・非表示" />
         </div>`;
       }).join('') : `<div class="ios-row justify-center text-sec text-[12px]">タブがありません</div>`;
-      const archivedHtml = archived.length ? `
-        <div class="px-3 pt-3 pb-1 text-[11px] font-semibold text-sec hairline-soft-t">アーカイブ済みタブ</div>
-        ${archived.map(l => {
-          const hex = getColorHex(l.color);
-          return `<div class="ios-row gap-2">
-            <span class="w-2.5 h-2.5 rounded-full shrink-0 opacity-60" style="background:${hex};"></span>
-            <span class="text-[13px] text-sec flex-1 truncate">${escapeHtml(l.title)}</span>
-            <span class="w-10 text-right text-[11px] text-sec tabular shrink-0">${(l.tasks || []).length}件</span>
-            <button type="button" onclick="restoreArchivedListWeb('${l.id}')" class="px-2.5 h-7 rounded-[7px] text-[11px] font-semibold shrink-0" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">元に戻す</button>
-            <button type="button" onclick="deleteArchivedListWeb('${l.id}')" class="w-7 h-7 rounded-[7px] flex items-center justify-center shrink-0" style="background: rgba(255,59,48,0.12); color: var(--ios-red);" title="完全に削除">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+
+      // 3. 配色ツール
+      const autoColorDisabled = lists.length < 2;
+      const colorToolHtml = `
+        <div>
+          <div class="ios-section-title">配色ツール</div>
+          <div class="ios-group">
+            <button type="button" ${autoColorDisabled ? 'disabled' : ''} onclick="autoAssignDistinctColors(); renderTabReorderList();" class="ios-row w-full text-left gap-2 ${autoColorDisabled ? 'opacity-40 cursor-not-allowed' : 'hover:opacity-80'}">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+              <span class="font-medium text-[13px]">似た色が隣り合わないように全タブを自動配色</span>
             </button>
-          </div>`;
-        }).join('')}` : '';
-      box.innerHTML = activeHtml + archivedHtml;
+          </div>
+        </div>`;
+
+      // 4. アーカイブ済みタブ
+      const archivedSectionHtml = archived.length ? `
+        <div>
+          <div class="ios-section-title">アーカイブ済みタブ</div>
+          <div class="ios-group">
+            ${archived.map(l => {
+              const hex = getColorHex(l.color);
+              return `<div class="ios-row gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0 opacity-60" style="background:${hex};"></span>
+                <span class="text-[13px] text-sec flex-1 truncate">${escapeHtml(l.title)}</span>
+                <span class="w-10 text-right text-[11px] text-sec tabular shrink-0">${(l.tasks || []).length}件</span>
+                <button type="button" onclick="restoreArchivedListWeb('${l.id}')" class="px-2.5 h-7 rounded-[7px] text-[11px] font-semibold shrink-0" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">元に戻す</button>
+                <button type="button" onclick="deleteArchivedListWeb('${l.id}')" class="w-7 h-7 rounded-[7px] flex items-center justify-center shrink-0" style="background: rgba(255,59,48,0.12); color: var(--ios-red);" title="完全に削除">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+                </button>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>` : '';
+
+      box.innerHTML = `
+        <div>
+          <div class="ios-section-title">集約タブ</div>
+          <div class="ios-group">${smartRowsHtml}</div>
+        </div>
+        <div>
+          <div class="ios-section-title">タブの並べ替え・表示（ドラッグで順序変更）</div>
+          <div class="ios-group">${activeRowsHtml}</div>
+        </div>
+        ${colorToolHtml}
+        ${archivedSectionHtml}
+      `;
     }
     function showSettingInfoTooltip(targetEl) {
       const tip = document.getElementById('setting-info-tooltip');
