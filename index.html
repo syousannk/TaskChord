@@ -3432,7 +3432,7 @@
 
       return `
         <div class="hairline-b">
-          <div class="flex items-center gap-2 px-3" style="padding-top:${padY}px; padding-bottom:${padY}px;"
+          <div class="flex items-center gap-2 pl-1.5 pr-3" style="padding-top:${padY}px; padding-bottom:${padY}px;"
             draggable="true"
             ondragstart="onTaskDragStart(event,'parent|${task.id}')"
             ondragend="onTaskDragEnd()"
@@ -3440,18 +3440,22 @@
             ondragleave="onParentRowDragLeave(event)"
             ondrop="onParentRowDrop(event,'${list.id}','${task.id}')">
             <div class="shrink-0 flex items-center gap-0.5">
-              ${(task.subtasks || []).length ? (() => {
+              ${(() => {
+                const showCnt = !!state.prefs.showSubtaskCount;
+                const slotCls = showCnt ? 'min-w-[34px]' : 'w-3';
+                if (!(task.subtasks || []).length) {
+                  return `<span class="shrink-0 ${slotCls}"></span>`;
+                }
                 const allSubDone = subDone === task.subtasks.length;
                 const isCol = !!task.subtasksCollapsed;
-                const showCnt = !!state.prefs.showSubtaskCount;
                 const subColor = allSubDone ? '#22c55e' : (isCol ? hex : 'var(--text-tertiary)');
                 const chevronSvg = isCol
                   ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5L8 6l-3.5 3.5"/></svg>'
                   : '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg>';
-                return `<button type="button" onclick="toggleSubCollapsed('${list.id}','${task.id}')" class="shrink-0 flex items-center gap-0.5 py-1 text-[9.5px] font-semibold tabular leading-none hover:opacity-75" style="color:${subColor};" title="子タスク ${subDone}/${task.subtasks.length}（${isCol ? '折りたたみ中・クリックで展開' : '展開中・クリックで折りたたむ'}）">
+                return `<button type="button" onclick="toggleSubCollapsed('${list.id}','${task.id}')" class="shrink-0 ${slotCls} flex items-center justify-start gap-0.5 py-1 text-[9.5px] font-semibold tabular leading-none hover:opacity-75" style="color:${subColor};" title="子タスク ${subDone}/${task.subtasks.length}（${isCol ? '折りたたみ中・クリックで展開' : '展開中・クリックで折りたたむ'}）">
                   ${chevronSvg}${showCnt ? `<span>${subDone}/${task.subtasks.length}</span>` : ''}
                 </button>`;
-              })() : ''}
+              })()}
               <button type="button" onclick="toggleTask('${list.id}','${task.id}')" class="shrink-0 flex items-center">${checkboxSvg(task.done, hex, 18)}</button>
             </div>
             <div class="flex-1 min-w-0 flex flex-col justify-center" style="min-height:${twoLineMinH}px;">
