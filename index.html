@@ -1467,15 +1467,21 @@
       const d = new Date();
       return toIso(new Date(d.getFullYear(), d.getMonth() + 1, 0));
     }
-    function fmtJaDate(iso, alwaysYear = false) {
+    function fmtJaDate(iso, alwaysYear = false, omitYear = false) {
       const d = parseIso(iso);
       if (!d) return null;
       const w = ['日', '月', '火', '水', '木', '金', '土'][d.getDay()];
-      const yr = new Date().getFullYear() !== d.getFullYear() || alwaysYear ? `${d.getFullYear()}/` : '';
+      if (omitYear) return `${d.getMonth() + 1}/${d.getDate()}(${w})`;
+      let yr = '';
+      if (alwaysYear) {
+        yr = `${d.getFullYear()}/`;
+      } else if (new Date().getFullYear() !== d.getFullYear()) {
+        yr = `'${String(d.getFullYear()).slice(-2)}/`;
+      }
       return `${yr}${d.getMonth() + 1}/${d.getDate()}(${w})`;
     }
-    function fmtJaDateTime(iso, time) {
-      const d = fmtJaDate(iso);
+    function fmtJaDateTime(iso, time, omitYear = false) {
+      const d = fmtJaDate(iso, false, omitYear);
       if (d && time) return `${d} ${time}`;
       return d || time || null;
     }
@@ -1487,7 +1493,9 @@
         if (dt) return `${ds} ${dt}`;
         return ds;
       }
-      const sp = fmtJaDateTime(s, st), dp = fmtJaDateTime(d, dt);
+      const sObj = parseIso(s), dObj = parseIso(d);
+      const sameYear = !!(sObj && dObj && sObj.getFullYear() === dObj.getFullYear());
+      const sp = fmtJaDateTime(s, st, false), dp = fmtJaDateTime(d, dt, sameYear);
       if (sp && dp) return `${sp}〜${dp}`;
       if (sp) return `${sp}〜`;
       if (dp) return dp;
@@ -3963,8 +3971,8 @@
       const activeStyle = 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);';
       const inactiveStyle = 'background:var(--bg-secondary); color:var(--text-primary);';
       const detailCall = quickPopCtx.isDraft
-        ? `event.stopPropagation(); closeQuickDatePopover(); openScheduleModalForDraft('${quickPopCtx.listId}', true)`
-        : `event.stopPropagation(); closeQuickDatePopover(); openScheduleModalForTask('${quickPopCtx.listId}','${quickPopCtx.taskId}','${quickPopCtx.subId}')`;
+        ? `event.stopPropagation(); closeQuickDatePopover(); openScheduleModalForDraft('${quickPopCtx.listId}', ${isDue})`
+        : `event.stopPropagation(); closeQuickDatePopover(); openScheduleModalForTask('${quickPopCtx.listId}','${quickPopCtx.taskId}','${quickPopCtx.subId}', ${isDue})`;
 
       pop.style.width = '276px';
       pop.innerHTML = `
@@ -5186,7 +5194,7 @@
       subs[subIdx] = st;
       let startDate = st.startDate || '';
       let dueDate = st.dueDate || '';
-      if (!startDate) startDate = todayIso();
+      if (!startDate) startDate = dueDate || todayIso();
       const ym = initCalendarMonthFrom(startDate);
       schedCtx = {
         mode: 'draftSub', listId, subIdx, title: '子タスクの日時設定',
@@ -5204,15 +5212,15 @@
       const _sc = document.getElementById('sched-scroll-body');
       if (_sc) _sc.scrollTop = 0;
     }
-    function openScheduleModalForTask(listId, taskId, subId) {
+    function openScheduleModalForTask(listId, taskId, subId, forceEditingEnd = null) {
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
       const t = subId ? task?.subtasks?.find(s => s.id === subId) : task;
       if (!t) return;
-      const editingEnd = (!t.startDate || !!t.dueDate);
+      const editingEnd = (forceEditingEnd !== null && forceEditingEnd !== undefined) ? !!forceEditingEnd : (!t.startDate || !!t.dueDate);
       let startDate = t.startDate || '';
       let dueDate = t.dueDate || '';
-      if (editingEnd && !dueDate) dueDate = todayIso();
-      if (!editingEnd && !startDate) startDate = todayIso();
+      if (editingEnd && !dueDate) dueDate = startDate || todayIso();
+      if (!editingEnd && !startDate) startDate = dueDate || todayIso();
       const ym = initCalendarMonthFrom(editingEnd ? dueDate : startDate);
       schedCtx = {
         mode: 'task', listId, taskId, subId, title: t.text || '日時設定',
@@ -5234,8 +5242,8 @@
       const d = getDraft(listId);
       let startDate = d.startDate || '';
       let dueDate = d.dueDate || '';
-      if (editingEnd && !dueDate) dueDate = todayIso();
-      if (!editingEnd && !startDate) startDate = todayIso();
+      if (editingEnd && !dueDate) dueDate = startDate || todayIso();
+      if (!editingEnd && !startDate) startDate = dueDate || todayIso();
       const ym = initCalendarMonthFrom(editingEnd ? dueDate : startDate);
       schedCtx = {
         mode: 'draft', listId, title: '新規タスクの日時設定',
@@ -5256,8 +5264,8 @@
     function openScheduleModalForBulk(editingEnd, applyOnSave = false) {
       let startDate = bulkDraftSchedule.startDate || '';
       let dueDate = bulkDraftSchedule.dueDate || '';
-      if (editingEnd && !dueDate) dueDate = todayIso();
-      if (!editingEnd && !startDate) startDate = todayIso();
+      if (editingEnd && !dueDate) dueDate = startDate || todayIso();
+      if (!editingEnd && !startDate) startDate = dueDate || todayIso();
       const ym = initCalendarMonthFrom(editingEnd ? dueDate : startDate);
       schedCtx = {
         mode: 'bulk', applyOnSave: !!applyOnSave, title: '一括設定の日時',
@@ -5288,8 +5296,8 @@
     function setScheduleSide(isEnd) {
       if (!schedCtx) return;
       schedCtx.editingEnd = isEnd;
-      if (isEnd && !schedCtx.dueDate) schedCtx.dueDate = todayIso();
-      if (!isEnd && !schedCtx.startDate) schedCtx.startDate = todayIso();
+      if (isEnd && !schedCtx.dueDate) schedCtx.dueDate = schedCtx.startDate || todayIso();
+      if (!isEnd && !schedCtx.startDate) schedCtx.startDate = schedCtx.dueDate || todayIso();
       const ym = initCalendarMonthFrom(isEnd ? schedCtx.dueDate : schedCtx.startDate);
       schedCtx.calYear = ym.year; schedCtx.calMonth = ym.month;
       renderScheduleModal();
