@@ -3431,15 +3431,32 @@
         && !focusTargetAfterRender.subId;
 
       return `
-        <div class="${(task.subtasks || []).length && task.subtasksCollapsed ? '' : 'hairline-b'}">
-          <div class="flex items-center gap-2 px-3" style="padding-top:${padY}px; padding-bottom:${(task.subtasks || []).length ? Math.max(2, padY - 3) : padY}px;"
+        <div class="hairline-b">
+          <div class="flex items-center gap-2 px-3" style="padding-top:${padY}px; padding-bottom:${padY}px;"
             draggable="true"
             ondragstart="onTaskDragStart(event,'parent|${task.id}')"
             ondragend="onTaskDragEnd()"
             ondragover="onParentRowDragOver(event,'${task.id}')"
             ondragleave="onParentRowDragLeave(event)"
             ondrop="onParentRowDrop(event,'${list.id}','${task.id}')">
-            <button type="button" onclick="toggleTask('${list.id}','${task.id}')" class="shrink-0 flex items-center">${checkboxSvg(task.done, hex, 18)}</button>
+            <div class="relative shrink-0 flex items-center justify-center">
+              ${(task.subtasks || []).length && task.subtasksCollapsed ? `<span class="pointer-events-none absolute w-[18px] h-[18px] rounded-[4px]" style="transform: translate(2.5px, 2.5px); border: 1.2px solid color-mix(in srgb, var(--text-primary) 28%, transparent);"></span>` : ''}
+              ${(task.subtasks || []).length && !task.subtasksCollapsed ? `<svg class="pointer-events-none absolute -bottom-[9px] left-[8px] w-2.5 h-2.5" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-tertiary); opacity: 0.6;"><path d="M1 0V6H7"/></svg>` : ''}
+              <button type="button" onclick="toggleTask('${list.id}','${task.id}')" oncontextmenu="${(task.subtasks || []).length ? `event.preventDefault(); toggleSubCollapsed('${list.id}','${task.id}')` : ''}" class="relative z-[1] shrink-0 flex items-center">${checkboxSvg(task.done, hex, 18)}</button>
+              ${(task.subtasks || []).length ? (() => {
+                const isCol = !!task.subtasksCollapsed;
+                const showCnt = !!state.prefs.showSubtaskCount;
+                const badgeStyle = isCol
+                  ? 'background: var(--mono-btn-bg); color: var(--mono-btn-fg); border: 1.2px solid var(--bg-surface);'
+                  : 'background: var(--bg-surface); color: var(--text-primary); border: 1px solid color-mix(in srgb, var(--text-primary) 42%, transparent);';
+                const iconSvg = isCol
+                  ? '<svg class="w-2 h-2" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5L5 6.5L8 3.5"/></svg>'
+                  : '<svg class="w-2 h-2" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5L5 3.5L8 6.5"/></svg>';
+                return `<button type="button" onclick="event.stopPropagation(); toggleSubCollapsed('${list.id}','${task.id}')" class="absolute z-[2] ${showCnt ? '-right-[8px] px-1 h-[12px]' : '-right-[5px] w-[12px] h-[12px]'} -bottom-[5px] rounded-full flex items-center justify-center text-[7.5px] font-bold tabular leading-none hover:scale-110 transition" style="${badgeStyle}" title="子タスク ${subDone}/${task.subtasks.length}（${isCol ? '折りたたみ中・クリックで展開' : '展開中・クリックで折りたたむ'}）">
+                  ${showCnt ? `${subDone}/${task.subtasks.length}` : iconSvg}
+                </button>`;
+              })() : ''}
+            </div>
             <div class="flex-1 min-w-0 flex flex-col justify-center" style="min-height:${twoLineMinH}px;">
               ${showListBadge ? `<div class="flex items-center gap-1 text-[10px] text-sec mb-0.5"><span class="w-1.5 h-1.5 rounded-full" style="background:${hex};"></span><span>${escapeHtml(list.title)}</span></div>` : ''}
               <div class="flex items-center w-full">
@@ -3472,25 +3489,6 @@
             <button type="button" onclick="deleteTask('${list.id}','${task.id}')" class="text-tert px-0.5 text-xs shrink-0" title="削除">×</button>
           </div>
 
-          ${(task.subtasks || []).length ? (() => {
-            const allSubDone = subDone === task.subtasks.length;
-            const isCol = !!task.subtasksCollapsed;
-            const showCnt = !!state.prefs.showSubtaskCount;
-            const fg = allSubDone ? '#22c55e' : (isCol ? hex : 'var(--text-secondary)');
-            const tabStyle = isCol
-              ? `background: var(--bg-surface); background-image: linear-gradient(${allSubDone ? 'rgba(34,197,94,0.14)' : `${hex}24`}, ${allSubDone ? 'rgba(34,197,94,0.14)' : `${hex}24`}); color: ${fg}; border: 1px solid ${allSubDone ? 'rgba(34,197,94,0.6)' : `${hex}99`};`
-              : `background: var(--bg-surface); color: ${fg}; border: 1px solid var(--separator);`;
-            const chevronSvg = isCol
-              ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg>'
-              : '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5L6 4l3.5 3.5"/></svg>';
-            return `<button type="button" onclick="toggleSubCollapsed('${list.id}','${task.id}')" class="relative w-full h-4 flex items-center justify-center group" title="子タスク ${subDone}/${task.subtasks.length}（${isCol ? '折りたたみ中・クリックで展開' : '展開中・クリックで折りたたむ'}）">
-              <span class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px" style="background: var(--separator);"></span>
-              <span class="relative z-[1] inline-flex items-center gap-1 ${showCnt ? 'px-2' : 'px-2.5'} h-[14px] rounded-full text-[9px] font-semibold tabular leading-none transition group-hover:opacity-80" style="${tabStyle}">
-                ${chevronSvg}${showCnt ? `<span>${subDone}/${task.subtasks.length}</span>` : ''}
-              </span>
-            </button>`;
-          })() : ''}
-
           ${!task.subtasksCollapsed && subs.length ? subs.map((sub, sIdx) => {
             const sOver = isOverdue(sub.done, sub.dueDate, sub.dueTime);
             const sBadge = badgeText(sub.startDate, sub.startTime, sub.dueDate, sub.dueTime);
@@ -3503,7 +3501,7 @@
               && focusTargetAfterRender.taskId === task.id
               && focusTargetAfterRender.subId === sub.id;
             return `
-              <div class="flex items-center gap-2 pl-7 pr-3 ${sIdx > 0 ? 'hairline-soft-t' : ''}" style="padding-top:${Math.max(1, padY - 1)}px; padding-bottom:${Math.max(1, padY - 1)}px; background: rgba(120,120,128,0.04);"
+              <div class="flex items-center gap-2 pl-7 pr-3 hairline-soft-t" style="padding-top:${Math.max(1, padY - 1)}px; padding-bottom:${Math.max(1, padY - 1)}px; background: rgba(120,120,128,0.04);"
                 draggable="true"
                 ondragstart="onTaskDragStart(event,'sub|${task.id}|${sub.id}')"
                 ondragend="onTaskDragEnd()"
