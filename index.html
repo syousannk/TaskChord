@@ -6872,7 +6872,7 @@
     }
     let quickMenuCtx = { tabId: '', sortScopeAll: false };
     function openListQuickMenu(tabId) {
-      quickMenuCtx = { tabId: tabId || state.activeTodoId || '', sortScopeAll: !!state.prefs.globalSortEnabled };
+      quickMenuCtx = { tabId: tabId || state.activeTodoId || '', sortScopeAll: false };
       renderListQuickMenu();
       document.getElementById('modal-list-quick-menu')?.classList.remove('hidden');
     }
