@@ -3439,22 +3439,7 @@
             ondragover="onParentRowDragOver(event,'${task.id}')"
             ondragleave="onParentRowDragLeave(event)"
             ondrop="onParentRowDrop(event,'${list.id}','${task.id}')">
-            <div class="relative shrink-0 flex items-center justify-center">
-              <button type="button" onclick="toggleTask('${list.id}','${task.id}')" oncontextmenu="${(task.subtasks || []).length ? `event.preventDefault(); toggleSubCollapsed('${list.id}','${task.id}')` : ''}" class="relative z-[1] shrink-0 flex items-center">${checkboxSvg(task.done, hex, 18)}</button>
-              ${(task.subtasks || []).length ? (() => {
-                const isCol = !!task.subtasksCollapsed;
-                const showCnt = !!state.prefs.showSubtaskCount;
-                const badgeStyle = isCol
-                  ? 'background: var(--mono-btn-bg); color: var(--mono-btn-fg); border: 1px solid var(--bg-surface);'
-                  : 'background: var(--bg-surface); color: var(--text-primary); border: 1px solid color-mix(in srgb, var(--text-primary) 42%, transparent);';
-                const iconSvg = isCol
-                  ? '<svg class="w-2 h-2" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5L5 6.5L8 3.5"/></svg>'
-                  : '<svg class="w-2 h-2" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5L5 3.5L8 6.5"/></svg>';
-                return `<button type="button" onclick="event.stopPropagation(); toggleSubCollapsed('${list.id}','${task.id}')" class="absolute z-[2] top-full left-1/2 -translate-x-1/2 mt-[2px] ${showCnt ? 'px-1 h-[12px]' : 'w-[14px] h-[11px]'} rounded-full flex items-center justify-center text-[7.5px] font-bold tabular leading-none whitespace-nowrap hover:scale-110 transition" style="${badgeStyle}" title="子タスク ${subDone}/${task.subtasks.length}（${isCol ? '折りたたみ中・クリックで展開' : '展開中・クリックで折りたたむ'}）">
-                  ${showCnt ? `${subDone}/${task.subtasks.length}` : iconSvg}
-                </button>`;
-              })() : ''}
-            </div>
+            <button type="button" onclick="toggleTask('${list.id}','${task.id}')" oncontextmenu="${(task.subtasks || []).length ? `event.preventDefault(); toggleSubCollapsed('${list.id}','${task.id}')` : ''}" class="shrink-0 flex items-center">${checkboxSvg(task.done, hex, 18)}</button>
             <div class="flex-1 min-w-0 flex flex-col justify-center" style="min-height:${twoLineMinH}px;">
               ${showListBadge ? `<div class="flex items-center gap-1 text-[10px] text-sec mb-0.5"><span class="w-1.5 h-1.5 rounded-full" style="background:${hex};"></span><span>${escapeHtml(list.title)}</span></div>` : ''}
               <div class="flex items-center w-full">
@@ -3471,17 +3456,34 @@
                 <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>${task.attachments.length > 1 ? task.attachments.length : ''}
               </button>` : ''}
             ${(() => {
+              const hasSub = !!(task.subtasks || []).length;
+              const hasDateOrRec = !!(badge || (task.recurrence && task.recurrence.frequency !== 'none'));
               const sameSD = !!(task.startDate && task.dueDate && task.startDate === task.dueDate && (task.startTime || '') === (task.dueTime || ''));
-              const stStyle = badge || (task.recurrence && task.recurrence.frequency !== 'none')
+              const stStyle = hasDateOrRec
                 ? (overdue
                     ? `background: rgba(255,59,48,0.14); color: var(--ios-red); ${sameSD ? 'border: 1px solid rgba(255,59,48,0.6);' : ''}`
                     : (sameSD ? `background:${hex}1c; color:${hex}; border: 1px solid ${hex}88;` : 'background: var(--bg-secondary); color: var(--text-secondary);'))
                 : '';
-              return `<button type="button" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','')" oncontextmenu="event.preventDefault(); openAttachmentsModal('${list.id}','${task.id}','')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${badge || (task.recurrence && task.recurrence.frequency !== 'none') ? 'font-semibold' : 'text-tert'}" style="${stStyle}" title="クリックで日程設定／ダブルクリックでメモ編集／右クリックで添付ファイル">
-              ${sameSD ? '<span class="text-[9px]">⇄</span>' : ''}
-              ${task.recurrence && task.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
-              ${badge ? escapeHtml(badge) : (task.recurrence && task.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(task.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
-            </button>`;
+              const calBtn = `<button type="button" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','')" oncontextmenu="event.preventDefault(); openAttachmentsModal('${list.id}','${task.id}','')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${hasDateOrRec ? 'font-semibold' : 'text-tert'}" style="${stStyle}" title="クリックで日程設定／ダブルクリックでメモ編集／右クリックで添付ファイル">
+                ${sameSD ? '<span class="text-[9px]">⇄</span>' : ''}
+                ${task.recurrence && task.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
+                ${badge ? escapeHtml(badge) : (task.recurrence && task.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(task.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
+              </button>`;
+              if (!hasSub) return calBtn;
+              const isCol = !!task.subtasksCollapsed;
+              const showCnt = !!state.prefs.showSubtaskCount;
+              const badgeStyle = isCol
+                ? 'background: var(--mono-btn-bg); color: var(--mono-btn-fg);'
+                : 'background: var(--bg-surface); color: var(--text-primary); border: 1px solid color-mix(in srgb, var(--text-primary) 42%, transparent);';
+              const iconSvg = isCol
+                ? '<svg class="w-2 h-2" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5L5 6.5L8 3.5"/></svg>'
+                : '<svg class="w-2 h-2" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5L5 3.5L8 6.5"/></svg>';
+              const subBtn = `<button type="button" onclick="event.stopPropagation(); toggleSubCollapsed('${list.id}','${task.id}')" class="shrink-0 ${showCnt ? 'px-1.5 h-[14px]' : 'w-[16px] h-[14px]'} rounded-full flex items-center justify-center text-[8.5px] font-bold tabular leading-none whitespace-nowrap hover:opacity-80 transition" style="${badgeStyle}" title="子タスク ${subDone}/${task.subtasks.length}（${isCol ? '折りたたみ中・クリックで展開' : '展開中・クリックで折りたたむ'}）">
+                ${showCnt ? `${subDone}/${task.subtasks.length}` : iconSvg}
+              </button>`;
+              return hasDateOrRec
+                ? `<div class="shrink-0 flex flex-col items-end justify-center gap-[2px]">${calBtn}${subBtn}</div>`
+                : `${subBtn}${calBtn}`;
             })()}
             <button type="button" onmousedown="event.preventDefault()" onclick="addSubTask('${list.id}','${task.id}','${targetColId}')" class="text-tert px-0.5 text-xs shrink-0" title="子タスク追加">↳</button>
             <button type="button" onclick="deleteTask('${list.id}','${task.id}')" class="text-tert px-0.5 text-xs shrink-0" title="削除">×</button>
