@@ -3440,7 +3440,6 @@
             ondragleave="onParentRowDragLeave(event)"
             ondrop="onParentRowDrop(event,'${list.id}','${task.id}')">
             <div class="relative shrink-0 flex items-center justify-center">
-              ${(task.subtasks || []).length && task.subtasksCollapsed ? `<span class="pointer-events-none absolute w-[18px] h-[18px] rounded-[4px]" style="transform: translate(2.5px, 2.5px); border: 1.2px solid color-mix(in srgb, var(--text-primary) 28%, transparent);"></span>` : ''}
               <button type="button" onclick="toggleTask('${list.id}','${task.id}')" oncontextmenu="${(task.subtasks || []).length ? `event.preventDefault(); toggleSubCollapsed('${list.id}','${task.id}')` : ''}" class="relative z-[1] shrink-0 flex items-center">${checkboxSvg(task.done, hex, 18)}</button>
               ${(task.subtasks || []).length ? (() => {
                 const isCol = !!task.subtasksCollapsed;
