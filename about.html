@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskChord — iPhoneとWebでシームレスにつながるタスク管理</title>
+  <meta name="description" content="親・子タスク、開始・終了日時、カスタム通知、リッチメモ、ファイル添付まで。iPhoneアプリとWebブラウザでリアルタイム同期する高速タスク管理アプリ TaskChord。" />
+  <meta property="og:title" content="TaskChord — iPhoneとWebでつながるタスク管理" />
+  <meta property="og:description" content="考えるスピードを止めない、シンプルで高機能なクラウド同期タスク管理アプリ。" />
+  <meta property="og:image" content="https://taskchord.vercel.app/icon-512.png" />
+  <link rel="icon" type="image/png" href="/icon-192.png" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --surface-2: #f2f2f7;
+      --text: #1c1c1e;
+      --sub: #636366;
+      --border: rgba(60, 60, 67, 0.12);
+      --mono-bg: #1c1c1e;
+      --mono-fg: #ffffff;
+      --accent: #007aff;
+      --green: #22c55e;
+      --amber: #f59e0b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --surface: #1c1c1e;
+        --surface-2: #2c2c2e;
+        --text: #f2f2f7;
+        --sub: #98989d;
+        --border: rgba(255, 255, 255, 0.14);
+        --mono-bg: #f2f2f7;
+        --mono-fg: #1c1c1e;
+        --accent: #0a84ff;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: saturate(180%) blur(18px);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+    .brand img {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .nav-link {
+      color: var(--sub);
+      transition: opacity .15s;
+    }
+    .nav-link:hover { opacity: 0.7; }
+    .nav-cta {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--mono-bg);
+      color: var(--mono-fg);
+      font-size: 13px;
+      font-weight: 700;
+      transition: opacity .15s;
+    }
+    .nav-cta:hover { opacity: 0.85; }
+
+    /* Container */
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 48px;
+      text-align: center;
+    }
+    .hero-icon {
+      width: 84px;
+      height: 84px;
+      border-radius: 20px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.16);
+      margin-bottom: 20px;
+    }
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sub);
+      margin-bottom: 18px;
+    }
+    .pill-dots {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .pill-dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+    }
+    .hero h1 {
+      margin: 0 auto 16px;
+      max-width: 720px;
+      font-size: clamp(30px, 5.2vw, 48px);
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+    }
+    .hero p {
+      margin: 0 auto 30px;
+      max-width: 580px;
+      font-size: clamp(15px, 2vw, 17px);
+      color: var(--sub);
+    }
+    .cta-group {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .btn-store {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 24px;
+      border-radius: 14px;
+      background: var(--mono-bg);
+      color: var(--mono-fg);
+      font-weight: 700;
+      font-size: 15px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
+      transition: transform .15s, opacity .15s;
+    }
+    .btn-store:hover { transform: translateY(-1px); opacity: 0.92; }
+    .btn-web {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 22px;
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 15px;
+      transition: transform .15s, opacity .15s;
+    }
+    .btn-web:hover { transform: translateY(-1px); opacity: 0.85; }
+    .cta-note {
+      font-size: 12px;
+      color: var(--sub);
+    }
+
+    /* Visual Mockup */
+    .mockup-wrap {
+      margin: 44px auto 0;
+      max-width: 860px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.08);
+      text-align: left;
+    }
+    .mockup-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--sub);
+    }
+    .mockup-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .m-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .m-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+    }
+    .mockup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .m-col {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .m-col-head {
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .m-count {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--mono-bg);
+      color: var(--mono-fg);
+    }
+    .m-row {
+      padding: 10px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .m-row.sub {
+      padding-left: 34px;
+      background: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
+      font-size: 12px;
+      color: var(--sub);
+    }
+    .m-row:last-child { border-bottom: none; }
+    .m-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .m-check {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1.6px solid var(--sub);
+      flex-shrink: 0;
+    }
+    .m-check.done {
+      background: #3b82f6;
+      border-color: #3b82f6;
+      position: relative;
+    }
+    .m-badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--sub);
+      white-space: nowrap;
+    }
+    .m-badge.red {
+      background: rgba(255, 59, 48, 0.14);
+      color: #ff3b30;
+    }
+
+    /* Sections */
+    section.block {
+      padding: 56px 0;
+    }
+    .sec-head {
+      text-align: center;
+      margin-bottom: 34px;
+    }
+    .sec-head h2 {
+      margin: 0 0 8px;
+      font-size: clamp(22px, 3.6vw, 32px);
+      letter-spacing: -0.02em;
+    }
+    .sec-head p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--sub);
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 16px;
+    }
+    .f-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 20px;
+    }
+    .f-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      margin-bottom: 14px;
+    }
+    .f-card h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .f-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--sub);
+    }
+
+    /* Workflow strip */
+    .workflow {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 30px 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+    }
+    .wf-step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--mono-bg);
+      color: var(--mono-fg);
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .wf-step h4 {
+      margin: 0 0 6px;
+      font-size: 15px;
+    }
+    .wf-step p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--sub);
+    }
+
+    /* Bottom CTA */
+    .bottom-cta {
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 44px 24px;
+    }
+    .bottom-cta h2 {
+      margin: 0 0 10px;
+      font-size: clamp(22px, 3.5vw, 30px);
+    }
+    .bottom-cta p {
+      margin: 0 auto 24px;
+      max-width: 500px;
+      font-size: 14.5px;
+      color: var(--sub);
+    }
+
+    footer {
+      padding: 32px 20px 48px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--sub);
+    }
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .footer-links a:hover { color: var(--text); }
+
+    @media (max-width: 640px) {
+      .nav-link { display: none; }
+      .hero { padding: 42px 0 32px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-inner">
+      <a href="/about" class="brand">
+        <img src="/icon-192.png" alt="TaskChord" />
+        <span>TaskChord</span>
+      </a>
+      <div class="nav-actions">
+        <a href="#features" class="nav-link">機能</a>
+        <a href="#workflow" class="nav-link">活用イメージ</a>
+        <a href="/support" class="nav-link">サポート</a>
+        <a href="/" class="nav-cta">Web版を開く</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <img src="/icon-192.png" alt="TaskChord アプリアイコン" class="hero-icon" />
+      <br />
+      <div class="pill-tag">
+        <span class="pill-dots">
+          <span style="background:#3b82f6;"></span>
+          <span style="background:#22c55e;"></span>
+          <span style="background:#f59e0b;"></span>
+        </span>
+        <span>iPhoneアプリ × Webブラウザ リアルタイム同期</span>
+      </div>
+      <h1>タスクを整理する速さが、<br />そのまま毎日の余裕になる。</h1>
+      <p>
+        TaskChordは、親・子タスクの階層整理から開始・終了日時、カスタム通知、リッチメモ、ファイル添付までを一画面で軽快に扱えるタスク管理アプリです。
+      </p>
+      <div class="cta-group">
+        <!-- App Store 公開後に href を実際の App Store URL へ差し替え -->
+        <a id="appstore-download-btn" href="#download" onclick="alert('App Store でまもなく公開予定です。今すぐお試しいただく場合は「Web版を開く」をご利用ください。'); return false;" class="btn-store">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z"/></svg>
+          <span>App Store からダウンロード</span>
+        </a>
+        <a href="/" class="btn-web">
+          <span>Web版を今すぐ使う</span>
+          <span>→</span>
+        </a>
+      </div>
+      <div class="cta-note">iOS 対応・PC / タブレットからはWebブラウザでそのまま同期利用可能</div>
+
+      <!-- Mockup Preview -->
+      <div class="mockup-wrap" aria-label="TaskChord 画面イメージ">
+        <div class="mockup-bar">
+          <div class="mockup-tabs">
+            <span class="m-tab"><span class="m-dot" style="background:#ff9500;"></span>今日のタスク</span>
+            <span class="m-tab"><span class="m-dot" style="background:#3b82f6;"></span>仕事</span>
+            <span class="m-tab"><span class="m-dot" style="background:#22c55e;"></span>プライベート</span>
+          </div>
+          <span>● クラウド自動同期</span>
+        </div>
+        <div class="mockup-grid">
+          <div class="m-col">
+            <div class="m-col-head">
+              <span style="color:#3b82f6;">● 仕事</span>
+              <span class="m-count">1/3</span>
+            </div>
+            <div class="m-row">
+              <div class="m-left"><span class="m-check"></span><span>企画書の最終レビュー</span></div>
+              <span class="m-badge red">今日 17:00</span>
+            </div>
+            <div class="m-row sub">
+              <div class="m-left"><span>↳</span><span class="m-check done"></span><span style="text-decoration:line-through;">数値グラフを更新</span></div>
+              <span class="m-badge">完了</span>
+            </div>
+            <div class="m-row sub">
+              <div class="m-left"><span>↳</span><span class="m-check"></span><span>スケジュール表の確認</span></div>
+              <span class="m-badge">今日 15:00</span>
+            </div>
+            <div class="m-row">
+              <div class="m-left"><span class="m-check"></span><span>週次定例ミーティング</span></div>
+              <span class="m-badge">毎週月 10:00</span>
+            </div>
+          </div>
+          <div class="m-col">
+            <div class="m-col-head">
+              <span style="color:#22c55e;">● プライベート</span>
+              <span class="m-count">0/2</span>
+            </div>
+            <div class="m-row">
+              <div class="m-left"><span class="m-check"></span><span>旅行の持ち物リスト整理</span></div>
+              <span class="m-badge">'27/1/8(金)〜1/15(金)</span>
+            </div>
+            <div class="m-row">
+              <div class="m-left"><span class="m-check"></span><span>美容室の予約をする</span></div>
+              <span class="m-badge">今週末</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="block">
+      <div class="sec-head">
+        <h2>毎日のタスク管理が気持ちよく続く6つの特長</h2>
+        <p>必要な機能だけを、迷わず指が届く操作感にまとめました。</p>
+      </div>
+      <div class="features-grid">
+        <div class="f-card">
+          <div class="f-icon">⚡</div>
+          <h3>iPhone × Web リアルタイム同期</h3>
+          <p>PCの広い画面で複数タブを並べて計画を立て、移動中はiPhoneで片手操作。完了や期限変更は即座に同期され、アプリアイコンのバッジ数も自動更新されます。</p>
+        </div>
+        <div class="f-card">
+          <div class="f-icon">🗂️</div>
+          <h3>親・子タスクと直感ドラッグ整理</h3>
+          <p>Enterで次のタスクを連続入力し、ドラッグ＆ドロップで親から子へ・別タブへ自在に移動。完了・削除・移動には「元に戻す」トースト付きで安心です。</p>
+        </div>
+        <div class="f-card">
+          <div class="f-icon">📅</div>
+          <h3>開始・終了日時とカスタム日付ボタン</h3>
+          <p>「今日」「明日」「+2日」などよく使う日付ボタンを自由にカスタマイズ＆並べ替え。日本の祝日を除外した繰り返し設定にも対応しています。</p>
+        </div>
+        <div class="f-card">
+          <div class="f-icon">🔔</div>
+          <h3>通知内容・タイミングを思い通りに</h3>
+          <p>毎日の定時まとめ通知（曜日指定・祝日除外対応）と時間指定リマインダーを自由に設計。通知メッセージの文面まで変数でカスタマイズできます。</p>
+        </div>
+        <div class="f-card">
+          <div class="f-icon">📝</div>
+          <h3>リッチメモ＆ファイル添付</h3>
+          <p>タスクごとに太字・リスト書式対応のメモと、画像やドキュメントのファイル添付を保存可能。関連資料をタスクとセットで管理できます。</p>
+        </div>
+        <div class="f-card">
+          <div class="f-icon">🎨</div>
+          <h3>見やすく整う配色と表示カスタマイズ</h3>
+          <p>似た色が隣り合わない自動配色、ライト／ダーク／システム連動モード、文字サイズ・行間調整、集約タブ（全タスク・期限切れ・今日）で自分好みに最適化できます。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workflow -->
+    <section id="workflow" class="block">
+      <div class="sec-head">
+        <h2>使い始めはかんたん3ステップ</h2>
+        <p>アカウントを作成すれば、どの端末からでも同じワークスペースが開きます。</p>
+      </div>
+      <div class="workflow">
+        <div class="wf-step">
+          <span class="wf-step-num">1</span>
+          <h4>アプリをダウンロード＆ログイン</h4>
+          <p>iPhoneにTaskChordをインストールし、Googleアカウントまたはメールアドレスですぐに開始できます。</p>
+        </div>
+        <div class="wf-step">
+          <span class="wf-step-num">2</span>
+          <h4>タブごとにタスクをサクサク入力</h4>
+          <p>仕事・プライベート・買い物などタブを分け、子タスクや日時・メモを迷わず追加できます。</p>
+        </div>
+        <div class="wf-step">
+          <span class="wf-step-num">3</span>
+          <h4>通知とWeb連携で抜け漏れゼロへ</h4>
+          <p>毎朝のまとめ通知や時間指定リマインダー、PCのWeb版ボード表示で大切な予定を確実にキャッチします。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section id="download" class="block">
+      <div class="bottom-cta">
+        <h2>TaskChord で、タスク管理をもっと軽快に。</h2>
+        <p>iPhoneアプリとWeb版のシームレスな連携を、ぜひ体感してみてください。</p>
+        <div class="cta-group" style="margin-bottom:0;">
+          <a href="#download" onclick="alert('App Store でまもなく公開予定です。今すぐお試しいただく場合は「Web版を開く」をご利用ください。'); return false;" class="btn-store">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z"/></svg>
+            <span>App Store からダウンロード</span>
+          </a>
+          <a href="/" class="btn-web">
+            <span>Web版を開く</span>
+            <span>→</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-links">
+      <a href="/">Web版アプリ</a>
+      <a href="/privacy">プライバシーポリシー</a>
+      <a href="/terms">利用規約</a>
+      <a href="/support">サポート・お問い合わせ</a>
+    </div>
+    <div>&copy; TaskChord</div>
+  </footer>
+</body>
+</html>
