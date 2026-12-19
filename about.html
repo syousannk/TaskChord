@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>TaskChord — iPhoneとWebでシームレスにつながるタスク管理</title>
   <meta name="description" content="スマホでの片手操作にこだわったUI設計。親・子タスク、開始・終了日時、カスタム通知、リッチメモ、ファイル添付まで、iPhoneアプリとWebブラウザでリアルタイム同期するタスク管理アプリ TaskChord。" />
   <meta property="og:title" content="TaskChord — iPhoneとWebでつながるタスク管理" />
@@ -139,87 +139,88 @@
       border: 1px solid var(--border);
     }
     .nav-cta:hover { opacity: 0.85; }
-    /* Floating Bottom-Right TOC + Back-to-Top Dock */
-    .floating-dock {
+    /* Desktop Right-Center Persistent TOC */
+    .desktop-toc {
       position: fixed;
-      right: 18px;
-      bottom: 20px;
-      z-index: 50;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 8px;
-    }
-    .toc-popover {
-      width: 224px;
-      background: color-mix(in srgb, var(--surface) 95%, transparent);
-      backdrop-filter: saturate(180%) blur(18px);
-      -webkit-backdrop-filter: saturate(180%) blur(18px);
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 45;
+      width: 178px;
+      background: color-mix(in srgb, var(--surface) 90%, transparent);
+      backdrop-filter: saturate(180%) blur(16px);
+      -webkit-backdrop-filter: saturate(180%) blur(16px);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 10px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
-      display: none;
+      padding: 10px 8px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.09);
+      display: flex;
       flex-direction: column;
       gap: 2px;
     }
-    .toc-popover.open { display: flex; }
     .toc-title {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 800;
       color: var(--sub);
-      padding: 4px 8px 6px;
+      padding: 2px 8px 6px;
       border-bottom: 1px solid var(--border);
       margin-bottom: 4px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      letter-spacing: 0.04em;
     }
     .toc-link {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 7px 9px;
+      gap: 7px;
+      padding: 6px 8px;
       border-radius: 9px;
-      font-size: 12.5px;
+      font-size: 11.5px;
       font-weight: 600;
-      color: var(--text);
-      transition: background .15s;
+      color: var(--sub);
+      transition: background .15s, color .15s;
+      line-height: 1.3;
     }
     .toc-link:hover {
       background: var(--surface-2);
-    }
-    .dock-buttons {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .dock-btn {
-      height: 40px;
-      padding: 0 14px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--surface) 92%, transparent);
-      backdrop-filter: saturate(180%) blur(14px);
-      -webkit-backdrop-filter: saturate(180%) blur(14px);
-      border: 1px solid var(--border);
       color: var(--text);
-      font-size: 12.5px;
-      font-weight: 700;
+    }
+    .toc-link.active {
+      background: var(--mono-bg);
+      color: var(--mono-fg);
+    }
+    .toc-link.active svg.lucide {
+      color: var(--mono-fg) !important;
+    }
+
+    /* Desktop Bottom-Right Back-to-Top */
+    .desktop-top-btn {
+      position: fixed;
+      right: 18px;
+      bottom: 20px;
+      z-index: 45;
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      background: var(--mono-bg);
+      color: var(--mono-fg);
+      border: none;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
       cursor: pointer;
       transition: transform .15s, opacity .15s;
     }
-    .dock-btn:hover { transform: translateY(-1px); opacity: 0.9; }
-    .dock-btn.top-btn {
-      width: 40px;
-      padding: 0;
-      background: var(--mono-bg);
-      color: var(--mono-fg);
-      border-color: transparent;
+    .desktop-top-btn:hover { transform: translateY(-2px); opacity: 0.9; }
+
+    /* Mobile Fixed Bottom Action Bar + Popover TOC */
+    .mobile-bottom-bar {
+      display: none;
+    }
+    .mobile-toc-popover {
+      display: none;
     }
 
     /* Container */
@@ -1605,8 +1606,87 @@
 
     @media (max-width: 780px) {
       .nav-links { display: none; }
+      .nav-cta-group { display: none; }
+      .desktop-toc, .desktop-top-btn { display: none; }
       .hero { padding: 40px 0 30px; }
       .story-card { flex-direction: column; gap: 10px; }
+      footer { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+      .mobile-bottom-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+        background: color-mix(in srgb, var(--surface) 92%, transparent);
+        backdrop-filter: saturate(180%) blur(20px);
+        -webkit-backdrop-filter: saturate(180%) blur(20px);
+        border-top: 1px solid var(--border);
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.08);
+      }
+      .mbar-btn {
+        height: 42px;
+        border-radius: 12px;
+        font-size: 12.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        white-space: nowrap;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        padding: 0 10px;
+        transition: opacity .15s;
+      }
+      .mbar-btn:active { opacity: 0.78; }
+      .mbar-btn.primary {
+        flex: 1.35;
+        background: var(--mono-bg);
+        color: var(--mono-fg);
+        border-color: transparent;
+      }
+      .mbar-btn.web {
+        flex: 1;
+      }
+      .mbar-btn.toc {
+        flex: 0.85;
+      }
+      .mbar-btn.top {
+        width: 42px;
+        flex: 0 0 42px;
+        padding: 0;
+        background: var(--surface-2);
+        border-color: transparent;
+      }
+      .mobile-toc-popover {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: calc(68px + env(safe-area-inset-bottom));
+        z-index: 51;
+        background: color-mix(in srgb, var(--surface) 96%, transparent);
+        backdrop-filter: saturate(180%) blur(20px);
+        -webkit-backdrop-filter: saturate(180%) blur(20px);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 12px;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+        display: none;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .mobile-toc-popover.open { display: flex; }
+      .mobile-toc-popover .toc-link {
+        font-size: 13.5px;
+        padding: 9px 10px;
+        color: var(--text);
+      }
     }
   </style>
 </head>
@@ -2845,45 +2925,102 @@
     <div>&copy; TaskChord</div>
   </footer>
 
-  <!-- 右下固定：目次＆上に戻るドック -->
-  <div class="floating-dock" onclick="event.stopPropagation()">
-    <div id="toc-popover" class="toc-popover" role="menu" aria-label="ページ目次">
-      <div class="toc-title">
-        <span>目次</span>
-        <button type="button" onclick="toggleTocPopover(false)" style="border:none;background:transparent;color:var(--sub);cursor:pointer;padding:0;display:inline-flex;" aria-label="目次を閉じる">
-          <i data-lucide="x" style="width:14px;height:14px;"></i>
-        </button>
-      </div>
-      <a href="#top" class="toc-link" onclick="toggleTocPopover(false)"><i data-lucide="music" style="width:14px;height:14px;color:var(--sub);"></i>トップ・名前に込めた思い</a>
-      <a href="#spotlight" class="toc-link" onclick="toggleTocPopover(false)"><i data-lucide="hand" style="width:14px;height:14px;color:var(--sub);"></i>いちばんのこだわり</a>
-      <a href="#features-grid" class="toc-link" onclick="toggleTocPopover(false)"><i data-lucide="layers" style="width:14px;height:14px;color:var(--sub);"></i>6つの特長</a>
-      <a href="#all-features" class="toc-link" onclick="toggleTocPopover(false)"><i data-lucide="list-checks" style="width:14px;height:14px;color:var(--sub);"></i>搭載機能一覧</a>
-      <a href="#pricing" class="toc-link" onclick="toggleTocPopover(false)"><i data-lucide="shield-check" style="width:14px;height:14px;color:var(--sub);"></i>料金プラン</a>
-      <a href="#workflow" class="toc-link" onclick="toggleTocPopover(false)"><i data-lucide="smartphone" style="width:14px;height:14px;color:var(--sub);"></i>使い始めの3ステップ</a>
-      <a href="#download" class="toc-link" onclick="toggleTocPopover(false)"><i data-lucide="circle-plus" style="width:14px;height:14px;color:var(--sub);"></i>ダウンロード</a>
+  <!-- デスクトップ：右中央に常時表示する目次 -->
+  <aside class="desktop-toc" aria-label="ページ目次">
+    <div class="toc-title">
+      <span style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="list" style="width:12px;height:12px;"></i>目次</span>
     </div>
-    <div class="dock-buttons">
-      <button type="button" class="dock-btn" onclick="toggleTocPopover()" aria-expanded="false" aria-controls="toc-popover">
-        <i data-lucide="list" style="width:15px;height:15px;"></i>
-        <span>目次</span>
-      </button>
-      <button type="button" class="dock-btn top-btn" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="ページの一番上へ戻る" aria-label="上へ戻る">
-        <i data-lucide="chevron-down" style="width:18px;height:18px;transform:rotate(180deg);"></i>
+    <a href="#top" class="toc-link" data-toc-target="top"><i data-lucide="music" style="width:13px;height:13px;color:var(--sub);"></i><span>トップ</span></a>
+    <a href="#spotlight" class="toc-link" data-toc-target="spotlight"><i data-lucide="hand" style="width:13px;height:13px;color:var(--sub);"></i><span>こだわり</span></a>
+    <a href="#features-grid" class="toc-link" data-toc-target="features-grid"><i data-lucide="layers" style="width:13px;height:13px;color:var(--sub);"></i><span>6つの特長</span></a>
+    <a href="#all-features" class="toc-link" data-toc-target="all-features"><i data-lucide="list-checks" style="width:13px;height:13px;color:var(--sub);"></i><span>搭載機能一覧</span></a>
+    <a href="#pricing" class="toc-link" data-toc-target="pricing"><i data-lucide="shield-check" style="width:13px;height:13px;color:var(--sub);"></i><span>料金プラン</span></a>
+    <a href="#workflow" class="toc-link" data-toc-target="workflow"><i data-lucide="smartphone" style="width:13px;height:13px;color:var(--sub);"></i><span>使い始め3ステップ</span></a>
+    <a href="#download" class="toc-link" data-toc-target="download"><i data-lucide="circle-plus" style="width:13px;height:13px;color:var(--sub);"></i><span>ダウンロード</span></a>
+  </aside>
+
+  <!-- デスクトップ：右下固定の上に戻るボタン -->
+  <button type="button" class="desktop-top-btn" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="ページの一番上へ戻る" aria-label="上へ戻る">
+    <i data-lucide="chevron-down" style="width:20px;height:20px;transform:rotate(180deg);"></i>
+  </button>
+
+  <!-- スマホ：目次ポップオーバー（下部バーの上に展開） -->
+  <div id="mobile-toc-popover" class="mobile-toc-popover" role="menu" aria-label="ページ目次" onclick="event.stopPropagation()">
+    <div class="toc-title">
+      <span>目次</span>
+      <button type="button" onclick="toggleTocPopover(false)" style="border:none;background:transparent;color:var(--sub);cursor:pointer;padding:0;display:inline-flex;" aria-label="目次を閉じる">
+        <i data-lucide="x" style="width:16px;height:16px;"></i>
       </button>
     </div>
+    <a href="#top" class="toc-link" data-toc-target="top" onclick="toggleTocPopover(false)"><i data-lucide="music" style="width:15px;height:15px;color:var(--sub);"></i>トップ・名前に込めた思い</a>
+    <a href="#spotlight" class="toc-link" data-toc-target="spotlight" onclick="toggleTocPopover(false)"><i data-lucide="hand" style="width:15px;height:15px;color:var(--sub);"></i>いちばんのこだわり</a>
+    <a href="#features-grid" class="toc-link" data-toc-target="features-grid" onclick="toggleTocPopover(false)"><i data-lucide="layers" style="width:15px;height:15px;color:var(--sub);"></i>6つの特長</a>
+    <a href="#all-features" class="toc-link" data-toc-target="all-features" onclick="toggleTocPopover(false)"><i data-lucide="list-checks" style="width:15px;height:15px;color:var(--sub);"></i>搭載機能一覧</a>
+    <a href="#pricing" class="toc-link" data-toc-target="pricing" onclick="toggleTocPopover(false)"><i data-lucide="shield-check" style="width:15px;height:15px;color:var(--sub);"></i>料金プラン</a>
+    <a href="#workflow" class="toc-link" data-toc-target="workflow" onclick="toggleTocPopover(false)"><i data-lucide="smartphone" style="width:15px;height:15px;color:var(--sub);"></i>使い始めの3ステップ</a>
+    <a href="#download" class="toc-link" data-toc-target="download" onclick="toggleTocPopover(false)"><i data-lucide="circle-plus" style="width:15px;height:15px;color:var(--sub);"></i>ダウンロード</a>
   </div>
+
+  <!-- スマホ：画面下固定アクションバー（ダウンロード・Web版・目次・上へ戻る） -->
+  <nav class="mobile-bottom-bar" aria-label="クイックアクション" onclick="event.stopPropagation()">
+    <a href="#download" onclick="alert('App Store でまもなく公開予定です。今すぐお試しいただく場合は「Web版」をご利用ください。'); return false;" class="mbar-btn primary">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z"/></svg>
+      <span>ダウンロード</span>
+    </a>
+    <a href="/" class="mbar-btn web">
+      <span>Web版</span>
+      <i data-lucide="arrow-up-right" style="width:13px;height:13px;"></i>
+    </a>
+    <button type="button" class="mbar-btn toc" onclick="toggleTocPopover()" aria-expanded="false" aria-controls="mobile-toc-popover">
+      <i data-lucide="list" style="width:14px;height:14px;"></i>
+      <span>目次</span>
+    </button>
+    <button type="button" class="mbar-btn top" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="上へ戻る">
+      <i data-lucide="chevron-down" style="width:17px;height:17px;transform:rotate(180deg);"></i>
+    </button>
+  </nav>
 
   <script>
     if (window.lucide) {
       window.lucide.createIcons();
     }
     function toggleTocPopover(force) {
-      const pop = document.getElementById('toc-popover');
+      const pop = document.getElementById('mobile-toc-popover');
       if (!pop) return;
-      if (typeof force === 'boolean') pop.classList.toggle('open', force);
-      else pop.classList.toggle('open');
+      const open = typeof force === 'boolean' ? force : !pop.classList.contains('open');
+      pop.classList.toggle('open', open);
+      const btn = document.querySelector('.mbar-btn.toc');
+      if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
     document.addEventListener('click', () => toggleTocPopover(false));
+
+    // Scroll spy for Desktop & Mobile TOC active highlight
+    (function bindTocScrollSpy() {
+      const ids = ['top', 'spotlight', 'features-grid', 'all-features', 'pricing', 'workflow', 'download'];
+      const sections = ids.map(id => document.getElementById(id)).filter(Boolean);
+      const links = Array.from(document.querySelectorAll('[data-toc-target]'));
+      if (!sections.length || !links.length) return;
+      let ticking = false;
+      function updateActive() {
+        ticking = false;
+        const y = window.scrollY + 140;
+        let current = sections[0].id;
+        for (const sec of sections) {
+          if (sec.offsetTop <= y) current = sec.id;
+        }
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40) {
+          current = sections[sections.length - 1].id;
+        }
+        links.forEach(a => a.classList.toggle('active', a.getAttribute('data-toc-target') === current));
+      }
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(updateActive);
+        }
+      }, { passive: true });
+      updateActive();
+    })();
     let currentSpotIdx = 0;
     function updateSpotPills(idx) {
       currentSpotIdx = Math.max(0, Math.min(3, idx));
