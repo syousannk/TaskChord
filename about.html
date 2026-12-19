@@ -1742,7 +1742,7 @@
         </span>
         <span>スマホ片手操作にこだわった iPhone × Web 同期タスク管理</span>
       </div>
-      <h1>タスクを整理する速さが、<br />そのまま毎日の余裕になる。</h1>
+      <h1>タスク整理の快適さが、<br />そのまま毎日の余裕になる。</h1>
       <p class="hero-lead">
         親・子タスクの階層整理から開始・終了日時、カスタム通知、リッチメモ、ファイル添付まで。iPhoneでの片手操作の心地よさとPCでの一覧性を両立したタスク管理アプリです。
       </p>
@@ -1780,7 +1780,7 @@
     <!-- Features -->
     <section id="features" class="block">
       <div class="sec-head">
-        <h2>毎日のタスク管理が気持ちよく続く特長</h2>
+        <h2>毎日のタスク管理を快適にするための特長</h2>
         <p>スマホでの使いやすさを最優先に、必要な機能だけを気持ちよく操作できる形に仕上げました。</p>
       </div>
 
@@ -2975,8 +2975,7 @@
       <span style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="list" style="width:12px;height:12px;"></i>目次</span>
     </div>
     <a href="#top" class="toc-link" data-toc-target="top"><i data-lucide="music" style="width:13px;height:13px;color:var(--sub);"></i><span>トップ</span></a>
-    <a href="#spotlight" class="toc-link" data-toc-target="spotlight"><i data-lucide="hand" style="width:13px;height:13px;color:var(--sub);"></i><span>こだわり</span></a>
-    <a href="#features-grid" class="toc-link" data-toc-target="features-grid"><i data-lucide="layers" style="width:13px;height:13px;color:var(--sub);"></i><span>6つの特長</span></a>
+    <a href="#features" class="toc-link" data-toc-target="features"><i data-lucide="layers" style="width:13px;height:13px;color:var(--sub);"></i><span>特長</span></a>
     <a href="#all-features" class="toc-link" data-toc-target="all-features"><i data-lucide="list-checks" style="width:13px;height:13px;color:var(--sub);"></i><span>搭載機能一覧</span></a>
     <a href="#pricing" class="toc-link" data-toc-target="pricing"><i data-lucide="shield-check" style="width:13px;height:13px;color:var(--sub);"></i><span>料金プラン</span></a>
     <a href="#workflow" class="toc-link" data-toc-target="workflow"><i data-lucide="smartphone" style="width:13px;height:13px;color:var(--sub);"></i><span>使い始め3ステップ</span></a>
@@ -2997,8 +2996,7 @@
       </button>
     </div>
     <a href="#top" class="toc-link" data-toc-target="top" onclick="toggleTocPopover(false)"><i data-lucide="music" style="width:15px;height:15px;color:var(--sub);"></i>トップ・名前に込めた思い</a>
-    <a href="#spotlight" class="toc-link" data-toc-target="spotlight" onclick="toggleTocPopover(false)"><i data-lucide="hand" style="width:15px;height:15px;color:var(--sub);"></i>いちばんのこだわり</a>
-    <a href="#features-grid" class="toc-link" data-toc-target="features-grid" onclick="toggleTocPopover(false)"><i data-lucide="layers" style="width:15px;height:15px;color:var(--sub);"></i>6つの特長</a>
+    <a href="#features" class="toc-link" data-toc-target="features" onclick="toggleTocPopover(false)"><i data-lucide="layers" style="width:15px;height:15px;color:var(--sub);"></i>特長</a>
     <a href="#all-features" class="toc-link" data-toc-target="all-features" onclick="toggleTocPopover(false)"><i data-lucide="list-checks" style="width:15px;height:15px;color:var(--sub);"></i>搭載機能一覧</a>
     <a href="#pricing" class="toc-link" data-toc-target="pricing" onclick="toggleTocPopover(false)"><i data-lucide="shield-check" style="width:15px;height:15px;color:var(--sub);"></i>料金プラン</a>
     <a href="#workflow" class="toc-link" data-toc-target="workflow" onclick="toggleTocPopover(false)"><i data-lucide="smartphone" style="width:15px;height:15px;color:var(--sub);"></i>使い始めの3ステップ</a>
@@ -3040,7 +3038,7 @@
 
     // Scroll spy for Desktop & Mobile TOC active highlight
     (function bindTocScrollSpy() {
-      const ids = ['top', 'spotlight', 'features-grid', 'all-features', 'pricing', 'workflow', 'download'];
+      const ids = ['top', 'features', 'all-features', 'pricing', 'workflow', 'download'];
       const sections = ids.map(id => document.getElementById(id)).filter(Boolean);
       const links = Array.from(document.querySelectorAll('[data-toc-target]'));
       if (!sections.length || !links.length) return;
