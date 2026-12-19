@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>サポート・お問い合わせ | TaskChord</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f5f7;
+      --card: #ffffff;
+      --card-sub: #f2f2f7;
+      --text: #1c1c1e;
+      --sub: #636366;
+      --border: rgba(60, 60, 67, 0.14);
+      --accent: #007aff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --card: #1c1c1e;
+        --card-sub: #2c2c2e;
+        --text: #f2f2f7;
+        --sub: #98989d;
+        --border: rgba(255, 255, 255, 0.14);
+        --accent: #0a84ff;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 28px 16px 56px;
+    }
+    .top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      font-size: 13px;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .nav-links {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 24px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      line-height: 1.3;
+    }
+    .lead {
+      margin: 0 0 24px;
+      font-size: 14px;
+      color: var(--sub);
+    }
+    h2 {
+      margin: 26px 0 10px;
+      font-size: 16px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .faq-item {
+      background: var(--card-sub);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin: 10px 0;
+    }
+    .faq-q {
+      font-weight: 700;
+      font-size: 14px;
+      margin: 0 0 4px;
+    }
+    .faq-a {
+      font-size: 13.5px;
+      color: var(--sub);
+      margin: 0;
+    }
+    .contact-box {
+      background: var(--card-sub);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    .btn {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    p, li { font-size: 14px; }
+    ul { padding-left: 20px; margin: 8px 0; }
+    a { color: var(--accent); }
+    footer {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--sub);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="top-nav">
+      <a class="brand" href="/">TaskChord</a>
+      <div class="nav-links">
+        <a href="/privacy">プライバシーポリシー</a>
+        <a href="/terms">利用規約</a>
+        <a href="/support">サポート</a>
+      </div>
+    </nav>
+
+    <main class="card">
+      <h1>サポート・お問い合わせ</h1>
+      <p class="lead">TaskChord の使い方やトラブルシューティング、お問い合わせ窓口をご案内します。</p>
+
+      <h2>よくある質問</h2>
+
+      <div class="faq-item">
+        <p class="faq-q">Q. iPhoneアプリ版とWeb版でデータを同期するには？</p>
+        <p class="faq-a">同じ Google アカウントまたはメールアドレスで両方にログインすると、タスク・子タスク・メモ・添付ファイルが自動でクラウド同期されます。設定も同期したい場合は、設定画面最上部の「設定をWeb版／アプリ版と連動する」をオンにしてください。</p>
+      </div>
+
+      <div class="faq-item">
+        <p class="faq-q">Q. 通知やアプリアイコンのバッジが届かない・更新されない</p>
+        <p class="faq-a">iPhone の「設定」→「通知」→「TaskChord」で通知とバッジが許可されているか、また「一般」→「アプリのバックグラウンド更新」がオンになっているかご確認ください。</p>
+      </div>
+
+      <div class="faq-item">
+        <p class="faq-q">Q. アカウントとデータを完全に削除したい</p>
+        <p class="faq-a">アプリ内またはWeb版の「アカウント設定」画面下部にある「アカウントを完全に削除する」から、アカウントおよびクラウド上の全データを削除できます。</p>
+      </div>
+
+      <h2>お問い合わせ</h2>
+      <div class="contact-box">
+        <p style="margin:0;">不具合のご報告やご要望は、以下のサポート窓口よりご連絡ください。お問い合わせの際は、差し支えない範囲で以下をお知らせいただくとスムーズです。</p>
+        <ul>
+          <li>ご利用環境（iPhoneアプリ版 / Web版・OSバージョン）</li>
+          <li>アプリのバージョン（設定画面下部に表示）</li>
+          <li>発生した状況・操作手順</li>
+        </ul>
+        <a class="btn" href="https://github.com/syousannk/TaskChord/issues" target="_blank" rel="noopener">お問い合わせ・不具合報告（サポート窓口）</a>
+      </div>
+
+      <h2>関連ドキュメント</h2>
+      <ul>
+        <li><a href="/privacy">プライバシーポリシー</a></li>
+        <li><a href="/terms">利用規約</a></li>
+        <li><a href="/">TaskChord Web版を開く</a></li>
+      </ul>
+    </main>
+
+    <footer>&copy; TaskChord</footer>
+  </div>
+</body>
+</html>
