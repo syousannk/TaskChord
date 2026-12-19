@@ -2,6 +2,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebas
 import {
   getAuth,
   GoogleAuthProvider,
+  OAuthProvider,
   EmailAuthProvider,
   signInWithPopup,
   signInWithEmailAndPassword,
@@ -128,9 +129,11 @@ function renderAccountModalState() {
 
     const providers = (currentUser.providerData || []).map(p => p.providerId);
     const isPasswordUser = providers.includes('password');
-    const providerLabel = providers.includes('google.com')
-      ? (isPasswordUser ? 'Google ＋ メール' : 'Googleアカウント')
-      : 'メールアドレス';
+    const providerLabel = providers.includes('apple.com')
+      ? (isPasswordUser ? 'Apple ＋ メール' : 'Appleアカウント')
+      : (providers.includes('google.com')
+          ? (isPasswordUser ? 'Google ＋ メール' : 'Googleアカウント')
+          : 'メールアドレス');
 
     const nameEl = document.getElementById('fb-profile-name-display');
     const emailEl = document.getElementById('fb-profile-email-display');
@@ -309,6 +312,22 @@ window.TodoFirebase = {
     }
   },
 
+  async loginWithApple() {
+    if (!auth) { toast('サーバー設定が未完了です', 'warning'); return; }
+    try {
+      const provider = new OAuthProvider('apple.com');
+      provider.addScope('email');
+      provider.addScope('name');
+      provider.setCustomParameters({ locale: 'ja' });
+      await signInWithPopup(auth, provider);
+      toast('Appleアカウントでログインしました', 'success');
+      this.closeModal();
+    } catch (e) {
+      if (e?.code === 'auth/popup-closed-by-user' || e?.code === 'auth/cancelled-popup-request') return;
+      toast(friendlyAuthError(e), 'error');
+    }
+  },
+
   async loginWithGoogle() {
     if (!auth) { toast('サーバー設定が未完了です', 'warning'); return; }
     try {
@@ -482,6 +501,8 @@ window.TodoFirebase = {
         await reauthenticateWithCredential(currentUser, cred);
       } else if (providers.includes('google.com')) {
         await reauthenticateWithPopup(currentUser, new GoogleAuthProvider());
+      } else if (providers.includes('apple.com')) {
+        await reauthenticateWithPopup(currentUser, new OAuthProvider('apple.com'));
       }
 
       if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
