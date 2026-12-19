@@ -274,20 +274,71 @@
       color: var(--sub);
     }
 
-    /* Full iPhone App Mockups — Authentic iPhone Pro 393:852 Aspect Ratio */
-    .phones-showcase {
-      margin: 44px auto 0;
+    /* Horizontal 4-iPhone Carousel inside Spotlight */
+    .carousel-nav {
       display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      gap: 32px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
       flex-wrap: wrap;
     }
+    .carousel-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .c-pill {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--sub);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .c-pill.active {
+      background: var(--mono-bg);
+      color: var(--mono-fg);
+      border-color: transparent;
+    }
+    .carousel-arrows {
+      display: inline-flex;
+      gap: 6px;
+    }
+    .c-arrow {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+    .c-arrow:hover { opacity: 0.75; }
+    .phones-carousel {
+      display: flex;
+      gap: 24px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding: 8px 4px 14px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .phones-carousel::-webkit-scrollbar { display: none; }
     .phone-unit {
+      flex: 0 0 auto;
+      scroll-snap-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
     .phone-caption {
       display: inline-flex;
@@ -295,25 +346,87 @@
       gap: 6px;
       padding: 5px 12px;
       border-radius: 999px;
-      background: var(--surface);
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--sub);
     }
     .iphone-frame {
-      width: 312px;
-      max-width: calc(100vw - 32px);
+      width: 304px;
+      max-width: calc(100vw - 56px);
       aspect-ratio: 393 / 852;
       background: var(--surface);
       border: 6px solid var(--phone-bezel);
-      border-radius: 44px;
-      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.16);
+      border-radius: 42px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.14);
       display: flex;
       flex-direction: column;
       overflow: hidden;
       position: relative;
       text-align: left;
+    }
+    /* Pricing Section */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .p-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .p-card.featured {
+      border: 1.8px solid var(--mono-bg);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+    }
+    .p-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--sub);
+      width: fit-content;
+    }
+    .p-card.featured .p-badge {
+      background: var(--mono-bg);
+      color: var(--mono-fg);
+    }
+    .p-price {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .p-price small {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--sub);
+      margin-left: 4px;
+    }
+    .p-list {
+      list-style: none;
+      padding: 0;
+      margin: 4px 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--sub);
+    }
+    .p-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
     .ios-status {
       padding: 10px 18px 6px;
@@ -1415,6 +1528,7 @@
         <nav class="nav-links" aria-label="ページ内ナビゲーション">
           <a href="#features" class="nav-link">機能</a>
           <a href="#all-features" class="nav-link">全機能一覧</a>
+          <a href="#pricing" class="nav-link">料金</a>
           <a href="#workflow" class="nav-link">活用イメージ</a>
           <a href="/support" class="nav-link">サポート</a>
         </nav>
@@ -1471,185 +1585,7 @@
           <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
         </a>
       </div>
-      <div class="cta-note">iOS 対応・PC / タブレットからはWebブラウザでそのまま同期利用可能</div>
-
-      <!-- Full iPhone App Screen Previews (Authentic 393:852 Ratio) -->
-      <div class="phones-showcase" aria-label="TaskChord iPhoneアプリ画面イメージ">
-        <!-- Phone 1: 仕事（画面下入力バー表示） -->
-        <div class="phone-unit">
-          <div class="iphone-frame">
-            <div class="ios-status">
-              <span>9:41</span>
-              <span class="ios-island"></span>
-              <span class="ios-status-icons">
-                <i data-lucide="wifi" style="width:12px;height:12px;"></i>
-                <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
-              </span>
-            </div>
-            <div class="ios-topbar">
-              <span class="ios-sync"><span class="m-dot" style="background:var(--text);width:5.5px;height:5.5px;"></span>同期:12/19(土) 09:30</span>
-              <span class="ios-search"><i data-lucide="search" style="width:10px;height:10px;"></i>検索...</span>
-              <span class="ios-top-icon"><i data-lucide="list-checks" style="width:12px;height:12px;"></i></span>
-              <span class="ios-top-icon"><i data-lucide="user" style="width:12px;height:12px;"></i></span>
-              <span class="ios-top-icon"><i data-lucide="settings" style="width:12px;height:12px;"></i></span>
-            </div>
-            <div class="ios-list-head">
-              <span class="m-dot" style="background:#3b82f6;width:9px;height:9px;"></span>
-              <span class="ios-list-title" style="color:#3b82f6;">仕事</span>
-              <span class="m-count">0/2</span>
-            </div>
-            <div class="ios-list-body">
-              <div class="m-row">
-                <div class="m-left">
-                  <span class="m-check"></span>
-                  <span class="txt">企画書の最終レビュー</span>
-                </div>
-                <div class="m-right">
-                  <div class="m-date-stack">
-                    <span class="m-badge red">12/19(土) 17:00</span>
-                    <span class="m-sub-pill open">1/2</span>
-                  </div>
-                  <i data-lucide="corner-down-right" style="width:11px;height:11px;"></i>
-                  <i data-lucide="x" style="width:11px;height:11px;"></i>
-                </div>
-              </div>
-              <div class="m-row sub">
-                <div class="m-left">
-                  <i data-lucide="corner-down-right" style="width:10px;height:10px;color:var(--tert);"></i>
-                  <span class="m-check sub done"><i data-lucide="check" style="width:8.5px;height:8.5px;stroke-width:3;"></i></span>
-                  <span class="txt" style="text-decoration:line-through;color:var(--tert);">数値グラフを更新</span>
-                </div>
-                <div class="m-right">
-                  <i data-lucide="calendar" style="width:11px;height:11px;"></i>
-                  <i data-lucide="x" style="width:11px;height:11px;"></i>
-                </div>
-              </div>
-              <div class="m-row sub">
-                <div class="m-left">
-                  <i data-lucide="corner-down-right" style="width:10px;height:10px;color:var(--tert);"></i>
-                  <span class="m-check sub"></span>
-                  <span class="txt">スケジュール表の確認</span>
-                </div>
-                <div class="m-right">
-                  <span class="m-badge">12/19(土) 15:00</span>
-                  <i data-lucide="x" style="width:11px;height:11px;"></i>
-                </div>
-              </div>
-              <div class="m-row">
-                <div class="m-left">
-                  <span class="m-check"></span>
-                  <span class="txt">週次定例ミーティング</span>
-                </div>
-                <div class="m-right">
-                  <span class="m-badge">
-                    <i data-lucide="repeat" style="width:9px;height:9px;"></i>
-                    <span>12/21(月) 10:00</span>
-                  </span>
-                  <i data-lucide="corner-down-right" style="width:11px;height:11px;"></i>
-                  <i data-lucide="x" style="width:11px;height:11px;"></i>
-                </div>
-              </div>
-            </div>
-            <!-- 画面下入力バー -->
-            <div class="ios-inline-add">
-              <div class="ios-add-row1">
-                <span class="ios-add-input">新しいタスクを入力...</span>
-                <span class="ios-add-subbtn"><i data-lucide="corner-down-right" style="width:10px;height:10px;"></i>+</span>
-                <span class="ios-add-submit">追加</span>
-                <span class="ios-add-close"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
-              </div>
-              <div class="ios-add-row2">
-                <span class="ios-date-slot"><i data-lucide="calendar" style="width:10px;height:10px;"></i>開始: 未設定</span>
-                <span class="ios-date-slot"><i data-lucide="calendar" style="width:10px;height:10px;"></i>終了: 未設定</span>
-                <span class="ios-mini-sq"><i data-lucide="calendar-plus" style="width:10px;height:10px;"></i></span>
-                <span class="ios-mini-sq"><i data-lucide="file-text" style="width:10px;height:10px;"></i></span>
-                <span class="ios-mini-sq"><i data-lucide="paperclip" style="width:10px;height:10px;"></i></span>
-              </div>
-            </div>
-            <!-- 下部タブバー -->
-            <div class="ios-bottombar">
-              <span class="ios-ur-pill">
-                <i data-lucide="undo-2" style="width:11px;height:11px;"></i>
-                <i data-lucide="redo-2" style="width:11px;height:11px;"></i>
-              </span>
-              <span class="ios-btab active"><span class="m-dot" style="background:#3b82f6;width:6px;height:6px;"></span>仕事</span>
-              <span class="ios-btab"><span class="m-dot" style="background:#22c55e;width:6px;height:6px;"></span>プライベート</span>
-              <span class="ios-more-btn"><i data-lucide="ellipsis" style="width:13px;height:13px;"></i></span>
-            </div>
-            <span class="ios-home-ind"></span>
-          </div>
-          <span class="phone-caption"><i data-lucide="panel-bottom" style="width:13px;height:13px;"></i>画面下入力バー 常時表示モード</span>
-        </div>
-
-        <!-- Phone 2: プライベート（フロート＋ボタン表示） -->
-        <div class="phone-unit">
-          <div class="iphone-frame">
-            <div class="ios-status">
-              <span>9:41</span>
-              <span class="ios-island"></span>
-              <span class="ios-status-icons">
-                <i data-lucide="wifi" style="width:12px;height:12px;"></i>
-                <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
-              </span>
-            </div>
-            <div class="ios-topbar">
-              <span class="ios-sync"><span class="m-dot" style="background:var(--text);width:5.5px;height:5.5px;"></span>同期:12/19(土) 09:30</span>
-              <span class="ios-search"><i data-lucide="search" style="width:10px;height:10px;"></i>検索...</span>
-              <span class="ios-top-icon"><i data-lucide="list-checks" style="width:12px;height:12px;"></i></span>
-              <span class="ios-top-icon"><i data-lucide="user" style="width:12px;height:12px;"></i></span>
-              <span class="ios-top-icon"><i data-lucide="settings" style="width:12px;height:12px;"></i></span>
-            </div>
-            <div class="ios-list-head">
-              <span class="m-dot" style="background:#22c55e;width:9px;height:9px;"></span>
-              <span class="ios-list-title" style="color:#22c55e;">プライベート</span>
-              <span class="m-count">0/2</span>
-            </div>
-            <div class="ios-list-body">
-              <div class="m-row">
-                <div class="m-left">
-                  <span class="m-check"></span>
-                  <span class="txt">旅行の持ち物リスト整理</span>
-                </div>
-                <div class="m-right">
-                  <span class="m-meta-icon" style="color:#22c55e;"><i data-lucide="file-text" style="width:11px;height:11px;"></i></span>
-                  <span class="m-meta-icon" style="background:rgba(34,197,94,0.14);color:#22c55e;"><i data-lucide="paperclip" style="width:10px;height:10px;"></i></span>
-                  <div class="m-date-stack">
-                    <span class="m-badge">'27/1/8(金)〜1/15(金)</span>
-                    <span class="m-sub-pill closed">0/3</span>
-                  </div>
-                  <i data-lucide="corner-down-right" style="width:11px;height:11px;"></i>
-                  <i data-lucide="x" style="width:11px;height:11px;"></i>
-                </div>
-              </div>
-              <div class="m-row">
-                <div class="m-left">
-                  <span class="m-check"></span>
-                  <span class="txt">美容室の予約をする</span>
-                </div>
-                <div class="m-right">
-                  <span class="m-badge">12/20(日)</span>
-                  <i data-lucide="corner-down-right" style="width:11px;height:11px;"></i>
-                  <i data-lucide="x" style="width:11px;height:11px;"></i>
-                </div>
-              </div>
-              <span class="ios-fab" title="＋ボタン（タップで追加・ドラッグで任意位置へ追加）">
-                <i data-lucide="plus" style="width:21px;height:21px;stroke-width:2.5;"></i>
-              </span>
-            </div>
-            <div class="ios-bottombar">
-              <span class="ios-ur-pill">
-                <i data-lucide="undo-2" style="width:11px;height:11px;"></i>
-                <i data-lucide="redo-2" style="width:11px;height:11px;"></i>
-              </span>
-              <span class="ios-btab"><span class="m-dot" style="background:#3b82f6;width:6px;height:6px;"></span>仕事</span>
-              <span class="ios-btab active"><span class="m-dot" style="background:#22c55e;width:6px;height:6px;"></span>プライベート</span>
-              <span class="ios-more-btn"><i data-lucide="ellipsis" style="width:13px;height:13px;"></i></span>
-            </div>
-            <span class="ios-home-ind"></span>
-          </div>
-          <span class="phone-caption"><i data-lucide="circle-plus" style="width:13px;height:13px;"></i>リストを広く使える ＋ボタン表示モード</span>
-        </div>
-      </div>
+      <div class="cta-note">iOS 対応・7日間無料トライアルあり・PC / タブレットからはWebブラウザで同期利用可能</div>
     </section>
 
     <!-- Features -->
@@ -1659,7 +1595,7 @@
         <p>スマホでの使いやすさを最優先に、必要な機能だけを気持ちよく操作できる形に仕上げました。</p>
       </div>
 
-      <!-- Spotlight #1: Mobile-First UI with FULL 「・・・」 Menu & FULL Date/Time/Reminder Editor -->
+      <!-- Spotlight #1: Mobile-First UI with 4-Screen Horizontal Scroll iPhone Carousel -->
       <div class="spotlight-card">
         <div class="spot-head">
           <span class="spot-label">
@@ -1668,167 +1604,364 @@
           </span>
           <h3>スマホで片手操作しやすい、親指ファーストのUI設計</h3>
           <p>
-            下部「⋯」メニューからの並べ替え・表示設定・タブ操作、そしてカレンダー・ダイレクト時間入力・時間リマインダー・下部固定ドックを備えた日時設定画面まで、スマホで毎日ストレスなく片手で完結するUIを追求しました。
+            画面下の常時入力バー・＋ボタン表示・下部「⋯」メニュー・ドラム不要の日時＆ダイレクト時間入力まで、よく使う操作をすべて親指の届く画面下部に集約しました。4つのアプリ画面を横スクロールしてご覧ください。
           </p>
           <div class="spot-chips">
+            <span class="spot-chip"><i data-lucide="smartphone" style="width:13px;height:13px;"></i>片手操作ファースト</span>
             <span class="spot-chip"><i data-lucide="ellipsis" style="width:13px;height:13px;"></i>下部「⋯」ワンタップメニュー</span>
-            <span class="spot-chip"><i data-lucide="clock" style="width:13px;height:13px;"></i>ドラム不要のダイレクト時間＆リマインダー</span>
-            <span class="spot-chip"><i data-lucide="vibrate" style="width:13px;height:13px;"></i>触覚フィードバック対応</span>
+            <span class="spot-chip"><i data-lucide="clock" style="width:13px;height:13px;"></i>ドラム不要の時間入力</span>
+            <span class="spot-chip"><i data-lucide="vibrate" style="width:13px;height:13px;"></i>触覚フィードバック</span>
           </div>
         </div>
 
-        <div class="spot-screens">
-          <!-- Screen A: 「・・・」メニュー全項目（省略なし） -->
-          <div class="full-sheet">
-            <div class="full-sheet-inner">
-              <div class="mini-handle"></div>
-              <div style="font-weight:800;font-size:13px;">仕事</div>
+        <div class="carousel-nav">
+          <div class="carousel-pills" id="spotlight-pills">
+            <button type="button" class="c-pill active" onclick="scrollSpotlightPhone(0)">1. 仕事（画面下入力）</button>
+            <button type="button" class="c-pill" onclick="scrollSpotlightPhone(1)">2. プライベート（＋ボタン）</button>
+            <button type="button" class="c-pill" onclick="scrollSpotlightPhone(2)">3. 「⋯」メニュー</button>
+            <button type="button" class="c-pill" onclick="scrollSpotlightPhone(3)">4. 日時・時間設定</button>
+          </div>
+          <div class="carousel-arrows">
+            <button type="button" class="c-arrow" onclick="stepSpotlightPhone(-1)" aria-label="前の画面">
+              <i data-lucide="chevron-down" style="width:16px;height:16px;transform:rotate(90deg);"></i>
+            </button>
+            <button type="button" class="c-arrow" onclick="stepSpotlightPhone(1)" aria-label="次の画面">
+              <i data-lucide="chevron-down" style="width:16px;height:16px;transform:rotate(-90deg);"></i>
+            </button>
+          </div>
+        </div>
 
-              <!-- 並べ替え -->
-              <div class="full-sheet-subhead">
-                <span>並べ替え</span>
-                <span class="mini-seg"><span class="on">このタブ</span><span>全タブ</span></span>
+        <div id="spotlight-carousel" class="phones-carousel" aria-label="TaskChord iPhoneアプリ画面カルーセル">
+          <!-- Phone 1: 仕事（画面下入力バー表示） -->
+          <div class="phone-unit">
+            <div class="iphone-frame">
+              <div class="ios-status">
+                <span>9:41</span>
+                <span class="ios-island"></span>
+                <span class="ios-status-icons">
+                  <i data-lucide="wifi" style="width:12px;height:12px;"></i>
+                  <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
+                </span>
               </div>
-              <div class="mini-2col">
-                <span class="mini-btn"><span>手動</span></span>
-                <span class="mini-btn"><span>終了日順</span></span>
-                <span class="mini-btn"><span>開始日順</span></span>
-                <span class="mini-btn on"><span>開始日→終了日</span><i data-lucide="check" style="width:11px;height:11px;"></i></span>
-                <span class="mini-btn"><span>終了日→開始日</span></span>
-                <span class="mini-btn"><span>名前順</span></span>
+              <div class="ios-topbar">
+                <span class="ios-sync"><span class="m-dot" style="background:var(--text);width:5.5px;height:5.5px;"></span>同期:12/19(土) 09:30</span>
+                <span class="ios-search"><i data-lucide="search" style="width:10px;height:10px;"></i>検索...</span>
+                <span class="ios-top-icon"><i data-lucide="list-checks" style="width:12px;height:12px;"></i></span>
+                <span class="ios-top-icon"><i data-lucide="user" style="width:12px;height:12px;"></i></span>
+                <span class="ios-top-icon"><i data-lucide="settings" style="width:12px;height:12px;"></i></span>
               </div>
-              <span class="mini-btn on">
-                <span style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="arrow-up-down" style="width:10px;height:10px;"></i>未完了を上・完了を下に</span>
-                <i data-lucide="check" style="width:11px;height:11px;"></i>
-              </span>
-
-              <div class="mini-hr"></div>
-
-              <!-- 表示設定 -->
-              <div class="full-sheet-subhead"><span>表示設定</span></div>
-              <div class="mini-box">
-                <div style="font-size:9.5px;font-weight:700;">完了タスクの表示（全タブ）</div>
-                <div class="mini-2col">
-                  <span class="mini-btn on"><span>表示</span><i data-lucide="check" style="width:10px;height:10px;"></i></span>
-                  <span class="mini-btn white"><span>非表示</span></span>
+              <div class="ios-list-head">
+                <span class="m-dot" style="background:#3b82f6;width:9px;height:9px;"></span>
+                <span class="ios-list-title" style="color:#3b82f6;">仕事</span>
+                <span class="m-count">0/2</span>
+              </div>
+              <div class="ios-list-body">
+                <div class="m-row">
+                  <div class="m-left"><span class="m-check"></span><span class="txt">企画書の最終レビュー</span></div>
+                  <div class="m-right">
+                    <div class="m-date-stack">
+                      <span class="m-badge red">12/19(土) 17:00</span>
+                      <span class="m-sub-pill open">1/2</span>
+                    </div>
+                    <i data-lucide="corner-down-right" style="width:11px;height:11px;"></i>
+                    <i data-lucide="x" style="width:11px;height:11px;"></i>
+                  </div>
+                </div>
+                <div class="m-row sub">
+                  <div class="m-left">
+                    <i data-lucide="corner-down-right" style="width:10px;height:10px;color:var(--tert);"></i>
+                    <span class="m-check sub done"><i data-lucide="check" style="width:8.5px;height:8.5px;stroke-width:3;"></i></span>
+                    <span class="txt" style="text-decoration:line-through;color:var(--tert);">数値グラフを更新</span>
+                  </div>
+                  <div class="m-right">
+                    <i data-lucide="calendar" style="width:11px;height:11px;"></i>
+                    <i data-lucide="x" style="width:11px;height:11px;"></i>
+                  </div>
+                </div>
+                <div class="m-row sub">
+                  <div class="m-left">
+                    <i data-lucide="corner-down-right" style="width:10px;height:10px;color:var(--tert);"></i>
+                    <span class="m-check sub"></span>
+                    <span class="txt">スケジュール表の確認</span>
+                  </div>
+                  <div class="m-right">
+                    <span class="m-badge">12/19(土) 15:00</span>
+                    <i data-lucide="x" style="width:11px;height:11px;"></i>
+                  </div>
+                </div>
+                <div class="m-row">
+                  <div class="m-left"><span class="m-check"></span><span class="txt">週次定例ミーティング</span></div>
+                  <div class="m-right">
+                    <span class="m-badge"><i data-lucide="repeat" style="width:9px;height:9px;"></i><span>12/21(月) 10:00</span></span>
+                    <i data-lucide="corner-down-right" style="width:11px;height:11px;"></i>
+                    <i data-lucide="x" style="width:11px;height:11px;"></i>
+                  </div>
                 </div>
               </div>
-              <div class="mini-box">
-                <div style="display:flex;justify-content:space-between;font-size:9.5px;font-weight:700;">
-                  <span>文字・間隔設定（全タブ）</span><span style="color:var(--sub);">65%</span>
+              <div class="ios-inline-add">
+                <div class="ios-add-row1">
+                  <span class="ios-add-input">新しいタスクを入力...</span>
+                  <span class="ios-add-subbtn"><i data-lucide="corner-down-right" style="width:10px;height:10px;"></i>+</span>
+                  <span class="ios-add-submit">追加</span>
+                  <span class="ios-add-close"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
                 </div>
-                <div class="mini-slider-track">
-                  <div class="mini-slider-fill"></div>
-                  <div class="mini-slider-thumb"></div>
-                </div>
-              </div>
-              <div class="mini-box">
-                <div style="font-size:9.5px;font-weight:700;">新規タスクの追加方式</div>
-                <div class="mini-3col">
-                  <span class="mini-btn on" style="justify-content:center;font-size:8.5px;padding:4px 2px;">常時表示</span>
-                  <span class="mini-btn white" style="justify-content:center;font-size:8.5px;padding:4px 2px;">+で画面下</span>
-                  <span class="mini-btn white" style="justify-content:center;font-size:8.5px;padding:4px 2px;">+で詳細画面</span>
+                <div class="ios-add-row2">
+                  <span class="ios-date-slot"><i data-lucide="calendar" style="width:10px;height:10px;"></i>開始: 未設定</span>
+                  <span class="ios-date-slot"><i data-lucide="calendar" style="width:10px;height:10px;"></i>終了: 未設定</span>
+                  <span class="ios-mini-sq"><i data-lucide="calendar-plus" style="width:10px;height:10px;"></i></span>
+                  <span class="ios-mini-sq"><i data-lucide="file-text" style="width:10px;height:10px;"></i></span>
+                  <span class="ios-mini-sq"><i data-lucide="paperclip" style="width:10px;height:10px;"></i></span>
                 </div>
               </div>
-              <span class="mini-btn">
-                <span style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="calendar-plus" style="width:11px;height:11px;"></i>日付ボタンの設定</span>
-                <i data-lucide="chevron-down" style="width:11px;height:11px;transform:rotate(-90deg);color:var(--sub);"></i>
-              </span>
-
-              <div class="mini-hr"></div>
-
-              <!-- タブ操作 -->
-              <div class="full-sheet-subhead"><span>タブ操作</span></div>
-              <div class="mini-2col">
-                <span class="mini-btn"><span style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="arrow-left-right" style="width:10px;height:10px;"></i>タブの並べ替え・表示</span></span>
-                <span class="mini-btn"><span style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="plus" style="width:10px;height:10px;"></i>新しいタブを作成</span></span>
-                <span class="mini-btn"><span style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="pencil" style="width:10px;height:10px;"></i>タブ名・色を変更</span></span>
-                <span class="mini-btn"><span style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="pin" style="width:10px;height:10px;"></i>初期タブに設定</span></span>
+              <div class="ios-bottombar">
+                <span class="ios-ur-pill"><i data-lucide="undo-2" style="width:11px;height:11px;"></i><i data-lucide="redo-2" style="width:11px;height:11px;"></i></span>
+                <span class="ios-btab active"><span class="m-dot" style="background:#3b82f6;width:6px;height:6px;"></span>仕事</span>
+                <span class="ios-btab"><span class="m-dot" style="background:#22c55e;width:6px;height:6px;"></span>プライベート</span>
+                <span class="ios-more-btn"><i data-lucide="ellipsis" style="width:13px;height:13px;"></i></span>
               </div>
-              <span class="mini-btn danger"><i data-lucide="trash-2" style="width:11px;height:11px;"></i>このタブの完了タスクを一括削除</span>
-              <span class="mini-btn" style="justify-content:center;">閉じる</span>
+              <span class="ios-home-ind"></span>
             </div>
+            <span class="phone-caption"><i data-lucide="panel-bottom" style="width:12px;height:12px;"></i>仕事：画面下入力バー常時表示</span>
           </div>
 
-          <!-- Screen B: 日時・時間・リマインダー設定画面（省略なし） -->
-          <div class="full-sheet">
-            <div class="full-sheet-inner">
-              <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:6px;border-bottom:1px solid var(--border);font-weight:800;font-size:12px;">
-                <span>企画書の最終レビュー</span>
-                <span style="font-size:9.5px;color:var(--sub);font-weight:600;">日時・リマインダー設定</span>
+          <!-- Phone 2: プライベート（フロート＋ボタン表示） -->
+          <div class="phone-unit">
+            <div class="iphone-frame">
+              <div class="ios-status">
+                <span>9:41</span>
+                <span class="ios-island"></span>
+                <span class="ios-status-icons">
+                  <i data-lucide="wifi" style="width:12px;height:12px;"></i>
+                  <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
+                </span>
               </div>
-
-              <!-- 1. カレンダー（日付入力UI） -->
-              <div class="mini-box">
-                <div style="display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:10px;">
-                  <span>2026年12月</span>
-                  <span style="display:inline-flex;gap:6px;color:var(--sub);"><span>&lt;</span><span>今日</span><span>&gt;</span></span>
-                </div>
-                <div class="mini-cal-grid">
-                  <span class="mini-cal-dow">日</span><span class="mini-cal-dow">月</span><span class="mini-cal-dow">火</span><span class="mini-cal-dow">水</span><span class="mini-cal-dow">木</span><span class="mini-cal-dow">金</span><span class="mini-cal-dow">土</span>
-                  <span class="mini-cal-day muted">29</span><span class="mini-cal-day muted">30</span><span class="mini-cal-day">1</span><span class="mini-cal-day">2</span><span class="mini-cal-day">3</span><span class="mini-cal-day">4</span><span class="mini-cal-day">5</span>
-                  <span class="mini-cal-day">6</span><span class="mini-cal-day">7</span><span class="mini-cal-day">8</span><span class="mini-cal-day">9</span><span class="mini-cal-day">10</span><span class="mini-cal-day">11</span><span class="mini-cal-day">12</span>
-                  <span class="mini-cal-day">13</span><span class="mini-cal-day">14</span><span class="mini-cal-day">15</span><span class="mini-cal-day">16</span><span class="mini-cal-day">17</span><span class="mini-cal-day">18</span><span class="mini-cal-day sel">19</span>
-                  <span class="mini-cal-day">20</span><span class="mini-cal-day">21</span><span class="mini-cal-day">22</span><span class="mini-cal-day">23</span><span class="mini-cal-day">24</span><span class="mini-cal-day">25</span><span class="mini-cal-day">26</span>
-                </div>
+              <div class="ios-topbar">
+                <span class="ios-sync"><span class="m-dot" style="background:var(--text);width:5.5px;height:5.5px;"></span>同期:12/19(土) 09:30</span>
+                <span class="ios-search"><i data-lucide="search" style="width:10px;height:10px;"></i>検索...</span>
+                <span class="ios-top-icon"><i data-lucide="list-checks" style="width:12px;height:12px;"></i></span>
+                <span class="ios-top-icon"><i data-lucide="user" style="width:12px;height:12px;"></i></span>
+                <span class="ios-top-icon"><i data-lucide="settings" style="width:12px;height:12px;"></i></span>
               </div>
-
-              <!-- 2. 独自の時間入力UI -->
-              <div class="mini-box">
-                <div style="display:flex;align-items:center;justify-content:space-between;font-size:9.5px;font-weight:700;">
-                  <span>終了時間の設定</span>
-                  <span style="display:inline-flex;gap:4px;align-items:center;">
-                    <span class="mini-seg"><span>午前</span><span class="on">午後</span></span>
-                    <span style="font-variant-numeric:tabular-nums;">17:00</span>
-                  </span>
-                </div>
-                <div class="mini-time-grid">
-                  <span class="mini-time-cell">12</span><span class="mini-time-cell">13</span><span class="mini-time-cell">14</span><span class="mini-time-cell">15</span><span class="mini-time-cell">16</span><span class="mini-time-cell on">17</span>
-                  <span class="mini-time-cell">18</span><span class="mini-time-cell">19</span><span class="mini-time-cell">20</span><span class="mini-time-cell">21</span><span class="mini-time-cell">22</span><span class="mini-time-cell">23</span>
-                </div>
-                <div class="mini-time-grid">
-                  <span class="mini-time-cell on">:00</span><span class="mini-time-cell">:10</span><span class="mini-time-cell">:15</span><span class="mini-time-cell">:30</span><span class="mini-time-cell">:45</span><span class="mini-time-cell">+15分</span>
-                </div>
+              <div class="ios-list-head">
+                <span class="m-dot" style="background:#22c55e;width:9px;height:9px;"></span>
+                <span class="ios-list-title" style="color:#22c55e;">プライベート</span>
+                <span class="m-count">0/2</span>
               </div>
-
-              <!-- 3. 時間リマインダー -->
-              <div class="mini-box">
-                <div style="display:flex;align-items:center;justify-content:space-between;font-size:9.5px;font-weight:700;">
-                  <span>時間リマインダー</span>
-                  <span class="mini-seg"><span>開始</span><span class="on">終了</span><span>両方</span></span>
+              <div class="ios-list-body">
+                <div class="m-row">
+                  <div class="m-left"><span class="m-check"></span><span class="txt">旅行の持ち物リスト整理</span></div>
+                  <div class="m-right">
+                    <span class="m-meta-icon" style="color:#22c55e;"><i data-lucide="file-text" style="width:11px;height:11px;"></i></span>
+                    <span class="m-meta-icon" style="background:rgba(34,197,94,0.14);color:#22c55e;"><i data-lucide="paperclip" style="width:10px;height:10px;"></i></span>
+                    <div class="m-date-stack">
+                      <span class="m-badge">'27/1/8(金)〜1/15(金)</span>
+                      <span class="m-sub-pill closed">0/3</span>
+                    </div>
+                    <i data-lucide="corner-down-right" style="width:11px;height:11px;"></i>
+                    <i data-lucide="x" style="width:11px;height:11px;"></i>
+                  </div>
                 </div>
-                <div class="mini-rem-grid">
-                  <span class="mini-rem-chip on">定刻</span>
-                  <span class="mini-rem-chip">5分前</span>
-                  <span class="mini-rem-chip on">15分前</span>
-                  <span class="mini-rem-chip">30分前</span>
-                  <span class="mini-rem-chip">1時間前</span>
-                  <span class="mini-rem-chip">1日前</span>
+                <div class="m-row">
+                  <div class="m-left"><span class="m-check"></span><span class="txt">美容室の予約をする</span></div>
+                  <div class="m-right">
+                    <span class="m-badge">12/20(日)</span>
+                    <i data-lucide="corner-down-right" style="width:11px;height:11px;"></i>
+                    <i data-lucide="x" style="width:11px;height:11px;"></i>
+                  </div>
                 </div>
+                <span class="ios-fab"><i data-lucide="plus" style="width:21px;height:21px;stroke-width:2.5;"></i></span>
               </div>
-
-              <!-- 4. 下部固定ドック：開始日時・終了日時カード＋クイック日付 -->
-              <div class="mini-2col">
-                <div class="mini-btn white" style="flex-direction:column;align-items:flex-start;gap:1px;">
-                  <span style="font-size:8.5px;color:var(--sub);">開始日時</span>
-                  <span style="font-size:10px;font-variant-numeric:tabular-nums;">12/19(土) 15:30</span>
-                </div>
-                <div class="mini-btn on" style="flex-direction:column;align-items:flex-start;gap:1px;">
-                  <span style="font-size:8.5px;opacity:0.75;">終了日時</span>
-                  <span style="font-size:10px;font-variant-numeric:tabular-nums;">12/19(土) 17:00</span>
-                </div>
+              <div class="ios-bottombar">
+                <span class="ios-ur-pill"><i data-lucide="undo-2" style="width:11px;height:11px;"></i><i data-lucide="redo-2" style="width:11px;height:11px;"></i></span>
+                <span class="ios-btab"><span class="m-dot" style="background:#3b82f6;width:6px;height:6px;"></span>仕事</span>
+                <span class="ios-btab active"><span class="m-dot" style="background:#22c55e;width:6px;height:6px;"></span>プライベート</span>
+                <span class="ios-more-btn"><i data-lucide="ellipsis" style="width:13px;height:13px;"></i></span>
               </div>
-              <div class="mini-qd7">
-                <span class="on">今日</span><span>明日</span><span>明後日</span><span>+1日</span><span>来週月</span><span>月末</span><span>同日</span>
-              </div>
+              <span class="ios-home-ind"></span>
             </div>
-            <div class="mini-sheet-footer">
-              <span class="mini-btn danger" style="padding:4px 8px;font-size:9.5px;">すべてクリア</span>
-              <span style="display:inline-flex;gap:5px;">
-                <span class="mini-btn" style="padding:4px 10px;font-size:9.5px;">キャンセル</span>
-                <span class="mini-btn on" style="padding:4px 12px;font-size:9.5px;background:#3b82f6;color:#fff;">完了</span>
-              </span>
+            <span class="phone-caption"><i data-lucide="circle-plus" style="width:12px;height:12px;"></i>プライベート：＋ボタン表示モード</span>
+          </div>
+
+          <!-- Phone 3: 「・・・」メニュー（iPhoneフレーム内・全項目省略なし） -->
+          <div class="phone-unit">
+            <div class="iphone-frame" style="background:color-mix(in srgb, var(--text) 16%, var(--bg));">
+              <div class="ios-status" style="background:transparent;">
+                <span>9:41</span>
+                <span class="ios-island"></span>
+                <span class="ios-status-icons">
+                  <i data-lucide="wifi" style="width:12px;height:12px;"></i>
+                  <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
+                </span>
+              </div>
+              <!-- 下部からスライド表示されるボトムドロワー -->
+              <div style="margin-top:auto;background:var(--surface);border-radius:20px 20px 0 0;padding:8px 11px 16px;display:flex;flex-direction:column;gap:5.5px;box-shadow:0 -8px 24px rgba(0,0,0,0.16);font-size:9.5px;">
+                <div class="mini-handle"></div>
+                <div style="font-weight:800;font-size:12px;">仕事</div>
+                <div class="full-sheet-subhead" style="font-size:8.5px;">
+                  <span>並べ替え</span>
+                  <span class="mini-seg"><span class="on" style="font-size:8px;padding:1.5px 6px;">このタブ</span><span style="font-size:8px;padding:1.5px 6px;">全タブ</span></span>
+                </div>
+                <div class="mini-2col" style="gap:4px;">
+                  <span class="mini-btn" style="padding:4px 6px;font-size:8.5px;">手動</span>
+                  <span class="mini-btn" style="padding:4px 6px;font-size:8.5px;">終了日順</span>
+                  <span class="mini-btn" style="padding:4px 6px;font-size:8.5px;">開始日順</span>
+                  <span class="mini-btn on" style="padding:4px 6px;font-size:8.5px;"><span>開始日→終了日</span><i data-lucide="check" style="width:9px;height:9px;"></i></span>
+                  <span class="mini-btn" style="padding:4px 6px;font-size:8.5px;">終了日→開始日</span>
+                  <span class="mini-btn" style="padding:4px 6px;font-size:8.5px;">名前順</span>
+                </div>
+                <span class="mini-btn on" style="padding:4px 7px;font-size:8.5px;">
+                  <span style="display:inline-flex;align-items:center;gap:3px;"><i data-lucide="arrow-up-down" style="width:9px;height:9px;"></i>未完了を上・完了を下に</span>
+                  <i data-lucide="check" style="width:9px;height:9px;"></i>
+                </span>
+                <div class="mini-hr"></div>
+                <div class="full-sheet-subhead" style="font-size:8.5px;"><span>表示設定</span></div>
+                <div class="mini-box" style="padding:5px 7px;gap:3px;">
+                  <div style="font-size:8px;font-weight:700;">完了タスクの表示（全タブ）</div>
+                  <div class="mini-2col" style="gap:4px;">
+                    <span class="mini-btn on" style="padding:3px 6px;font-size:8.5px;"><span>表示</span><i data-lucide="check" style="width:9px;height:9px;"></i></span>
+                    <span class="mini-btn white" style="padding:3px 6px;font-size:8.5px;">非表示</span>
+                  </div>
+                </div>
+                <div class="mini-box" style="padding:5px 7px;gap:3px;">
+                  <div style="display:flex;justify-content:space-between;font-size:8px;font-weight:700;"><span>文字・間隔設定（全タブ）</span><span style="color:var(--sub);">65%</span></div>
+                  <div class="mini-slider-track"><div class="mini-slider-fill"></div><div class="mini-slider-thumb" style="width:10px;height:10px;"></div></div>
+                </div>
+                <div class="mini-box" style="padding:5px 7px;gap:3px;">
+                  <div style="font-size:8px;font-weight:700;">新規タスクの追加方式</div>
+                  <div class="mini-3col" style="gap:3px;">
+                    <span class="mini-btn on" style="justify-content:center;font-size:7.5px;padding:3px 1px;">常時表示</span>
+                    <span class="mini-btn white" style="justify-content:center;font-size:7.5px;padding:3px 1px;">+で画面下</span>
+                    <span class="mini-btn white" style="justify-content:center;font-size:7.5px;padding:3px 1px;">+で詳細画面</span>
+                  </div>
+                </div>
+                <span class="mini-btn" style="padding:4px 7px;font-size:8.5px;">
+                  <span style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="calendar-plus" style="width:9px;height:9px;"></i>日付ボタンの設定</span>
+                  <i data-lucide="chevron-down" style="width:9px;height:9px;transform:rotate(-90deg);color:var(--sub);"></i>
+                </span>
+                <div class="mini-hr"></div>
+                <div class="full-sheet-subhead" style="font-size:8.5px;"><span>タブ操作</span></div>
+                <div class="mini-2col" style="gap:4px;">
+                  <span class="mini-btn" style="padding:4px 6px;font-size:8px;"><span style="display:inline-flex;align-items:center;gap:3px;"><i data-lucide="arrow-left-right" style="width:9px;height:9px;"></i>並べ替え・表示</span></span>
+                  <span class="mini-btn" style="padding:4px 6px;font-size:8px;"><span style="display:inline-flex;align-items:center;gap:3px;"><i data-lucide="plus" style="width:9px;height:9px;"></i>新しいタブ作成</span></span>
+                  <span class="mini-btn" style="padding:4px 6px;font-size:8px;"><span style="display:inline-flex;align-items:center;gap:3px;"><i data-lucide="pencil" style="width:9px;height:9px;"></i>タブ名・色変更</span></span>
+                  <span class="mini-btn" style="padding:4px 6px;font-size:8px;"><span style="display:inline-flex;align-items:center;gap:3px;"><i data-lucide="pin" style="width:9px;height:9px;"></i>初期タブ設定</span></span>
+                </div>
+                <span class="mini-btn danger" style="padding:4px 6px;font-size:8.5px;"><i data-lucide="trash-2" style="width:9px;height:9px;"></i>このタブの完了タスクを一括削除</span>
+                <span class="mini-btn" style="justify-content:center;padding:4px;font-size:8.5px;">閉じる</span>
+              </div>
+              <span class="ios-home-ind"></span>
             </div>
+            <span class="phone-caption"><i data-lucide="ellipsis" style="width:12px;height:12px;"></i>下部「⋯」クイックメニュー</span>
+          </div>
+
+          <!-- Phone 4: 日時・時間設定画面（iPhoneフレーム内・実アプリ忠実再現） -->
+          <div class="phone-unit">
+            <div class="iphone-frame" style="background:var(--bg);">
+              <div class="ios-status" style="background:var(--surface);">
+                <span>9:41</span>
+                <span class="ios-island"></span>
+                <span class="ios-status-icons">
+                  <i data-lucide="wifi" style="width:12px;height:12px;"></i>
+                  <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
+                </span>
+              </div>
+              <div style="padding:6px 12px;text-align:center;font-weight:800;font-size:11px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;">
+                企画書の最終レビュー
+              </div>
+              <!-- 上部スクロール領域：カレンダー＋実アプリ準拠 ErgonomicTimePickerView -->
+              <div style="flex:1;overflow:hidden;padding:7px 9px;display:flex;flex-direction:column;gap:6px;font-size:9px;">
+                <!-- 1. 日本語カレンダー -->
+                <div style="background:var(--surface);border-radius:10px;padding:7px 8px;border:1px solid var(--border);">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-weight:700;font-size:8.5px;">
+                    <span style="color:#3b82f6;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="calendar" style="width:9px;height:9px;"></i>終了日をカレンダーから選択</span>
+                    <span style="font-variant-numeric:tabular-nums;">2026/12/19(土)</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;font-weight:700;font-size:9px;">
+                    <span>2026年12月 ›</span>
+                    <span style="color:#3b82f6;letter-spacing:4px;">‹ ›</span>
+                  </div>
+                  <div class="mini-cal-grid" style="font-size:8px;gap:1px;">
+                    <span class="mini-cal-dow">日</span><span class="mini-cal-dow">月</span><span class="mini-cal-dow">火</span><span class="mini-cal-dow">水</span><span class="mini-cal-dow">木</span><span class="mini-cal-dow">金</span><span class="mini-cal-dow">土</span>
+                    <span class="mini-cal-day muted">29</span><span class="mini-cal-day muted">30</span><span class="mini-cal-day">1</span><span class="mini-cal-day">2</span><span class="mini-cal-day">3</span><span class="mini-cal-day">4</span><span class="mini-cal-day">5</span>
+                    <span class="mini-cal-day">6</span><span class="mini-cal-day">7</span><span class="mini-cal-day">8</span><span class="mini-cal-day">9</span><span class="mini-cal-day">10</span><span class="mini-cal-day">11</span><span class="mini-cal-day">12</span>
+                    <span class="mini-cal-day">13</span><span class="mini-cal-day">14</span><span class="mini-cal-day">15</span><span class="mini-cal-day">16</span><span class="mini-cal-day">17</span><span class="mini-cal-day">18</span><span class="mini-cal-day sel" style="background:#3b82f6;color:#fff;">19</span>
+                    <span class="mini-cal-day">20</span><span class="mini-cal-day">21</span><span class="mini-cal-day">22</span><span class="mini-cal-day">23</span><span class="mini-cal-day">24</span><span class="mini-cal-day">25</span><span class="mini-cal-day">26</span>
+                  </div>
+                </div>
+
+                <!-- 2. 独自の時間入力UI（ErgonomicTimePickerView 忠実再現） -->
+                <div style="background:var(--surface);border-radius:10px;padding:7px 8px;border:1px solid var(--border);display:flex;flex-direction:column;gap:5px;">
+                  <div style="font-size:8px;font-weight:700;color:var(--sub);">終了時間の設定</div>
+                  <!-- 時刻プレビュー＆微調整バー -->
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:3px;">
+                    <span style="display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:10px;font-variant-numeric:tabular-nums;"><i data-lucide="clock" style="width:10px;height:10px;color:#3b82f6;"></i>17:00</span>
+                    <span style="display:inline-flex;gap:2px;font-size:7.5px;font-weight:700;">
+                      <span style="padding:2px 4px;border-radius:4px;background:var(--surface-2);">-15分</span>
+                      <span style="padding:2px 4px;border-radius:4px;background:var(--surface-2);">-5分</span>
+                      <span style="padding:2px 4px;border-radius:4px;background:var(--surface-2);">+5分</span>
+                      <span style="padding:2px 4px;border-radius:4px;background:var(--surface-2);">+15分</span>
+                    </span>
+                  </div>
+                  <!-- 定型時刻チップ -->
+                  <div style="display:flex;gap:3px;overflow:hidden;font-size:8px;font-weight:700;font-variant-numeric:tabular-nums;">
+                    <span style="padding:2px 6px;border-radius:999px;background:var(--surface-2);">09:00</span>
+                    <span style="padding:2px 6px;border-radius:999px;background:var(--surface-2);">12:00</span>
+                    <span style="padding:2px 6px;border-radius:999px;background:var(--surface-2);">15:00</span>
+                    <span style="padding:2px 6px;border-radius:999px;background:#3b82f6;color:#fff;">17:00</span>
+                    <span style="padding:2px 6px;border-radius:999px;background:var(--surface-2);">18:00</span>
+                    <span style="padding:2px 6px;border-radius:999px;background:var(--surface-2);">21:00</span>
+                  </div>
+                  <!-- 時（午前／午後ダイレクトマトリクス） -->
+                  <div style="display:flex;flex-direction:column;gap:2.5px;">
+                    <div style="display:flex;align-items:center;gap:3px;">
+                      <span style="width:20px;font-size:7.5px;color:var(--sub);font-weight:700;">午前</span>
+                      <div class="mini-time-grid" style="flex:1;gap:2px;">
+                        <span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">6</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">7</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">8</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">9</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">10</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">11</span>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:3px;">
+                      <span style="width:20px;font-size:7.5px;color:var(--sub);font-weight:700;">午後</span>
+                      <div class="mini-time-grid" style="flex:1;gap:2px;">
+                        <span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">12</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">13</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">14</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">15</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">16</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;background:#3b82f6;color:#fff;border-color:transparent;">17</span>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:3px;">
+                      <span style="width:20px;font-size:7.5px;color:var(--sub);font-weight:700;">分</span>
+                      <div class="mini-time-grid" style="flex:1;gap:2px;">
+                        <span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;background:#3b82f6;color:#fff;border-color:transparent;">:00</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">:10</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">:15</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">:30</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">:45</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">:50</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 下部固定ドック：開始日時・終了日時カード ＋ クイック日付7列 -->
+              <div style="background:var(--surface);border-top:1px solid var(--border);padding:6px 9px;display:flex;flex-direction:column;gap:5px;flex-shrink:0;">
+                <div class="mini-2col" style="gap:5px;">
+                  <div class="mini-btn" style="flex-direction:column;align-items:flex-start;gap:1px;padding:4px 7px;">
+                    <span style="font-size:7.5px;color:var(--sub);">開始日時</span>
+                    <span style="font-size:8.5px;font-variant-numeric:tabular-nums;">12/19(土) 15:30</span>
+                  </div>
+                  <div class="mini-btn" style="flex-direction:column;align-items:flex-start;gap:1px;padding:4px 7px;background:rgba(59,130,246,0.12);border:1.2px solid #3b82f6;">
+                    <span style="font-size:7.5px;color:#3b82f6;font-weight:800;">終了日時</span>
+                    <span style="font-size:8.5px;font-variant-numeric:tabular-nums;font-weight:800;">12/19(土) 17:00</span>
+                  </div>
+                </div>
+                <div class="mini-qd7">
+                  <span style="background:#3b82f6;color:#fff;">今日</span><span>明日</span><span>明後日</span><span>+1日</span><span>来週月</span><span>月末</span><span>同日</span>
+                </div>
+              </div>
+              <!-- 画面下アクションバー -->
+              <div style="background:var(--surface);border-top:1px solid var(--border);padding:6px 9px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+                <span class="mini-btn danger" style="padding:3.5px 7px;font-size:8.5px;">すべてクリア</span>
+                <span style="display:inline-flex;gap:4px;">
+                  <span class="mini-btn" style="padding:3.5px 8px;font-size:8.5px;">キャンセル</span>
+                  <span class="mini-btn" style="padding:3.5px 11px;font-size:8.5px;background:#3b82f6;color:#fff;">完了</span>
+                </span>
+              </div>
+              <span class="ios-home-ind"></span>
+            </div>
+            <span class="phone-caption"><i data-lucide="calendar" style="width:12px;height:12px;"></i>日時・ダイレクト時間設定画面</span>
           </div>
         </div>
       </div>
@@ -2226,9 +2359,9 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="minimize-2"></i></span><div><strong>省スペースな日時バッジ表示</strong><span class="desc">翌年以降の日付は「'27/1/8(金)〜1/15(金)」のように短縮表記し、期限切れは赤色で強調します。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="minimize-2"></i></span><div><strong>省スペースな日時バッジ表示</strong><span class="desc">日付は短縮表記で見やすく省スペースに表示し、期限切れのタスクは赤字で強調します。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                  <span class="m-badge">'27/1/8(金)〜1/15(金)</span>
+                  <span class="m-badge">12/19(土) / '27/1/8(金)〜1/15(金)</span>
                   <span class="m-badge red">12/18(金) 17:00</span>
                 </div>
               </div>
@@ -2498,6 +2631,45 @@
       </div>
     </section>
 
+    <!-- Pricing -->
+    <section id="pricing" class="block">
+      <div class="sec-head">
+        <h2>料金プラン</h2>
+        <p>まずは7日間すべての機能を無料でお試しいただけます。試用後はお好みのプランを選べます。</p>
+      </div>
+      <div class="pricing-grid">
+        <div class="p-card">
+          <span class="p-badge"><i data-lucide="clock" style="width:12px;height:12px;"></i>まずはお試し</span>
+          <div class="p-price">無料<small>/ 7日間トライアル</small></div>
+          <p style="margin:0;font-size:13px;color:var(--sub);">インストール後7日間、iPhoneアプリ版・Web版の全機能を制限なくお試しいただけます。</p>
+          <ul class="p-list">
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>全機能（同期・通知・添付・カスタム）利用可</li>
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>試用期間中はWeb版もそのまま利用可能</li>
+          </ul>
+        </div>
+        <div class="p-card featured">
+          <span class="p-badge"><i data-lucide="shield-check" style="width:12px;height:12px;"></i>おすすめ・買い切り</span>
+          <div class="p-price">買い切りプラン<small>価格準備中</small></div>
+          <p style="margin:0;font-size:13px;color:var(--sub);">1回のご購入で、iPhoneアプリ版とWeb版をずっとご利用いただける永久ライセンスです。</p>
+          <ul class="p-list">
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>月額課金なし・一度の購入で永続利用</li>
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>iPhoneアプリ版 × Web版 クラウド同期対応</li>
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>機種変更時も「購入を復元」で引き継ぎ</li>
+          </ul>
+        </div>
+        <div class="p-card">
+          <span class="p-badge"><i data-lucide="refresh-cw" style="width:12px;height:12px;"></i>気軽に継続</span>
+          <div class="p-price">サブスクリプション<small>価格準備中</small></div>
+          <p style="margin:0;font-size:13px;color:var(--sub);">月額・年額から選べる継続プラン。ご契約期間中はiPhoneアプリ版・Web版ともに全機能をご利用いただけます。</p>
+          <ul class="p-list">
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>iPhoneアプリ版 × Web版 クラウド同期対応</li>
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>Apple ID設定からいつでも解約可能</li>
+          </ul>
+        </div>
+      </div>
+      <p style="text-align:center;font-size:12px;color:var(--sub);margin:14px 0 0;">※正式な料金は App Store 公開時に決定・掲載します。試用期間・ご契約期間中は同じアカウントでWeb版もご利用いただけます。</p>
+    </section>
+
     <!-- Workflow -->
     <section id="workflow" class="block">
       <div class="sec-head">
@@ -2556,6 +2728,44 @@
     if (window.lucide) {
       window.lucide.createIcons();
     }
+    let currentSpotIdx = 0;
+    function updateSpotPills(idx) {
+      currentSpotIdx = Math.max(0, Math.min(3, idx));
+      document.querySelectorAll('#spotlight-pills .c-pill').forEach((btn, i) => {
+        btn.classList.toggle('active', i === currentSpotIdx);
+      });
+    }
+    function scrollSpotlightPhone(idx) {
+      const wrap = document.getElementById('spotlight-carousel');
+      if (!wrap) return;
+      const units = wrap.querySelectorAll('.phone-unit');
+      const target = units[idx];
+      if (!target) return;
+      updateSpotPills(idx);
+      const left = target.offsetLeft - Math.max(0, (wrap.clientWidth - target.clientWidth) / 2);
+      wrap.scrollTo({ left, behavior: 'smooth' });
+    }
+    function stepSpotlightPhone(delta) {
+      scrollSpotlightPhone(Math.max(0, Math.min(3, currentSpotIdx + delta)));
+    }
+    (function bindSpotlightScroll() {
+      const wrap = document.getElementById('spotlight-carousel');
+      if (!wrap) return;
+      let timer = null;
+      wrap.addEventListener('scroll', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          const units = Array.from(wrap.querySelectorAll('.phone-unit'));
+          const center = wrap.scrollLeft + wrap.clientWidth / 2;
+          let bestIdx = 0, bestDist = Infinity;
+          units.forEach((u, i) => {
+            const dist = Math.abs((u.offsetLeft + u.clientWidth / 2) - center);
+            if (dist < bestDist) { bestDist = dist; bestIdx = i; }
+          });
+          updateSpotPills(bestIdx);
+        }, 80);
+      });
+    })();
   </script>
 </body>
 </html>
