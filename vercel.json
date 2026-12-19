@@ -1,8 +1,13 @@
 {
   "cleanUrls": false,
+  "redirects": [
+    { "source": "/about", "destination": "/", "permanent": false },
+    { "source": "/about.html", "destination": "/", "permanent": false },
+    { "source": "/lp", "destination": "/", "permanent": false }
+  ],
   "rewrites": [
-    { "source": "/about", "destination": "/about.html" },
-    { "source": "/lp", "destination": "/about.html" },
+    { "source": "/app", "destination": "/app.html" },
+    { "source": "/app/", "destination": "/app.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/terms", "destination": "/terms.html" },
     { "source": "/support", "destination": "/support.html" }
@@ -15,7 +20,7 @@
       ]
     },
     {
-      "source": "/(index\\.html|firebase-bridge\\.js|auth-mobile\\.html)?",
+      "source": "/(index\\.html|app|app\\.html|firebase-bridge\\.js|auth-mobile\\.html)?",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
       ]
