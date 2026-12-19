@@ -114,20 +114,113 @@
       transition: color .15s;
     }
     .nav-link:hover { color: var(--text); }
+    .nav-cta-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
     .nav-cta {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 16px;
+      padding: 8px 14px;
       border-radius: 999px;
       background: var(--mono-bg);
       color: var(--mono-fg);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       transition: opacity .15s;
       white-space: nowrap;
     }
+    .nav-cta.secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
     .nav-cta:hover { opacity: 0.85; }
+    /* Floating Bottom-Right TOC + Back-to-Top Dock */
+    .floating-dock {
+      position: fixed;
+      right: 18px;
+      bottom: 20px;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .toc-popover {
+      width: 224px;
+      background: color-mix(in srgb, var(--surface) 95%, transparent);
+      backdrop-filter: saturate(180%) blur(18px);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .toc-popover.open { display: flex; }
+    .toc-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--sub);
+      padding: 4px 8px 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .toc-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      transition: background .15s;
+    }
+    .toc-link:hover {
+      background: var(--surface-2);
+    }
+    .dock-buttons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dock-btn {
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: saturate(180%) blur(14px);
+      -webkit-backdrop-filter: saturate(180%) blur(14px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      cursor: pointer;
+      transition: transform .15s, opacity .15s;
+    }
+    .dock-btn:hover { transform: translateY(-1px); opacity: 0.9; }
+    .dock-btn.top-btn {
+      width: 40px;
+      padding: 0;
+      background: var(--mono-bg);
+      color: var(--mono-fg);
+      border-color: transparent;
+    }
 
     /* Container */
     .container {
@@ -1532,15 +1625,21 @@
           <a href="#workflow" class="nav-link">活用イメージ</a>
           <a href="/support" class="nav-link">サポート</a>
         </nav>
-        <a href="/" class="nav-cta">
-          <span>Web版を開く</span>
-          <i data-lucide="arrow-up-right" style="width:14px;height:14px;"></i>
-        </a>
+        <div class="nav-cta-group">
+          <a href="#download" onclick="alert('App Store でまもなく公開予定です。今すぐお試しいただく場合は「Web版を開く」をご利用ください。'); return false;" class="nav-cta">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z"/></svg>
+            <span>ダウンロード</span>
+          </a>
+          <a href="/" class="nav-cta secondary">
+            <span>Web版</span>
+            <i data-lucide="arrow-up-right" style="width:13px;height:13px;"></i>
+          </a>
+        </div>
       </div>
     </div>
   </header>
 
-  <main class="container">
+  <main id="top" class="container">
     <!-- Hero -->
     <section class="hero">
       <img src="/icon-192.png" alt="TaskChord アプリアイコン" class="hero-icon" />
@@ -1596,7 +1695,7 @@
       </div>
 
       <!-- Spotlight #1: Mobile-First UI with 4-Screen Horizontal Scroll iPhone Carousel -->
-      <div class="spotlight-card">
+      <div id="spotlight" class="spotlight-card">
         <div class="spot-head">
           <span class="spot-label">
             <i data-lucide="hand" style="width:13px;height:13px;"></i>
@@ -1854,7 +1953,7 @@
             <span class="phone-caption"><i data-lucide="ellipsis" style="width:12px;height:12px;"></i>下部「⋯」クイックメニュー</span>
           </div>
 
-          <!-- Phone 4: 日時・時間設定画面（iPhoneフレーム内・実アプリ忠実再現） -->
+          <!-- Phone 4: 日時・時間設定画面（iPhoneフレーム内・実アプリ ScheduleEditorContentView + ErgonomicTimePickerView 忠実再現） -->
           <div class="phone-unit">
             <div class="iphone-frame" style="background:var(--bg);">
               <div class="ios-status" style="background:var(--surface);">
@@ -1865,86 +1964,108 @@
                   <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
                 </span>
               </div>
-              <div style="padding:6px 12px;text-align:center;font-weight:800;font-size:11px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;">
+              <div style="padding:5px 12px;text-align:center;font-weight:800;font-size:10.5px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;">
                 企画書の最終レビュー
               </div>
-              <!-- 上部スクロール領域：カレンダー＋実アプリ準拠 ErgonomicTimePickerView -->
-              <div style="flex:1;overflow:hidden;padding:7px 9px;display:flex;flex-direction:column;gap:6px;font-size:9px;">
-                <!-- 1. 日本語カレンダー -->
-                <div style="background:var(--surface);border-radius:10px;padding:7px 8px;border:1px solid var(--border);">
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-weight:700;font-size:8.5px;">
+              <!-- 上部スクロール領域：実アプリ準拠カレンダー＋ErgonomicTimePickerView（0〜23時 4行＆:00〜:55 2行すべて忠実再現） -->
+              <div style="flex:1;overflow-y:auto;padding:6px 8px;display:flex;flex-direction:column;gap:5px;font-size:8.5px;scrollbar-width:none;">
+                <!-- 1. 常時表示の日本語カレンダー入力 -->
+                <div style="background:var(--surface);border-radius:10px;padding:6px 7px;border:1px solid var(--border);">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;font-weight:700;font-size:8px;">
                     <span style="color:#3b82f6;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="calendar" style="width:9px;height:9px;"></i>終了日をカレンダーから選択</span>
                     <span style="font-variant-numeric:tabular-nums;">2026/12/19(土)</span>
                   </div>
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;font-weight:700;font-size:9px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;font-weight:700;font-size:8.5px;">
                     <span>2026年12月 ›</span>
                     <span style="color:#3b82f6;letter-spacing:4px;">‹ ›</span>
                   </div>
-                  <div class="mini-cal-grid" style="font-size:8px;gap:1px;">
+                  <div class="mini-cal-grid" style="font-size:7.5px;gap:1px;">
                     <span class="mini-cal-dow">日</span><span class="mini-cal-dow">月</span><span class="mini-cal-dow">火</span><span class="mini-cal-dow">水</span><span class="mini-cal-dow">木</span><span class="mini-cal-dow">金</span><span class="mini-cal-dow">土</span>
-                    <span class="mini-cal-day muted">29</span><span class="mini-cal-day muted">30</span><span class="mini-cal-day">1</span><span class="mini-cal-day">2</span><span class="mini-cal-day">3</span><span class="mini-cal-day">4</span><span class="mini-cal-day">5</span>
-                    <span class="mini-cal-day">6</span><span class="mini-cal-day">7</span><span class="mini-cal-day">8</span><span class="mini-cal-day">9</span><span class="mini-cal-day">10</span><span class="mini-cal-day">11</span><span class="mini-cal-day">12</span>
-                    <span class="mini-cal-day">13</span><span class="mini-cal-day">14</span><span class="mini-cal-day">15</span><span class="mini-cal-day">16</span><span class="mini-cal-day">17</span><span class="mini-cal-day">18</span><span class="mini-cal-day sel" style="background:#3b82f6;color:#fff;">19</span>
-                    <span class="mini-cal-day">20</span><span class="mini-cal-day">21</span><span class="mini-cal-day">22</span><span class="mini-cal-day">23</span><span class="mini-cal-day">24</span><span class="mini-cal-day">25</span><span class="mini-cal-day">26</span>
+                    <span class="mini-cal-day muted" style="padding:2px 0;">29</span><span class="mini-cal-day muted" style="padding:2px 0;">30</span><span class="mini-cal-day" style="padding:2px 0;">1</span><span class="mini-cal-day" style="padding:2px 0;">2</span><span class="mini-cal-day" style="padding:2px 0;">3</span><span class="mini-cal-day" style="padding:2px 0;">4</span><span class="mini-cal-day" style="padding:2px 0;">5</span>
+                    <span class="mini-cal-day" style="padding:2px 0;">6</span><span class="mini-cal-day" style="padding:2px 0;">7</span><span class="mini-cal-day" style="padding:2px 0;">8</span><span class="mini-cal-day" style="padding:2px 0;">9</span><span class="mini-cal-day" style="padding:2px 0;">10</span><span class="mini-cal-day" style="padding:2px 0;">11</span><span class="mini-cal-day" style="padding:2px 0;">12</span>
+                    <span class="mini-cal-day" style="padding:2px 0;">13</span><span class="mini-cal-day" style="padding:2px 0;">14</span><span class="mini-cal-day" style="padding:2px 0;">15</span><span class="mini-cal-day" style="padding:2px 0;">16</span><span class="mini-cal-day" style="padding:2px 0;">17</span><span class="mini-cal-day" style="padding:2px 0;">18</span><span class="mini-cal-day sel" style="padding:2px 0;background:#3b82f6;color:#fff;">19</span>
+                    <span class="mini-cal-day" style="padding:2px 0;">20</span><span class="mini-cal-day" style="padding:2px 0;">21</span><span class="mini-cal-day" style="padding:2px 0;">22</span><span class="mini-cal-day" style="padding:2px 0;">23</span><span class="mini-cal-day" style="padding:2px 0;">24</span><span class="mini-cal-day" style="padding:2px 0;">25</span><span class="mini-cal-day" style="padding:2px 0;">26</span>
                   </div>
                 </div>
 
-                <!-- 2. 独自の時間入力UI（ErgonomicTimePickerView 忠実再現） -->
-                <div style="background:var(--surface);border-radius:10px;padding:7px 8px;border:1px solid var(--border);display:flex;flex-direction:column;gap:5px;">
-                  <div style="font-size:8px;font-weight:700;color:var(--sub);">終了時間の設定</div>
-                  <!-- 時刻プレビュー＆微調整バー -->
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:3px;">
-                    <span style="display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:10px;font-variant-numeric:tabular-nums;"><i data-lucide="clock" style="width:10px;height:10px;color:#3b82f6;"></i>17:00</span>
-                    <span style="display:inline-flex;gap:2px;font-size:7.5px;font-weight:700;">
-                      <span style="padding:2px 4px;border-radius:4px;background:var(--surface-2);">-15分</span>
-                      <span style="padding:2px 4px;border-radius:4px;background:var(--surface-2);">-5分</span>
-                      <span style="padding:2px 4px;border-radius:4px;background:var(--surface-2);">+5分</span>
-                      <span style="padding:2px 4px;border-radius:4px;background:var(--surface-2);">+15分</span>
+                <!-- 2. 独自の時間入力UI（実アプリ ErgonomicTimePickerView 完全準拠） -->
+                <div style="background:var(--surface);border-radius:10px;padding:6px 7px;border:1px solid var(--border);display:flex;flex-direction:column;gap:4px;">
+                  <div style="font-size:7.5px;font-weight:700;color:var(--sub);">終了時間の設定</div>
+                  <!-- 1. 現在時刻プレビュー＆微調整バー -->
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:2px;">
+                    <span style="display:inline-flex;align-items:center;gap:2.5px;font-weight:800;font-size:9.5px;font-variant-numeric:tabular-nums;"><i data-lucide="clock" style="width:9px;height:9px;color:#3b82f6;"></i>17:00</span>
+                    <span style="display:inline-flex;align-items:center;gap:2px;font-size:7px;font-weight:700;">
+                      <span style="padding:1.5px 3.5px;border-radius:4px;background:var(--surface-2);">-15分</span>
+                      <span style="padding:1.5px 3.5px;border-radius:4px;background:var(--surface-2);">-5分</span>
+                      <span style="padding:1.5px 3.5px;border-radius:4px;background:var(--surface-2);">+5分</span>
+                      <span style="padding:1.5px 3.5px;border-radius:4px;background:var(--surface-2);">+15分</span>
+                      <i data-lucide="x" style="width:9px;height:9px;color:var(--sub);"></i>
                     </span>
                   </div>
-                  <!-- 定型時刻チップ -->
-                  <div style="display:flex;gap:3px;overflow:hidden;font-size:8px;font-weight:700;font-variant-numeric:tabular-nums;">
-                    <span style="padding:2px 6px;border-radius:999px;background:var(--surface-2);">09:00</span>
-                    <span style="padding:2px 6px;border-radius:999px;background:var(--surface-2);">12:00</span>
-                    <span style="padding:2px 6px;border-radius:999px;background:var(--surface-2);">15:00</span>
-                    <span style="padding:2px 6px;border-radius:999px;background:#3b82f6;color:#fff;">17:00</span>
-                    <span style="padding:2px 6px;border-radius:999px;background:var(--surface-2);">18:00</span>
-                    <span style="padding:2px 6px;border-radius:999px;background:var(--surface-2);">21:00</span>
+                  <!-- 2. よく使う定型時刻チップ -->
+                  <div style="display:flex;gap:2.5px;overflow:hidden;font-size:7.5px;font-weight:700;font-variant-numeric:tabular-nums;">
+                    <span style="padding:1.5px 5px;border-radius:999px;background:var(--surface-2);">09:00</span>
+                    <span style="padding:1.5px 5px;border-radius:999px;background:var(--surface-2);">10:00</span>
+                    <span style="padding:1.5px 5px;border-radius:999px;background:var(--surface-2);">12:00</span>
+                    <span style="padding:1.5px 5px;border-radius:999px;background:var(--surface-2);">15:00</span>
+                    <span style="padding:1.5px 5px;border-radius:999px;background:#3b82f6;color:#fff;">17:00</span>
+                    <span style="padding:1.5px 5px;border-radius:999px;background:var(--surface-2);">18:00</span>
                   </div>
-                  <!-- 時（午前／午後ダイレクトマトリクス） -->
-                  <div style="display:flex;flex-direction:column;gap:2.5px;">
-                    <div style="display:flex;align-items:center;gap:3px;">
-                      <span style="width:20px;font-size:7.5px;color:var(--sub);font-weight:700;">午前</span>
+                  <!-- 3. 「時」ダイレクトマトリクス（0〜23時 4行） -->
+                  <div style="display:flex;flex-direction:column;gap:2px;">
+                    <span style="font-size:7px;font-weight:700;color:var(--sub);">時</span>
+                    <div style="display:flex;align-items:center;gap:2.5px;">
+                      <span style="width:18px;font-size:7px;color:var(--sub);font-weight:700;">午前</span>
                       <div class="mini-time-grid" style="flex:1;gap:2px;">
-                        <span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">6</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">7</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">8</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">9</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">10</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">11</span>
+                        <span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">0</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">1</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">2</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">3</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">4</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">5</span>
                       </div>
                     </div>
-                    <div style="display:flex;align-items:center;gap:3px;">
-                      <span style="width:20px;font-size:7.5px;color:var(--sub);font-weight:700;">午後</span>
+                    <div style="display:flex;align-items:center;gap:2.5px;">
+                      <span style="width:18px;font-size:7px;"></span>
                       <div class="mini-time-grid" style="flex:1;gap:2px;">
-                        <span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">12</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">13</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">14</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">15</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">16</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;background:#3b82f6;color:#fff;border-color:transparent;">17</span>
+                        <span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">6</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">7</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">8</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">9</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">10</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">11</span>
                       </div>
                     </div>
-                    <div style="display:flex;align-items:center;gap:3px;">
-                      <span style="width:20px;font-size:7.5px;color:var(--sub);font-weight:700;">分</span>
+                    <div style="display:flex;align-items:center;gap:2.5px;">
+                      <span style="width:18px;font-size:7px;color:var(--sub);font-weight:700;">午後</span>
                       <div class="mini-time-grid" style="flex:1;gap:2px;">
-                        <span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;background:#3b82f6;color:#fff;border-color:transparent;">:00</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">:10</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">:15</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">:30</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">:45</span><span class="mini-time-cell" style="padding:2.5px 0;font-size:8px;">:50</span>
+                        <span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">12</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">13</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">14</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">15</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">16</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;background:#3b82f6;color:#fff;border-color:transparent;">17</span>
                       </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:2.5px;">
+                      <span style="width:18px;font-size:7px;"></span>
+                      <div class="mini-time-grid" style="flex:1;gap:2px;">
+                        <span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">18</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">19</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">20</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">21</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">22</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">23</span>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- 4. 「分」ダイレクトグリッド（:00〜:55 2行＋−1分/+1分） -->
+                  <div style="display:flex;flex-direction:column;gap:2px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                      <span style="font-size:7px;font-weight:700;color:var(--sub);">分</span>
+                      <span style="display:inline-flex;gap:3px;font-size:6.5px;font-weight:700;">
+                        <span style="padding:1px 4px;border-radius:999px;background:var(--surface-2);">−1分</span>
+                        <span style="padding:1px 4px;border-radius:999px;background:var(--surface-2);">+1分</span>
+                      </span>
+                    </div>
+                    <div class="mini-time-grid" style="gap:2px;">
+                      <span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;background:#3b82f6;color:#fff;border-color:transparent;">:00</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">:05</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">:10</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">:15</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">:20</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">:25</span>
+                      <span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">:30</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">:35</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">:40</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">:45</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">:50</span><span class="mini-time-cell" style="padding:2px 0;font-size:7.5px;">:55</span>
                     </div>
                   </div>
                 </div>
               </div>
 
               <!-- 下部固定ドック：開始日時・終了日時カード ＋ クイック日付7列 -->
-              <div style="background:var(--surface);border-top:1px solid var(--border);padding:6px 9px;display:flex;flex-direction:column;gap:5px;flex-shrink:0;">
+              <div style="background:var(--surface);border-top:1px solid var(--border);padding:5px 8px;display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
                 <div class="mini-2col" style="gap:5px;">
-                  <div class="mini-btn" style="flex-direction:column;align-items:flex-start;gap:1px;padding:4px 7px;">
-                    <span style="font-size:7.5px;color:var(--sub);">開始日時</span>
-                    <span style="font-size:8.5px;font-variant-numeric:tabular-nums;">12/19(土) 15:30</span>
+                  <div class="mini-btn" style="flex-direction:column;align-items:flex-start;gap:0.5px;padding:3.5px 6px;">
+                    <span style="font-size:7px;color:var(--sub);">開始日時</span>
+                    <span style="font-size:8px;font-variant-numeric:tabular-nums;">12/19(土) 15:30</span>
                   </div>
-                  <div class="mini-btn" style="flex-direction:column;align-items:flex-start;gap:1px;padding:4px 7px;background:rgba(59,130,246,0.12);border:1.2px solid #3b82f6;">
-                    <span style="font-size:7.5px;color:#3b82f6;font-weight:800;">終了日時</span>
-                    <span style="font-size:8.5px;font-variant-numeric:tabular-nums;font-weight:800;">12/19(土) 17:00</span>
+                  <div class="mini-btn" style="flex-direction:column;align-items:flex-start;gap:0.5px;padding:3.5px 6px;background:rgba(59,130,246,0.12);border:1.2px solid #3b82f6;">
+                    <span style="font-size:7px;color:#3b82f6;font-weight:800;">終了日時</span>
+                    <span style="font-size:8px;font-variant-numeric:tabular-nums;font-weight:800;">12/19(土) 17:00</span>
                   </div>
                 </div>
                 <div class="mini-qd7">
@@ -1952,11 +2073,11 @@
                 </div>
               </div>
               <!-- 画面下アクションバー -->
-              <div style="background:var(--surface);border-top:1px solid var(--border);padding:6px 9px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
-                <span class="mini-btn danger" style="padding:3.5px 7px;font-size:8.5px;">すべてクリア</span>
+              <div style="background:var(--surface);border-top:1px solid var(--border);padding:5px 8px 13px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+                <span class="mini-btn danger" style="padding:3px 6px;font-size:8px;">すべてクリア</span>
                 <span style="display:inline-flex;gap:4px;">
-                  <span class="mini-btn" style="padding:3.5px 8px;font-size:8.5px;">キャンセル</span>
-                  <span class="mini-btn" style="padding:3.5px 11px;font-size:8.5px;background:#3b82f6;color:#fff;">完了</span>
+                  <span class="mini-btn" style="padding:3px 7px;font-size:8px;">キャンセル</span>
+                  <span class="mini-btn" style="padding:3px 10px;font-size:8px;background:#3b82f6;color:#fff;">完了</span>
                 </span>
               </div>
               <span class="ios-home-ind"></span>
@@ -1966,7 +2087,7 @@
         </div>
       </div>
 
-      <div class="features-grid">
+      <div id="features-grid" class="features-grid">
         <!-- 1. Sync -->
         <div class="f-card">
           <div class="f-top">
@@ -2724,10 +2845,45 @@
     <div>&copy; TaskChord</div>
   </footer>
 
+  <!-- 右下固定：目次＆上に戻るドック -->
+  <div class="floating-dock" onclick="event.stopPropagation()">
+    <div id="toc-popover" class="toc-popover" role="menu" aria-label="ページ目次">
+      <div class="toc-title">
+        <span>目次</span>
+        <button type="button" onclick="toggleTocPopover(false)" style="border:none;background:transparent;color:var(--sub);cursor:pointer;padding:0;display:inline-flex;" aria-label="目次を閉じる">
+          <i data-lucide="x" style="width:14px;height:14px;"></i>
+        </button>
+      </div>
+      <a href="#top" class="toc-link" onclick="toggleTocPopover(false)"><i data-lucide="music" style="width:14px;height:14px;color:var(--sub);"></i>トップ・名前に込めた思い</a>
+      <a href="#spotlight" class="toc-link" onclick="toggleTocPopover(false)"><i data-lucide="hand" style="width:14px;height:14px;color:var(--sub);"></i>いちばんのこだわり</a>
+      <a href="#features-grid" class="toc-link" onclick="toggleTocPopover(false)"><i data-lucide="layers" style="width:14px;height:14px;color:var(--sub);"></i>6つの特長</a>
+      <a href="#all-features" class="toc-link" onclick="toggleTocPopover(false)"><i data-lucide="list-checks" style="width:14px;height:14px;color:var(--sub);"></i>搭載機能一覧</a>
+      <a href="#pricing" class="toc-link" onclick="toggleTocPopover(false)"><i data-lucide="shield-check" style="width:14px;height:14px;color:var(--sub);"></i>料金プラン</a>
+      <a href="#workflow" class="toc-link" onclick="toggleTocPopover(false)"><i data-lucide="smartphone" style="width:14px;height:14px;color:var(--sub);"></i>使い始めの3ステップ</a>
+      <a href="#download" class="toc-link" onclick="toggleTocPopover(false)"><i data-lucide="circle-plus" style="width:14px;height:14px;color:var(--sub);"></i>ダウンロード</a>
+    </div>
+    <div class="dock-buttons">
+      <button type="button" class="dock-btn" onclick="toggleTocPopover()" aria-expanded="false" aria-controls="toc-popover">
+        <i data-lucide="list" style="width:15px;height:15px;"></i>
+        <span>目次</span>
+      </button>
+      <button type="button" class="dock-btn top-btn" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="ページの一番上へ戻る" aria-label="上へ戻る">
+        <i data-lucide="chevron-down" style="width:18px;height:18px;transform:rotate(180deg);"></i>
+      </button>
+    </div>
+  </div>
+
   <script>
     if (window.lucide) {
       window.lucide.createIcons();
     }
+    function toggleTocPopover(force) {
+      const pop = document.getElementById('toc-popover');
+      if (!pop) return;
+      if (typeof force === 'boolean') pop.classList.toggle('open', force);
+      else pop.classList.toggle('open');
+    }
+    document.addEventListener('click', () => toggleTocPopover(false));
     let currentSpotIdx = 0;
     function updateSpotPills(idx) {
       currentSpotIdx = Math.max(0, Math.min(3, idx));
