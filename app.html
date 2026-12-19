@@ -2093,6 +2093,8 @@
         if (state.prefs.syncQuickMenuWithCloud && Array.isArray(lastRemoteQuickMenuEntries) && lastRemoteQuickMenuEntries.length && JSON.stringify(getQuickMenuEntriesWeb()) !== JSON.stringify(lastRemoteQuickMenuEntries)) {
           state.prefs.quickMenuEntries = lastRemoteQuickMenuEntries;
           prefsChanged = true;
+          if (!document.getElementById('modal-quick-menu-config')?.classList.contains('hidden')) renderQuickMenuConfigModal();
+          if (!document.getElementById('modal-list-quick-menu')?.classList.contains('hidden')) renderListQuickMenu();
         }
         if (parsed.settings.syncedSettings && typeof parsed.settings.syncedSettings === 'object') {
           lastRemoteSyncedSettings = parsed.settings.syncedSettings;
@@ -7391,7 +7393,7 @@
       `;
     }
 
-    // ===== 三点リーダー「メニュー設定」（セクション・1列/2列・全設定項目対応） =====
+    // ===== 三点リーダー「メニュー設定」（セクション・1列/2列・全設定項目・日本語完全対応） =====
     const QUICK_MENU_CATALOG = [
       { id: 'sort', title: '並べ替え', supportsHalfWidth: false },
       { id: 'completedVisibility', title: '完了タスクの表示', supportsHalfWidth: false },
@@ -7411,7 +7413,21 @@
       { id: 'bulkEdit', title: '一括編集', supportsHalfWidth: true },
       { id: 'syncSettings', title: 'Web版と設定を連動', supportsHalfWidth: true },
       { id: 'syncAppearance', title: '外観モードをWeb版と連携', supportsHalfWidth: true },
+      { id: 'timeReminders', title: '時間リマインダー', supportsHalfWidth: true },
+      { id: 'timeReminderTarget', title: 'リマインダー通知対象', supportsHalfWidth: false },
+      { id: 'defaultReminderTimings', title: '通知タイミング（複数選択可）', supportsHalfWidth: false },
+      { id: 'dailyNotification', title: '定時まとめ通知', supportsHalfWidth: true },
+      { id: 'dailyNotificationTime', title: '定時まとめ通知の時刻', supportsHalfWidth: false },
+      { id: 'dailyNotificationWeekdays', title: '定時まとめ通知の曜日', supportsHalfWidth: false },
+      { id: 'dailyNotificationHolidays', title: '日本の祝日を除外する', supportsHalfWidth: true },
+      { id: 'dailyNotificationTest', title: 'テスト通知を送る', supportsHalfWidth: true },
+      { id: 'notificationTemplate', title: '通知内容のカスタマイズ', supportsHalfWidth: true },
+      { id: 'appBadge', title: 'アプリアイコンのバッジ（iOS）', supportsHalfWidth: true },
+      { id: 'appBadgeMode', title: 'バッジに表示する件数（iOS）', supportsHalfWidth: false },
+      { id: 'hapticFeedback', title: '触覚フィードバック（iOS）', supportsHalfWidth: true },
+      { id: 'keyboardDpad', title: 'キーボードの十字キー（iOS）', supportsHalfWidth: true },
       { id: 'smartTabs', title: '集約タブの表示設定', supportsHalfWidth: false },
+      { id: 'showOverdueInToday', title: '「今日のタスク」に期限切れを表示', supportsHalfWidth: true },
       { id: 'showSubtaskCount', title: '子タスクの件数表示', supportsHalfWidth: true },
       { id: 'newTaskPosition', title: '新規タスクの追加位置', supportsHalfWidth: false },
       { id: 'calendarTapBehavior', title: 'タスクのカレンダー操作', supportsHalfWidth: false },
@@ -7479,65 +7495,79 @@
     function closeQuickMenuConfigModal() {
       document.getElementById('modal-quick-menu-config').classList.add('hidden');
     }
-    function addQuickMenuItemWeb(itemId) {
-      const entries = [...getQuickMenuEntriesWeb()];
-      if (entries.some(e => e.kind === 'item' && e.itemId === itemId)) return;
-      entries.push({ id: `item_${itemId}`, kind: 'item', itemId, isHalfWidth: false });
-      state.prefs.quickMenuEntries = entries;
+    function mutateQuickMenuEntriesWeb(mutator, toastMsg) {
+      const prev = getQuickMenuEntriesWeb().map(e => ({ ...e }));
+      const next = mutator(prev.map(e => ({ ...e })));
+      if (!next) return;
+      state.prefs.quickMenuEntries = next;
       savePrefs(); persistData();
       renderQuickMenuConfigModal();
+      if (!document.getElementById('modal-list-quick-menu')?.classList.contains('hidden')) renderListQuickMenu();
+      showToastWithUndo(toastMsg, () => {
+        state.prefs.quickMenuEntries = prev;
+        savePrefs(); persistData();
+        renderQuickMenuConfigModal();
+        if (!document.getElementById('modal-list-quick-menu')?.classList.contains('hidden')) renderListQuickMenu();
+      });
+    }
+    function addQuickMenuItemWeb(itemId) {
+      const meta = QUICK_MENU_CATALOG.find(c => c.id === itemId);
+      mutateQuickMenuEntriesWeb(entries => {
+        if (entries.some(e => e.kind === 'item' && e.itemId === itemId)) return null;
+        entries.push({ id: `item_${itemId}`, kind: 'item', itemId, isHalfWidth: false });
+        return entries;
+      }, `「${meta ? meta.title : itemId}」を追加しました`);
     }
     function addQuickMenuSectionWeb() {
       const inp = document.getElementById('qm-new-section-input');
       const title = (inp?.value || '').trim();
       if (!title) return;
-      const entries = [...getQuickMenuEntriesWeb()];
-      entries.push({ id: `sec_${Date.now()}`, kind: 'sectionHeader', sectionTitle: title, isHalfWidth: false });
-      state.prefs.quickMenuEntries = entries;
-      savePrefs(); persistData();
-      renderQuickMenuConfigModal();
+      mutateQuickMenuEntriesWeb(entries => {
+        entries.push({ id: `sec_${Date.now()}`, kind: 'sectionHeader', sectionTitle: title, isHalfWidth: false });
+        return entries;
+      }, `セクション「${title}」を追加しました`);
     }
     function removeQuickMenuEntryWeb(id) {
-      state.prefs.quickMenuEntries = getQuickMenuEntriesWeb().filter(e => e.id !== id);
-      savePrefs(); persistData();
-      renderQuickMenuConfigModal();
+      const target = getQuickMenuEntriesWeb().find(e => e.id === id);
+      const meta = target && target.kind === 'item' ? QUICK_MENU_CATALOG.find(c => c.id === target.itemId) : null;
+      const lbl = target?.kind === 'sectionHeader' ? `セクション「${target.sectionTitle || ''}」` : `「${meta ? meta.title : (target?.itemId || '項目')}」`;
+      mutateQuickMenuEntriesWeb(entries => entries.filter(e => e.id !== id), `${lbl}を削除しました`);
     }
     function toggleQuickMenuEntryHalfWidthWeb(id) {
-      const entries = getQuickMenuEntriesWeb().map(e => {
+      const target = getQuickMenuEntriesWeb().find(e => e.id === id);
+      const nextHalf = !(target && target.isHalfWidth);
+      mutateQuickMenuEntriesWeb(entries => entries.map(e => {
         if (e.id !== id || e.kind !== 'item') return e;
         const meta = QUICK_MENU_CATALOG.find(c => c.id === e.itemId);
         if (!meta || !meta.supportsHalfWidth) return e;
         return { ...e, isHalfWidth: !e.isHalfWidth };
-      });
-      state.prefs.quickMenuEntries = entries;
-      savePrefs(); persistData();
-      renderQuickMenuConfigModal();
+      }), nextHalf ? '2列表示に変更しました' : '1列表示に変更しました');
     }
     function resetQuickMenuEntriesWeb() {
-      state.prefs.quickMenuEntries = DEFAULT_QUICK_MENU_ENTRIES_WEB.map(e => ({ ...e }));
-      savePrefs(); persistData();
-      renderQuickMenuConfigModal();
-      showToast('メニュー設定をデフォルトに戻しました', 'success');
+      mutateQuickMenuEntriesWeb(() => DEFAULT_QUICK_MENU_ENTRIES_WEB.map(e => ({ ...e })), 'メニュー設定をデフォルトに戻しました');
     }
     function onQmDragStart(ev, idx) { qmDragIdx = idx; ev.dataTransfer.effectAllowed = 'move'; }
     function onQmDragOver(ev) { ev.preventDefault(); }
     function onQmDrop(ev, idx) {
       ev.preventDefault();
       if (qmDragIdx === null || qmDragIdx === idx) return;
-      const entries = [...getQuickMenuEntriesWeb()];
-      const [moved] = entries.splice(qmDragIdx, 1);
-      entries.splice(idx, 0, moved);
+      const fromIdx = qmDragIdx;
       qmDragIdx = null;
-      state.prefs.quickMenuEntries = entries;
-      savePrefs(); persistData();
-      renderQuickMenuConfigModal();
+      mutateQuickMenuEntriesWeb(entries => {
+        const [moved] = entries.splice(fromIdx, 1);
+        entries.splice(idx, 0, moved);
+        return entries;
+      }, 'メニューの並び順を変更しました');
     }
     const QUICK_MENU_GROUPS_WEB = [
       { title: 'クイックアクション', ids: ['openSettings', 'openAccount', 'taskSearch', 'bulkEdit'] },
       { title: '端末間の設定連動', ids: ['syncSettings'] },
-      { title: 'タブ表示・初期タブ設定', ids: ['smartTabs', 'initialTabSetting', 'tabReorder', 'addTab', 'editTab', 'initialTab'] },
+      { title: '時間リマインダー', ids: ['timeReminders', 'timeReminderTarget', 'defaultReminderTimings'] },
+      { title: '定時まとめ通知', ids: ['dailyNotification', 'dailyNotificationTime', 'dailyNotificationWeekdays', 'dailyNotificationHolidays', 'dailyNotificationTest', 'notificationTemplate'] },
+      { title: 'アプリアイコンのバッジ（iOS）', ids: ['appBadge', 'appBadgeMode'] },
+      { title: 'タブ表示・初期タブ設定', ids: ['smartTabs', 'showOverdueInToday', 'initialTabSetting', 'tabReorder', 'addTab', 'editTab', 'initialTab'] },
       { title: '外観・表示', ids: ['appearance', 'syncAppearance', 'completedVisibility', 'showSubtaskCount', 'textDensity'] },
-      { title: 'タスク操作', ids: ['newTaskPosition', 'addTaskMode', 'calendarTapBehavior', 'quickDateConfig', 'timePickerConfig', 'parentCompleteSubtask', 'deleteCompleted'] },
+      { title: 'タスク操作', ids: ['newTaskPosition', 'addTaskMode', 'calendarTapBehavior', 'quickDateConfig', 'timePickerConfig', 'keyboardDpad', 'parentCompleteSubtask', 'hapticFeedback', 'deleteCompleted'] },
       { title: 'タスクの並び順', ids: ['sort'] },
       { title: 'タブのカラー', ids: ['tabColors', 'tabColorRules'] }
     ];
@@ -7741,6 +7771,77 @@
             </select>
           </div>`;
         }
+        case 'showOverdueInToday':
+          return toggleTile('今日に期限切れ表示', !!state.prefs.showOverdueInToday, 'state.prefs.showOverdueInToday=!state.prefs.showOverdueInToday; savePrefs(); persistData(); renderAll(); renderListQuickMenu();');
+        case 'timeReminders':
+          return toggleTile('時間リマインダー', !!state.prefs.webTimeNotifEnabled, "state.prefs.webTimeNotifEnabled=!state.prefs.webTimeNotifEnabled; savePrefs(); renderListQuickMenu();");
+        case 'timeReminderTarget': {
+          const cur = state.prefs.webRemTarget || 'both';
+          const opts = [['both','開始・終了'],['startOnly','開始のみ'],['dueOnly','終了のみ']];
+          return `<div class="p-2.5 rounded-[10px] surface-secondary space-y-1.5">
+            <div class="text-[11px] font-bold text-sec">リマインダー通知対象</div>
+            <div class="grid grid-cols-3 gap-1">
+              ${opts.map(([k, lbl]) => `<button type="button" onclick="state.prefs.webRemTarget='${k}'; savePrefs(); renderListQuickMenu();" class="h-8 px-1 rounded-[7px] text-[11px] font-semibold" style="${cur === k ? activeBtnStyle : 'background:var(--bg-surface);'}">${lbl}</button>`).join('')}
+            </div>
+          </div>`;
+        }
+        case 'defaultReminderTimings': {
+          const cur = Array.isArray(state.prefs.webRemOffsets) ? state.prefs.webRemOffsets : [0];
+          const all = getAllWebReminderPresets();
+          return `<div class="p-2.5 rounded-[10px] surface-secondary space-y-1.5">
+            <div class="text-[11px] font-bold text-sec">通知タイミング（複数選択可）</div>
+            <div class="grid grid-cols-4 gap-1">
+              ${all.map(p => {
+                const on = cur.includes(p.min);
+                return `<button type="button" onclick="const c=Array.isArray(state.prefs.webRemOffsets)?[...state.prefs.webRemOffsets]:[0]; const i=c.indexOf(${p.min}); if(i>=0){if(c.length>1)c.splice(i,1);}else{c.push(${p.min});} state.prefs.webRemOffsets=c.sort((a,b)=>a-b); savePrefs(); renderListQuickMenu();" class="h-7 px-1 rounded-[7px] text-[10.5px] font-semibold truncate" style="${on ? activeBtnStyle : 'background:var(--bg-surface);'}">${escapeHtml(p.label)}</button>`;
+              }).join('')}
+            </div>
+          </div>`;
+        }
+        case 'dailyNotification':
+          return toggleTile('定時まとめ通知', !!state.prefs.webDailyNotifEnabled, "state.prefs.webDailyNotifEnabled=!state.prefs.webDailyNotifEnabled; savePrefs(); renderListQuickMenu();");
+        case 'dailyNotificationTime': {
+          const cur = state.prefs.webDailyTime || '08:00';
+          return `<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-[9px] surface-secondary">
+            <span class="text-[12px] font-semibold">定時まとめ通知の時刻</span>
+            <input type="time" value="${escapeHtml(cur)}" onchange="state.prefs.webDailyTime=this.value; savePrefs();" class="bg-transparent text-[12px] font-bold tabular outline-none" />
+          </div>`;
+        }
+        case 'dailyNotificationWeekdays': {
+          const cur = Array.isArray(state.prefs.webDailyWeekdays) ? state.prefs.webDailyWeekdays : [1,2,3,4,5,6,7];
+          const wds = [[2,'月'],[3,'火'],[4,'水'],[5,'木'],[6,'金'],[7,'土'],[1,'日']];
+          return `<div class="p-2.5 rounded-[10px] surface-secondary space-y-1.5">
+            <div class="text-[11px] font-bold text-sec">定時まとめ通知の曜日</div>
+            <div class="grid grid-cols-7 gap-1">
+              ${wds.map(([w, lbl]) => {
+                const on = cur.includes(w);
+                return `<button type="button" onclick="const c=Array.isArray(state.prefs.webDailyWeekdays)?[...state.prefs.webDailyWeekdays]:[1,2,3,4,5,6,7]; const i=c.indexOf(${w}); if(i>=0){if(c.length>1)c.splice(i,1);}else{c.push(${w});} state.prefs.webDailyWeekdays=c; savePrefs(); renderListQuickMenu();" class="h-7 rounded-[7px] text-[11px] font-bold" style="${on ? activeBtnStyle : 'background:var(--bg-surface);'}">${lbl}</button>`;
+              }).join('')}
+            </div>
+          </div>`;
+        }
+        case 'dailyNotificationHolidays':
+          return toggleTile('日本の祝日を除外', !!state.prefs.webDailyExcludeHolidays, 'state.prefs.webDailyExcludeHolidays=!state.prefs.webDailyExcludeHolidays; savePrefs(); renderListQuickMenu();');
+        case 'dailyNotificationTest':
+          return `<button type="button" onclick="sendWebTestNotification();" class="w-full h-9 px-3 rounded-[9px] surface-secondary text-[12px] font-semibold hover:opacity-85 truncate">5秒後にテスト通知を送る</button>`;
+        case 'notificationTemplate':
+          return `<button type="button" onclick="closeListQuickMenu(); openNotifTemplateModal();" class="w-full h-9 px-3 rounded-[9px] surface-secondary flex items-center justify-between text-[12px] font-semibold hover:opacity-85"><span class="truncate">通知内容のカスタマイズ</span><span class="text-sec">›</span></button>`;
+        case 'appBadge':
+          return toggleTile('バッジ表示（iOS）', !!state.prefs.appBadgeEnabled, 'state.prefs.appBadgeEnabled=!state.prefs.appBadgeEnabled; savePrefs(); persistData(); renderListQuickMenu();');
+        case 'appBadgeMode': {
+          const cur = state.prefs.appBadgeMode || 'todayDueAndOverdue';
+          const opts = [['todayDueAndOverdue','当日期限＋期限切れ'],['todayDueOnly','当日期限のみ'],['allIncomplete','すべての未完了']];
+          return `<div class="p-2.5 rounded-[10px] surface-secondary space-y-1.5">
+            <div class="text-[11px] font-bold text-sec">バッジに表示する件数（iOS）</div>
+            <div class="space-y-1">
+              ${opts.map(([k, lbl]) => `<button type="button" onclick="state.prefs.appBadgeMode='${k}'; savePrefs(); persistData(); renderListQuickMenu();" class="w-full h-8 px-2.5 rounded-[7px] text-[11.5px] font-semibold flex items-center justify-between" style="${cur === k ? activeBtnStyle : 'background:var(--bg-surface);'}"><span>${lbl}</span>${cur === k ? '<span>✓</span>' : ''}</button>`).join('')}
+            </div>
+          </div>`;
+        }
+        case 'hapticFeedback':
+          return `<div class="w-full h-9 px-3 rounded-[9px] surface-secondary flex items-center justify-between text-[12px] text-sec"><span class="truncate">触覚フィードバック（iOS専用）</span></div>`;
+        case 'keyboardDpad':
+          return `<div class="w-full h-9 px-3 rounded-[9px] surface-secondary flex items-center justify-between text-[12px] text-sec"><span class="truncate">キーボードの十字キー（iOS専用）</span></div>`;
         default:
           return '';
       }
