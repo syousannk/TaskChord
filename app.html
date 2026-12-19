@@ -7452,6 +7452,7 @@
       if (!Array.isArray(lastRemoteQuickMenuEntries) || !lastRemoteQuickMenuEntries.length) return false;
       return JSON.stringify(lastRemoteQuickMenuEntries) !== JSON.stringify(getQuickMenuEntriesWeb());
     }
+    const IOS_ONLY_MENU_IDS = new Set(['appBadge', 'appBadgeMode', 'hapticFeedback', 'keyboardDpad']);
     function onToggleQuickMenuSyncWeb(checked) {
       if (checked && hasRemoteQuickMenuConflictWeb()) {
         renderQuickMenuConfigModal();
@@ -7461,7 +7462,7 @@
       state.prefs.syncQuickMenuWithCloud = !!checked;
       savePrefs(); persistData();
       renderQuickMenuConfigModal();
-      showToast(checked ? 'メニュー設定の同期をオンにしました' : 'メニュー設定の同期をオフにしました', 'info');
+      showToast(checked ? '同期をオンにしました（アプリ専用項目はWeb版の三点リーダーには表示されません）' : 'メニュー設定の同期をオフにしました', 'info');
     }
     function closeQuickMenuSyncConflictModal() {
       document.getElementById('modal-quick-menu-sync-conflict')?.classList.add('hidden');
@@ -7471,7 +7472,7 @@
       closeQuickMenuSyncConflictModal();
       savePrefs(); persistData();
       renderQuickMenuConfigModal();
-      showToast('Web版のメニュー設定で同期を開始しました', 'success');
+      showToast('Web版のメニュー設定で同期を開始しました（アプリ専用項目はWeb版の三点リーダーには表示されません）', 'info');
     }
     function applyRemoteQuickMenuAndEnableSyncWeb() {
       if (Array.isArray(lastRemoteQuickMenuEntries) && lastRemoteQuickMenuEntries.length) {
@@ -7481,7 +7482,7 @@
       closeQuickMenuSyncConflictModal();
       savePrefs(); persistData();
       renderQuickMenuConfigModal();
-      showToast('クラウド（アプリ版）のメニュー設定を適用しました', 'success');
+      showToast('アプリ版のメニュー設定を適用しました（アプリ専用項目はWeb版の三点リーダーには表示されません）', 'info');
     }
     function getQuickMenuEntriesWeb() {
       const arr = state.prefs.quickMenuEntries;
@@ -7590,7 +7591,7 @@
         <div class="surface rounded-[14px] p-3 flex items-center justify-between gap-3">
           <div>
             <div class="font-semibold text-[13px]">メニュー設定をアプリ版と同期</div>
-            <div class="text-[11px] text-sec">オンにするとアプリ版・Web版の三点リーダーメニュー構成を連動します。</div>
+            <div class="text-[11px] text-sec">オンにするとアプリ版・Web版の三点リーダー構成を連動します。※アプリ専用項目（バッジ・触覚・十字キー等）はWeb版の三点リーダーには表示されません。</div>
           </div>
           <input type="checkbox" class="ios-switch shrink-0" ${state.prefs.syncQuickMenuWithCloud ? 'checked' : ''} onchange="onToggleQuickMenuSyncWeb(this.checked)" />
         </div>
@@ -7875,7 +7876,8 @@
       const isInitTab = state.prefs.initialTabSetting === tabId;
       const ctx = { tabId, smart, list, sortScopeAll, currentSort, sortOpts, activeBtnStyle, inactiveBtnStyle, isKeepDone, isInitTab };
 
-      const entries = getQuickMenuEntriesWeb();
+      // Web版ではアプリ専用項目（バッジ・触覚・十字キー等）を三点リーダーメニューに表示しない
+      const entries = getQuickMenuEntriesWeb().filter(e => e.kind === 'sectionHeader' || !IOS_ONLY_MENU_IDS.has(e.itemId));
       const blocks = [];
       let i = 0;
       while (i < entries.length) {
