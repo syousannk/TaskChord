@@ -45,7 +45,8 @@
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
-    [id] { scroll-margin-top: 92px; }
+    [id] { scroll-margin-top: 72px; }
+    section.block[id] { scroll-margin-top: 34px; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
@@ -143,17 +144,17 @@
     /* Desktop Right-Center Persistent TOC */
     .desktop-toc {
       position: fixed;
-      right: 16px;
+      right: 12px;
       top: 50%;
       transform: translateY(-50%);
       z-index: 45;
-      width: 178px;
+      width: 148px;
       background: color-mix(in srgb, var(--surface) 90%, transparent);
       backdrop-filter: saturate(180%) blur(16px);
       -webkit-backdrop-filter: saturate(180%) blur(16px);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 10px 8px;
+      border-radius: 15px;
+      padding: 9px 7px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.09);
       display: flex;
       flex-direction: column;
@@ -230,13 +231,10 @@
       margin: 0 auto;
       padding: 0 20px;
     }
-    @media (min-width: 781px) and (max-width: 1480px) {
+    @media (min-width: 961px) {
       main.container {
-        max-width: 1274px;
-        padding: 0 214px 0 20px;
-      }
-      footer {
-        padding-right: 214px;
+        max-width: min(1060px, calc(100% - 344px));
+        padding: 0;
       }
     }
 
@@ -1614,7 +1612,7 @@
     }
     .footer-links a:hover { color: var(--text); }
 
-    @media (max-width: 780px) {
+    @media (max-width: 960px) {
       .nav-links { display: none; }
       .nav-cta-group { display: none; }
       .desktop-toc, .desktop-top-btn { display: none; }
@@ -2978,7 +2976,7 @@
     <a href="#features" class="toc-link" data-toc-target="features"><i data-lucide="layers" style="width:13px;height:13px;color:var(--sub);"></i><span>特長</span></a>
     <a href="#all-features" class="toc-link" data-toc-target="all-features"><i data-lucide="list-checks" style="width:13px;height:13px;color:var(--sub);"></i><span>搭載機能一覧</span></a>
     <a href="#pricing" class="toc-link" data-toc-target="pricing"><i data-lucide="shield-check" style="width:13px;height:13px;color:var(--sub);"></i><span>料金プラン</span></a>
-    <a href="#workflow" class="toc-link" data-toc-target="workflow"><i data-lucide="smartphone" style="width:13px;height:13px;color:var(--sub);"></i><span>使い始め3ステップ</span></a>
+    <a href="#workflow" class="toc-link" data-toc-target="workflow"><i data-lucide="smartphone" style="width:13px;height:13px;color:var(--sub);"></i><span>活用イメージ</span></a>
     <a href="#download" class="toc-link" data-toc-target="download"><i data-lucide="circle-plus" style="width:13px;height:13px;color:var(--sub);"></i><span>ダウンロード</span></a>
   </aside>
 
