@@ -784,7 +784,7 @@
             <div class="ios-row">
               <span class="flex items-center">外観モード<span class="info-tip-icon" data-tip="ライトモード・ダークモード、または端末本体の外観設定に合わせるかを選びます。">i</span></span>
               <select id="set-appearance" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[14px] outline-none text-right">
-                <option value="system">端末の設定に合わせる</option>
+                <option value="system">端末設定</option>
                 <option value="light">ライト</option>
                 <option value="dark">ダーク</option>
               </select>
@@ -1082,6 +1082,19 @@
         <button type="button" onclick="closeQuickMenuConfigModal()" class="text-[13px] font-semibold px-2.5 py-1 rounded-[7px] surface-secondary">完了</button>
       </div>
       <div id="quick-menu-config-body" class="p-4 space-y-4 overflow-y-auto thin-scroll text-[13px]"></div>
+    </div>
+  </div>
+
+  <!-- 4b-5. メニュー設定の同期コンフリクト選択モーダル -->
+  <div id="modal-quick-menu-sync-conflict" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4" onclick="closeQuickMenuSyncConflictModal()">
+    <div class="surface rounded-[18px] hairline w-[92vw] max-w-[380px] p-4 space-y-3" onclick="event.stopPropagation()">
+      <div class="font-bold text-[15px]">メニュー設定の同期方法を選択</div>
+      <div class="text-[12.5px] text-sec leading-relaxed">Web版とアプリ版にそれぞれ異なるメニュー設定があります。どちらのメニュー設定を採用して同期を開始しますか？</div>
+      <div class="space-y-2 pt-1">
+        <button type="button" onclick="enableQuickMenuSyncUsingLocalWeb()" class="w-full h-10 rounded-[11px] text-[12.5px] font-bold" style="background:var(--mono-btn-bg); color:var(--mono-btn-fg);">この端末（Web版）のメニュー設定を採用</button>
+        <button type="button" onclick="applyRemoteQuickMenuAndEnableSyncWeb()" class="w-full h-10 rounded-[11px] surface-secondary text-[12.5px] font-bold">クラウド（アプリ版）のメニュー設定を採用</button>
+        <button type="button" onclick="closeQuickMenuSyncConflictModal()" class="w-full h-9 rounded-[11px] text-[12px] font-semibold text-sec">キャンセル</button>
+      </div>
     </div>
   </div>
 
@@ -1991,6 +2004,12 @@
       } else if (lastRemoteAppearanceMode) {
         settingsObj.appearanceMode = lastRemoteAppearanceMode;
       }
+      settingsObj.syncQuickMenu = !!state.prefs.syncQuickMenuWithCloud;
+      if (state.prefs.syncQuickMenuWithCloud) {
+        settingsObj.quickMenuEntries = getQuickMenuEntriesWeb();
+      } else if (lastRemoteQuickMenuEntries) {
+        settingsObj.quickMenuEntries = lastRemoteQuickMenuEntries;
+      }
       if (state.prefs.syncSettings) {
         settingsObj.syncedSettings = {
           showSmartAll: !!state.prefs.showSmartAll,
@@ -2064,9 +2083,26 @@
           state.prefs.syncSettings = parsed.settings.syncSettings;
           prefsChanged = true;
         }
+        if (Array.isArray(parsed.settings.quickMenuEntries) && parsed.settings.quickMenuEntries.length) {
+          lastRemoteQuickMenuEntries = parsed.settings.quickMenuEntries;
+        }
+        if (typeof parsed.settings.syncQuickMenu === 'boolean' && parsed.settings.syncQuickMenu !== !!state.prefs.syncQuickMenuWithCloud) {
+          state.prefs.syncQuickMenuWithCloud = parsed.settings.syncQuickMenu;
+          prefsChanged = true;
+        }
+        if (state.prefs.syncQuickMenuWithCloud && Array.isArray(lastRemoteQuickMenuEntries) && lastRemoteQuickMenuEntries.length && JSON.stringify(getQuickMenuEntriesWeb()) !== JSON.stringify(lastRemoteQuickMenuEntries)) {
+          state.prefs.quickMenuEntries = lastRemoteQuickMenuEntries;
+          prefsChanged = true;
+        }
         if (parsed.settings.syncedSettings && typeof parsed.settings.syncedSettings === 'object') {
           lastRemoteSyncedSettings = parsed.settings.syncedSettings;
-          if (state.prefs.syncSettings) {
+          settingsObj.syncQuickMenu = !!state.prefs.syncQuickMenuWithCloud;
+      if (state.prefs.syncQuickMenuWithCloud) {
+        settingsObj.quickMenuEntries = getQuickMenuEntriesWeb();
+      } else if (lastRemoteQuickMenuEntries) {
+        settingsObj.quickMenuEntries = lastRemoteQuickMenuEntries;
+      }
+      if (state.prefs.syncSettings) {
             const s = parsed.settings.syncedSettings;
             if (typeof s.showSmartAll === 'boolean' && state.prefs.showSmartAll !== s.showSmartAll) { state.prefs.showSmartAll = s.showSmartAll; prefsChanged = true; }
             if (typeof s.showSmartOverdue === 'boolean' && state.prefs.showSmartOverdue !== s.showSmartOverdue) { state.prefs.showSmartOverdue = s.showSmartOverdue; prefsChanged = true; }
@@ -7395,6 +7431,42 @@
       { id: 'item_initialTab', kind: 'item', itemId: 'initialTab', isHalfWidth: false },
       { id: 'item_deleteCompleted', kind: 'item', itemId: 'deleteCompleted', isHalfWidth: false }
     ];
+    let lastRemoteQuickMenuEntries = null;
+    function hasRemoteQuickMenuConflictWeb() {
+      if (!Array.isArray(lastRemoteQuickMenuEntries) || !lastRemoteQuickMenuEntries.length) return false;
+      return JSON.stringify(lastRemoteQuickMenuEntries) !== JSON.stringify(getQuickMenuEntriesWeb());
+    }
+    function onToggleQuickMenuSyncWeb(checked) {
+      if (checked && hasRemoteQuickMenuConflictWeb()) {
+        renderQuickMenuConfigModal();
+        document.getElementById('modal-quick-menu-sync-conflict')?.classList.remove('hidden');
+        return;
+      }
+      state.prefs.syncQuickMenuWithCloud = !!checked;
+      savePrefs(); persistData();
+      renderQuickMenuConfigModal();
+      showToast(checked ? 'メニュー設定の同期をオンにしました' : 'メニュー設定の同期をオフにしました', 'info');
+    }
+    function closeQuickMenuSyncConflictModal() {
+      document.getElementById('modal-quick-menu-sync-conflict')?.classList.add('hidden');
+    }
+    function enableQuickMenuSyncUsingLocalWeb() {
+      state.prefs.syncQuickMenuWithCloud = true;
+      closeQuickMenuSyncConflictModal();
+      savePrefs(); persistData();
+      renderQuickMenuConfigModal();
+      showToast('Web版のメニュー設定で同期を開始しました', 'success');
+    }
+    function applyRemoteQuickMenuAndEnableSyncWeb() {
+      if (Array.isArray(lastRemoteQuickMenuEntries) && lastRemoteQuickMenuEntries.length) {
+        state.prefs.quickMenuEntries = lastRemoteQuickMenuEntries.map(e => ({ ...e }));
+      }
+      state.prefs.syncQuickMenuWithCloud = true;
+      closeQuickMenuSyncConflictModal();
+      savePrefs(); persistData();
+      renderQuickMenuConfigModal();
+      showToast('クラウド（アプリ版）のメニュー設定を適用しました', 'success');
+    }
     function getQuickMenuEntriesWeb() {
       const arr = state.prefs.quickMenuEntries;
       return (Array.isArray(arr) && arr.length) ? arr : DEFAULT_QUICK_MENU_ENTRIES_WEB.map(e => ({ ...e }));
@@ -7485,6 +7557,13 @@
         </div>`;
       }).join('');
       body.innerHTML = `
+        <div class="surface rounded-[14px] p-3 flex items-center justify-between gap-3">
+          <div>
+            <div class="font-semibold text-[13px]">メニュー設定をアプリ版と同期</div>
+            <div class="text-[11px] text-sec">オンにするとアプリ版・Web版の三点リーダーメニュー構成を連動します。</div>
+          </div>
+          <input type="checkbox" class="ios-switch shrink-0" ${state.prefs.syncQuickMenuWithCloud ? 'checked' : ''} onchange="onToggleQuickMenuSyncWeb(this.checked)" />
+        </div>
         <div class="surface rounded-[14px] p-3 space-y-1.5">
           <div class="text-[11px] font-bold text-sec mb-1">表示中のメニュー（ドラッグで並べ替え）</div>
           ${entries.map((e, idx) => {
@@ -7536,7 +7615,7 @@
           </div>`;
         case 'appearance': {
           const cur = state.prefs.appearance || 'system';
-          const modes = [['system','端末の設定に合わせる'],['light','ライト'],['dark','ダーク']];
+          const modes = [['system','端末設定'],['light','ライト'],['dark','ダーク']];
           return `<div class="p-2.5 rounded-[10px] surface-secondary space-y-1.5">
             <div class="text-[11px] font-bold text-sec">外観モード</div>
             <div class="grid grid-cols-3 gap-1">
