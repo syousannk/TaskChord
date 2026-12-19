@@ -465,15 +465,17 @@
 
         <!-- ダイレクト時間入力UI（24時間表記・定型時刻＆微調整カスタマイズ対応） -->
         <div id="sched-time-card" class="surface rounded-[14px] p-3 space-y-2.5 transition-opacity">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center justify-between gap-2 min-h-[26px]">
             <div class="flex items-center gap-1.5 min-w-0 flex-1">
               <svg class="w-3.5 h-3.5 text-sec shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>
-              <span id="sched-time-preview" class="text-[13px] font-bold tabular truncate">時間未設定</span>
+              <span id="sched-time-preview" class="text-[13px] font-bold tabular truncate leading-none">時間未設定</span>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" id="sched-time-edit-btn" onclick="toggleSchedTimeEditMode()" class="px-2 py-0.5 text-[11px] font-bold rounded-full surface-secondary text-sec hover:opacity-80">編集</button>
-              <button type="button" onclick="clearScheduleTime()" class="w-6 h-6 shrink-0 flex items-center justify-center text-tert hover:opacity-75" title="時間クリア">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 12.3a1 1 0 0 1-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 0 1-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 0 1 1.4-1.4l2.3 2.3 2.3-2.3a1 1 0 0 1 1.4 1.4L13.4 12Z"/></svg>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" id="sched-delta-add-btn" onclick="toggleSchedDeltaKeypad()" class="h-6 px-2 text-[10.5px] font-bold rounded-full surface-secondary text-sec hover:opacity-80 inline-flex items-center">+区分</button>
+              <button type="button" id="sched-time-add-btn" onclick="toggleSchedTimeKeypad()" class="h-6 px-2 text-[10.5px] font-bold rounded-full surface-secondary text-sec hover:opacity-80 inline-flex items-center">+時刻</button>
+              <button type="button" id="sched-time-edit-btn" onclick="toggleSchedTimeEditMode()" class="h-6 px-2 text-[10.5px] font-bold rounded-full surface-secondary text-sec hover:opacity-80 inline-flex items-center">編集</button>
+              <button type="button" onclick="clearScheduleTime()" class="w-6 h-6 shrink-0 inline-flex items-center justify-center text-tert hover:opacity-75" title="時間クリア">
+                <svg class="w-4 h-4 block" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 12.3a1 1 0 0 1-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 0 1-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 0 1 1.4-1.4l2.3 2.3 2.3-2.3a1 1 0 0 1 1.4 1.4L13.4 12Z"/></svg>
               </button>
             </div>
           </div>
@@ -1050,12 +1052,12 @@
     <div class="surface rounded-[18px] hairline w-[94vw] max-w-[400px] max-h-[86vh] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
       <div class="px-4 h-12 surface hairline-b flex items-center justify-between gap-2 shrink-0">
         <span id="list-quick-menu-title" class="font-bold text-[15px] truncate">メニュー</span>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" onclick="closeListQuickMenu(); openQuickMenuConfigModal();" class="text-[11px] font-bold px-2.5 py-1 rounded-full surface-secondary text-sec hover:opacity-80">メニュー設定</button>
-          <button type="button" onclick="closeListQuickMenu()" class="text-[13px] font-semibold px-2 py-1 rounded-[7px] surface-secondary text-sec">閉じる</button>
-        </div>
       </div>
       <div id="list-quick-menu-body" class="p-4 space-y-2.5 overflow-y-auto thin-scroll text-[13px]"></div>
+      <div class="px-4 py-2.5 surface hairline-t flex items-center gap-2 shrink-0">
+        <button type="button" onclick="closeListQuickMenu()" class="flex-1 h-10 rounded-[11px] surface-secondary text-[13px] font-bold hover:opacity-85">閉じる</button>
+        <button type="button" onclick="closeListQuickMenu(); openQuickMenuConfigModal();" class="h-10 px-3.5 rounded-[11px] surface-secondary text-[12px] font-bold hover:opacity-85 shrink-0 whitespace-nowrap">メニュー設定</button>
+      </div>
     </div>
   </div>
 
@@ -7279,6 +7281,16 @@
         editBtn.style.background = schedTimeEditMode ? 'var(--mono-btn-bg)' : 'var(--bg-secondary)';
         editBtn.style.color = schedTimeEditMode ? 'var(--mono-btn-fg)' : 'var(--text-secondary)';
       }
+      const dAddBtn = document.getElementById('sched-delta-add-btn');
+      if (dAddBtn) {
+        dAddBtn.style.background = schedDeltaKeypadOpen ? 'var(--mono-btn-bg)' : 'var(--bg-secondary)';
+        dAddBtn.style.color = schedDeltaKeypadOpen ? 'var(--mono-btn-fg)' : 'var(--text-secondary)';
+      }
+      const tAddBtn = document.getElementById('sched-time-add-btn');
+      if (tAddBtn) {
+        tAddBtn.style.background = schedTimeKeypadOpen ? 'var(--mono-btn-bg)' : 'var(--bg-secondary)';
+        tAddBtn.style.color = schedTimeKeypadOpen ? 'var(--mono-btn-fg)' : 'var(--text-secondary)';
+      }
       const deltasEl = document.getElementById('sched-time-deltas');
       if (deltasEl) {
         deltasEl.innerHTML = getTimeAdjustDeltasWeb().map(d =>
@@ -7286,7 +7298,7 @@
             <button type="button" onclick="${sideSelected ? `adjustScheduleTime(${d})` : ''}" class="${sideSelected ? '' : 'opacity-45 cursor-default'}">${formatTimeDeltaWeb(d)}</button>
             ${schedTimeEditMode ? `<button type="button" onclick="removeTimeAdjustDeltaWeb(${d})" class="text-[11px] font-bold leading-none" style="color:var(--ios-red);">×</button>` : ''}
           </span>`
-        ).join('') + `<button type="button" onclick="toggleSchedDeltaKeypad()" class="px-2 py-1 rounded-[7px] text-[11px] font-bold text-sec whitespace-nowrap shrink-0" style="border:1px dashed var(--separator);">+区分追加</button>`;
+        ).join('');
       }
       const dWrap = document.getElementById('sched-delta-keypad-wrap');
       if (dWrap) {
@@ -7301,7 +7313,7 @@
             <button type="button" onclick="${sideSelected ? `setScheduleTime('${p}')` : ''}" class="${sideSelected ? '' : 'opacity-45 cursor-default'}">${p}</button>
             ${schedTimeEditMode ? `<button type="button" onclick="removeQuickTimePresetWeb('${p}')" class="text-[11px] font-bold leading-none" style="color:${sel ? '#fff' : 'var(--ios-red)'};">×</button>` : ''}
           </span>`;
-        }).join('') + `<button type="button" onclick="toggleSchedTimeKeypad()" class="px-2.5 py-1 rounded-full text-[11px] font-bold text-sec whitespace-nowrap shrink-0" style="border:1px dashed var(--separator);">+時刻追加</button>`;
+        }).join('');
       }
       const tWrap = document.getElementById('sched-time-keypad-wrap');
       if (tWrap) {
@@ -7446,12 +7458,30 @@
       savePrefs(); persistData();
       renderQuickMenuConfigModal();
     }
+    const QUICK_MENU_GROUPS_WEB = [
+      { title: 'クイックアクション', ids: ['openSettings', 'openAccount', 'taskSearch', 'bulkEdit'] },
+      { title: '端末間の設定連動', ids: ['syncSettings'] },
+      { title: 'タブ表示・初期タブ設定', ids: ['smartTabs', 'initialTabSetting', 'tabReorder', 'addTab', 'editTab', 'initialTab'] },
+      { title: '外観・表示', ids: ['appearance', 'syncAppearance', 'completedVisibility', 'showSubtaskCount', 'textDensity'] },
+      { title: 'タスク操作', ids: ['newTaskPosition', 'addTaskMode', 'calendarTapBehavior', 'quickDateConfig', 'timePickerConfig', 'parentCompleteSubtask', 'deleteCompleted'] },
+      { title: 'タスクの並び順', ids: ['sort'] },
+      { title: 'タブのカラー', ids: ['tabColors', 'tabColorRules'] }
+    ];
     function renderQuickMenuConfigModal() {
       const body = document.getElementById('quick-menu-config-body');
       if (!body) return;
       const entries = getQuickMenuEntriesWeb();
       const existingIds = new Set(entries.filter(e => e.kind === 'item').map(e => e.itemId));
-      const available = QUICK_MENU_CATALOG.filter(c => !existingIds.has(c.id));
+      const groupedHtml = QUICK_MENU_GROUPS_WEB.map(g => {
+        const items = g.ids.filter(id => !existingIds.has(id)).map(id => QUICK_MENU_CATALOG.find(c => c.id === id)).filter(Boolean);
+        if (!items.length) return '';
+        return `<div class="surface rounded-[14px] p-3 space-y-1.5">
+          <div class="text-[11px] font-bold text-sec mb-1">追加：${escapeHtml(g.title)}</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            ${items.map(c => `<button type="button" onclick="addQuickMenuItemWeb('${c.id}')" class="h-9 px-2.5 rounded-[9px] surface-secondary text-[12px] font-semibold flex items-center gap-1.5 hover:opacity-85"><span class="font-bold">＋</span><span class="truncate">${escapeHtml(c.title)}</span></button>`).join('')}
+          </div>
+        </div>`;
+      }).join('');
       body.innerHTML = `
         <div class="surface rounded-[14px] p-3 space-y-1.5">
           <div class="text-[11px] font-bold text-sec mb-1">表示中のメニュー（ドラッグで並べ替え）</div>
@@ -7473,14 +7503,7 @@
             <button type="button" onclick="addQuickMenuSectionWeb()" class="h-9 px-3.5 rounded-[9px] text-[12px] font-bold" style="background:var(--mono-btn-bg); color:var(--mono-btn-fg);">追加</button>
           </div>
         </div>
-        ${available.length ? `
-          <div class="surface rounded-[14px] p-3 space-y-1.5">
-            <div class="text-[11px] font-bold text-sec mb-1">追加できる項目</div>
-            <div class="grid grid-cols-2 gap-1.5">
-              ${available.map(c => `<button type="button" onclick="addQuickMenuItemWeb('${c.id}')" class="h-9 px-2.5 rounded-[9px] surface-secondary text-[12px] font-semibold flex items-center gap-1.5 hover:opacity-85"><span class="font-bold">＋</span><span class="truncate">${escapeHtml(c.title)}</span></button>`).join('')}
-            </div>
-          </div>
-        ` : ''}
+        ${groupedHtml}
         <button type="button" onclick="resetQuickMenuEntriesWeb()" class="w-full h-10 rounded-[11px] text-[12px] font-bold" style="background:rgba(255,59,48,0.10); color:var(--ios-red);">デフォルトに戻す</button>
       `;
     }
