@@ -106,9 +106,12 @@ function updateSubscriptionUI(sub) {
     }
   }
 
-  const shouldLock = !!(ENFORCE_SUBSCRIPTION_GATE && currentUser && !entitled);
-  document.body.classList.toggle('sub-lock-active', shouldLock);
-  if (lockModal) lockModal.classList.toggle('hidden', !shouldLock);
+  const shouldReadOnly = !!(ENFORCE_SUBSCRIPTION_GATE && currentUser && !entitled);
+  window.__isReadOnlySubscription = shouldReadOnly;
+  document.body.classList.toggle('sub-readonly-active', shouldReadOnly);
+  document.getElementById('sub-readonly-banner')?.classList.toggle('hidden', !shouldReadOnly);
+  document.body.classList.remove('sub-lock-active');
+  if (lockModal) lockModal.classList.add('hidden');
 }
 
 async function startSubscriptionSync(user) {
@@ -292,7 +295,7 @@ async function startFirestoreSync(user) {
 }
 
 async function pushPayloadToFirestore(payloadObj, immediate = false) {
-  if (!currentUser || !db) return false;
+  if (!currentUser || !db || window.__isReadOnlySubscription) return false;
   const jsonStr = JSON.stringify(payloadObj);
   if (jsonStr === lastUploadedJson && !immediate) return true;
 
@@ -641,7 +644,9 @@ window.TodoFirebase = {
     if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
     if (unsubscribeSub) { unsubscribeSub(); unsubscribeSub = null; }
     updateSubscriptionUI(null);
-    document.body.classList.remove('sub-lock-active');
+    window.__isReadOnlySubscription = false;
+    document.body.classList.remove('sub-lock-active', 'sub-readonly-active');
+    document.getElementById('sub-readonly-banner')?.classList.add('hidden');
     document.getElementById('modal-subscription-lock')?.classList.add('hidden');
     await signOut(auth);
     currentUser = null;
