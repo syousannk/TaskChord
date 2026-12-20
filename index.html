@@ -493,7 +493,7 @@
     }
     .p-save-box {
       background: var(--surface-2);
-      border: 1px solid var(--border);
+      border: 2px solid var(--mono-bg);
       border-radius: 11px;
       padding: 10px 12px;
       display: flex;
@@ -2492,7 +2492,7 @@
               <span>タスク・子タスク管理</span>
             </span>
             <span class="acc-sum-right">
-              <span class="acc-count">9機能</span>
+              <span class="acc-count">10機能</span>
               <i data-lucide="chevron-down" class="acc-chevron" style="width:18px;height:18px;"></i>
             </span>
           </summary>
@@ -2513,6 +2513,14 @@
                     <span style="display:inline-flex;align-items:center;gap:5px;"><span class="m-check"></span><span>企画書レビュー<span style="color:var(--accent);font-weight:800;">|</span></span></span>
                     <span class="m-badge">Enterで直下に追加</span>
                   </div>
+                </div>
+              </div>
+
+              <div class="acc-feat">
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="clipboard-paste"></i></span><div><strong>改行テキスト貼り付けで一括追加</strong><span class="desc">改行区切りのテキストを貼り付けるだけで複数タスクを一括作成。行頭にタブやスペースを入れると直前の親タスクの子タスクとして認識します（画面下入力欄では登録フォームへ展開）。</span></div></div>
+                <div class="acc-feat-shot" style="display:flex;flex-direction:column;gap:3px;font-size:10px;">
+                  <div style="display:flex;align-items:center;gap:5px;"><span class="m-check" style="width:11px;height:11px;"></span><strong>企画書の作成</strong></div>
+                  <div style="display:flex;align-items:center;gap:5px;padding-left:14px;color:var(--sub);"><i data-lucide="corner-down-right" style="width:9px;height:9px;"></i><span>数値グラフ更新（行頭スペース）</span></div>
                 </div>
               </div>
 
@@ -2925,7 +2933,7 @@
               <span>検索・一括操作・外観・クラウド同期</span>
             </span>
             <span class="acc-sum-right">
-              <span class="acc-count">7機能</span>
+              <span class="acc-count">8機能</span>
               <i data-lucide="chevron-down" class="acc-chevron" style="width:18px;height:18px;"></i>
             </span>
           </summary>
@@ -2982,6 +2990,14 @@
                 <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;">
                   <span class="ios-sync" style="height:22px;"><span class="m-dot" style="background:#22c55e;width:6px;height:6px;"></span>同期:12/20(日) 09:30</span>
                   <span style="font-size:9.5px;color:var(--sub);">設定連動オン</span>
+                </div>
+              </div>
+
+              <div class="acc-feat">
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="download"></i></span><div><strong>CSVデータ出力（データ持ち出し）</strong><span class="desc">全タブのタスク・子タスク・完了状態・日時・繰り返し・メモを文字化けしない UTF-8 BOM 付き CSV でいつでも書き出せます。</span></div></div>
+                <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;gap:5px;">
+                  <span style="display:inline-flex;align-items:center;gap:4px;font-weight:600;"><i data-lucide="file-spreadsheet" style="width:11px;height:11px;"></i>TaskChord_tasks.csv</span>
+                  <span class="m-badge">CSV出力</span>
                 </div>
               </div>
 

@@ -3971,28 +3971,26 @@
     function handleDraftParentPaste(e, listId) {
       const raw = (e.clipboardData || window.clipboardData)?.getData('text') || '';
       if (!/[\r\n]/.test(raw)) return;
-      const groups = parseMultilinePastedTasks(raw);
-      const total = groups.reduce((acc, g) => acc + 1 + g.subtasks.length, 0);
-      if (total < 2 && !(groups.length === 1 && groups[0].subtasks.length > 0)) return;
-      const list = todoLists().find(l => l.id === listId);
-      if (!list) return;
+      const lines = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) return;
       e.preventDefault();
-      pushHistory();
-      const created = groups.map((g, i) => makePastedTaskObj(g, i));
-      if (state.prefs.insertPos === 'top') {
-        list.tasks.unshift(...created);
-      } else {
-        list.tasks.push(...created);
+      if (!state.draftNew[listId]) {
+        state.draftNew[listId] = { text: '', memo: '', startDate: '', startTime: '', dueDate: '', dueTime: '', recurrence: null, attachments: [], subtasks: [] };
       }
-      applySortIfNeeded(list);
-      if (state.draftNew[listId]) state.draftNew[listId].text = '';
-      if (e.target) { e.target.value = ''; autoGrowDraftInput(e.target); }
-      const subCount = groups.reduce((acc, g) => acc + g.subtasks.length, 0);
-      const msg = subCount > 0
-        ? `親${groups.length}件・子${subCount}件のタスクを一括追加しました`
-        : `${groups.length}件のタスクを一括追加しました`;
-      persistData(); renderAll();
-      showToastWithUndo(msg, handleUndo);
+      const draft = state.draftNew[listId];
+      if (!Array.isArray(draft.subtasks)) draft.subtasks = [];
+      const hasParent = !!(draft.text || '').trim();
+      if (hasParent) {
+        lines.forEach(txt => draft.subtasks.push(normalizeDraftSub({ text: txt })));
+        renderAll();
+        showToast(`子タスク入力欄に${lines.length}件を追加しました`, 'info');
+      } else {
+        draft.text = lines[0];
+        const subLines = lines.slice(1);
+        subLines.forEach(txt => draft.subtasks.push(normalizeDraftSub({ text: txt })));
+        renderAll();
+        showToast(`親タスクと子タスク${subLines.length}件を入力欄に反映しました`, 'info');
+      }
     }
     function handleInlineEditorPaste(e, listId, taskId, subId) {
       const raw = (e.clipboardData || window.clipboardData)?.getData('text') || '';
