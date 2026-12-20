@@ -25,11 +25,16 @@ import {
   onSnapshot
 } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
 
+// Apple Developer Program 登録＆App Store Connect 課金設定完了後に true へ切り替えると Web 版の利用ロックが有効になります
+const ENFORCE_SUBSCRIPTION_GATE = false;
+
 let app = null;
 let auth = null;
 let db = null;
 let currentUser = null;
 let unsubscribeDoc = null;
+let unsubscribeSub = null;
+let currentSubscription = null;
 let saveDebounceTimer = null;
 let lastUploadedJson = '';
 let authModeTab = 'login'; // 'login' | 'signup'
@@ -60,6 +65,68 @@ async function resolveFirebaseConfig() {
 
 function getUserDocRef(uid) {
   return doc(db, 'users', uid, 'data', 'todoCanvas');
+}
+
+function getUserSubscriptionRef(uid) {
+  return doc(db, 'users', uid, 'subscription', 'status');
+}
+
+function isSubscriptionEntitled(sub) {
+  if (!sub) return false;
+  if (sub.status !== 'trial' && sub.status !== 'active') return false;
+  if (sub.expiresAt) {
+    const exp = new Date(sub.expiresAt);
+    if (!Number.isNaN(exp.getTime()) && exp.getTime() <= Date.now()) return false;
+  }
+  return true;
+}
+
+function updateSubscriptionUI(sub) {
+  currentSubscription = sub || null;
+  const labelEl = document.getElementById('fb-subscription-status-display');
+  const lockModal = document.getElementById('modal-subscription-lock');
+  const entitled = isSubscriptionEntitled(sub);
+
+  if (labelEl) {
+    if (entitled) {
+      let expStr = '';
+      if (sub.expiresAt) {
+        const d = new Date(sub.expiresAt);
+        if (!Number.isNaN(d.getTime())) {
+          expStr = `（〜${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}）`;
+        }
+      }
+      labelEl.textContent = `${sub.planLabel || '契約中'}${expStr}`;
+    } else if (!ENFORCE_SUBSCRIPTION_GATE) {
+      labelEl.textContent = `${sub?.planLabel || '未契約'}（制限オフ）`;
+    } else {
+      labelEl.textContent = sub?.planLabel || '未契約';
+    }
+  }
+
+  const shouldLock = !!(ENFORCE_SUBSCRIPTION_GATE && currentUser && !entitled);
+  document.body.classList.toggle('sub-lock-active', shouldLock);
+  if (lockModal) lockModal.classList.toggle('hidden', !shouldLock);
+}
+
+async function startSubscriptionSync(user) {
+  if (unsubscribeSub) {
+    unsubscribeSub();
+    unsubscribeSub = null;
+  }
+  const ref = getUserSubscriptionRef(user.uid);
+  try {
+    const snap = await getDoc(ref);
+    updateSubscriptionUI(snap.exists() ? snap.data() : null);
+  } catch (e) {
+    console.error('Subscription fetch error:', e);
+    updateSubscriptionUI(null);
+  }
+  unsubscribeSub = onSnapshot(ref, (snap) => {
+    updateSubscriptionUI(snap.exists() ? snap.data() : null);
+  }, (err) => {
+    console.error('Subscription onSnapshot error:', err);
+  });
 }
 
 function formatSyncTime() {
@@ -467,9 +534,35 @@ window.TodoFirebase = {
     else toast('クラウド同期に失敗しました', 'error');
   },
 
+  async recheckSubscription() {
+    if (!currentUser || !db) return;
+    try {
+      const snap = await getDoc(getUserSubscriptionRef(currentUser.uid));
+      const data = snap.exists() ? snap.data() : null;
+      updateSubscriptionUI(data);
+      if (isSubscriptionEntitled(data)) {
+        toast('契約状態を確認しました', 'success');
+      } else {
+        toast('有効なサブスクリプションが確認できませんでした', 'warning');
+      }
+    } catch (e) {
+      toast('契約状態の確認に失敗しました', 'error');
+    }
+  },
+
+  previewSubscriptionLock(show = true) {
+    const lockModal = document.getElementById('modal-subscription-lock');
+    document.body.classList.toggle('sub-lock-active', !!show);
+    if (lockModal) lockModal.classList.toggle('hidden', !show);
+  },
+
   async logout() {
     if (!auth) return;
     if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
+    if (unsubscribeSub) { unsubscribeSub(); unsubscribeSub = null; }
+    updateSubscriptionUI(null);
+    document.body.classList.remove('sub-lock-active');
+    document.getElementById('modal-subscription-lock')?.classList.add('hidden');
     await signOut(auth);
     currentUser = null;
     lastUploadedJson = '';
@@ -503,6 +596,10 @@ window.TodoFirebase = {
       }
 
       if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
+      if (unsubscribeSub) { unsubscribeSub(); unsubscribeSub = null; }
+      try {
+        await deleteDoc(getUserSubscriptionRef(currentUser.uid));
+      } catch (e) {}
       try {
         await deleteDoc(getUserDocRef(currentUser.uid));
       } catch (e) {}
@@ -541,12 +638,20 @@ async function initFirebaseBridge() {
       if (user) {
         document.body.classList.remove('auth-gate-active');
         document.getElementById('modal-account')?.classList.add('hidden');
+        await startSubscriptionSync(user);
         await startFirestoreSync(user);
       } else {
         if (unsubscribeDoc) {
           unsubscribeDoc();
           unsubscribeDoc = null;
         }
+        if (unsubscribeSub) {
+          unsubscribeSub();
+          unsubscribeSub = null;
+        }
+        updateSubscriptionUI(null);
+        document.body.classList.remove('sub-lock-active');
+        document.getElementById('modal-subscription-lock')?.classList.add('hidden');
         // 未ログイン時はアプリ画面を隠しログイン画面のみを表示（ログイン必須）
         document.body.classList.add('auth-gate-active');
         document.getElementById('modal-account')?.classList.remove('hidden');
