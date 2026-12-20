@@ -1,0 +1,20 @@
+/*
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+
+/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/app
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/app.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/firebase-bridge.js
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/auth-mobile.html
+  Cache-Control: no-cache, no-store, must-revalidate

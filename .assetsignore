@@ -1,0 +1,9 @@
+.git
+.gitignore
+.assetsignore
+wrangler.jsonc
+worker.js
+api
+vercel.json
+firestore.rules
+SETUP_FIREBASE_VERCEL.md
