@@ -1001,6 +1001,16 @@
         </div>
 
         <div>
+          <div class="ios-section-title">データ管理</div>
+          <div class="ios-group">
+            <button type="button" onclick="exportTasksCSV()" class="ios-row w-full text-left hover:opacity-80">
+              <span>CSVデータを出力</span>
+              <span class="text-sec text-[12px]">↓</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
           <div class="ios-section-title">アプリ情報・サポート</div>
           <div class="ios-group">
             <a href="/privacy" target="_blank" rel="noopener" class="ios-row hover:opacity-80">
@@ -1015,6 +1025,10 @@
               <span>サポート・お問い合わせ</span>
               <span class="text-sec text-[12px]">↗</span>
             </a>
+            <div class="ios-row">
+              <span>バージョン</span>
+              <span id="app-version-label" class="text-sec text-[12px] tabular">1.0 (1)</span>
+            </div>
           </div>
         </div>
       </div>
@@ -3544,7 +3558,7 @@
               <!-- 常時カレンダー表示＋クイック設定＋子タスク同時追加フォーム -->
               <div class="p-2.5 hairline-t surface space-y-1.5 shrink-0">
                 <div class="flex items-end gap-1.5">
-                  <textarea rows="1" data-draft-parent="${list.id}" oninput="state.draftNew['${list.id}'].text = this.value; autoGrowDraftInput(this)" onkeydown="handleDraftParentKeydown(event,'${list.id}')" placeholder="新しいタスクを入力..." style="height:32px; line-height:20px;" class="flex-1 min-w-0 min-h-[32px] max-h-[110px] py-[6px] px-2.5 text-[13px] rounded-[9px] surface-secondary outline-none resize-none overflow-y-auto">${escapeHtml(draft.text)}</textarea>
+                  <textarea rows="1" data-draft-parent="${list.id}" oninput="state.draftNew['${list.id}'].text = this.value; autoGrowDraftInput(this)" onkeydown="handleDraftParentKeydown(event,'${list.id}')" onpaste="handleDraftParentPaste(event,'${list.id}')" placeholder="新しいタスクを入力..." style="height:32px; line-height:20px;" class="flex-1 min-w-0 min-h-[32px] max-h-[110px] py-[6px] px-2.5 text-[13px] rounded-[9px] surface-secondary outline-none resize-none overflow-y-auto">${escapeHtml(draft.text)}</textarea>
                   <button type="button" onclick="addDraftSubTask('${list.id}')" class="h-8 px-2 rounded-[9px] surface-secondary text-sec text-[11px] font-semibold shrink-0" title="子タスクを同時追加">↳+</button>
                   <button type="button" onclick="handleAddBtnClick(event,'${list.id}')" ondblclick="handleAddBtnDblClick(event,'${list.id}')" class="h-8 px-3 rounded-[9px] text-white text-[12px] font-semibold shrink-0 select-none" style="background:${hex};" title="追加（ダブルクリックで入力クリア）">追加</button>
                   ${isTempInlineBar ? `<button type="button" onclick="closeTempInlineAddBar('${list.id}')" class="w-7 h-7 mb-0.5 rounded-full shrink-0 flex items-center justify-center" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);" title="入力欄を閉じる"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>` : ''}
@@ -3746,6 +3760,7 @@
       return `<textarea id="active-inline-editor" data-edit-list="${listId}" data-edit-task="${taskId}" data-edit-sub="${subId || ''}" rows="1" placeholder="${subId ? 'サブタスクを入力...' : 'タスク名を入力...'}"
         oninput="autoGrowInlineEditor(this)"
         onkeydown="handleInlineKeydown(event,'${listId}','${taskId}','${subId}','${cId}','${pSub}')"
+        onpaste="handleInlineEditorPaste(event,'${listId}','${taskId}','${subId || ''}')"
         onblur="commitInlineEdit('${listId}','${taskId}','${subId}', this.value)"
         class="w-full block bg-transparent outline-none resize-none overflow-hidden leading-[1.32]" style="font-size:${fontSize}px; border-bottom: 1.5px solid var(--ios-blue);">${escapeHtml(text || '')}</textarea>`;
     }
@@ -3920,6 +3935,193 @@
       if (!el) return;
       el.style.height = 'auto';
       el.style.height = Math.min(Math.max(el.scrollHeight, 32), 110) + 'px';
+    }
+    // ---- 改行テキスト貼り付けによる一括タスク・子タスク作成 ----
+    function parseMultilinePastedTasks(raw) {
+      if (!raw || !/[\r\n]/.test(raw)) return [];
+      const lines = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+      const groups = [];
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        const isIndented = /^[\t \u3000]/.test(line);
+        if (isIndented && groups.length > 0) {
+          groups[groups.length - 1].subtasks.push(trimmed);
+        } else {
+          groups.push({ title: trimmed, subtasks: [] });
+        }
+      }
+      return groups;
+    }
+    function makePastedTaskObj(grp, seq) {
+      const base = Date.now() + seq;
+      const subs = (grp.subtasks || []).map((st, idx) => ({
+        id: `sub-${base}-${idx}-${Math.floor(Math.random() * 900 + 100)}`,
+        text: st,
+        done: false
+      }));
+      return {
+        id: `task-${base}-${Math.floor(Math.random() * 900 + 100)}`,
+        text: grp.title,
+        done: false,
+        subtasksCollapsed: false,
+        subtasks: subs
+      };
+    }
+    function handleDraftParentPaste(e, listId) {
+      const raw = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+      if (!/[\r\n]/.test(raw)) return;
+      const groups = parseMultilinePastedTasks(raw);
+      const total = groups.reduce((acc, g) => acc + 1 + g.subtasks.length, 0);
+      if (total < 2 && !(groups.length === 1 && groups[0].subtasks.length > 0)) return;
+      const list = todoLists().find(l => l.id === listId);
+      if (!list) return;
+      e.preventDefault();
+      pushHistory();
+      const created = groups.map((g, i) => makePastedTaskObj(g, i));
+      if (state.prefs.insertPos === 'top') {
+        list.tasks.unshift(...created);
+      } else {
+        list.tasks.push(...created);
+      }
+      applySortIfNeeded(list);
+      if (state.draftNew[listId]) state.draftNew[listId].text = '';
+      if (e.target) { e.target.value = ''; autoGrowDraftInput(e.target); }
+      const subCount = groups.reduce((acc, g) => acc + g.subtasks.length, 0);
+      const msg = subCount > 0
+        ? `親${groups.length}件・子${subCount}件のタスクを一括追加しました`
+        : `${groups.length}件のタスクを一括追加しました`;
+      persistData(); renderAll();
+      showToastWithUndo(msg, handleUndo);
+    }
+    function handleInlineEditorPaste(e, listId, taskId, subId) {
+      const raw = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+      if (!/[\r\n]/.test(raw)) return;
+      const list = todoLists().find(l => l.id === listId);
+      if (!list) return;
+      const tIdx = (list.tasks || []).findIndex(t => t.id === taskId);
+      if (tIdx < 0) return;
+
+      if (subId) {
+        const lines = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) return;
+        const task = list.tasks[tIdx];
+        const sIdx = (task.subtasks || []).findIndex(s => s.id === subId);
+        if (sIdx < 0) return;
+        e.preventDefault();
+        if (e.target) e.target.onblur = null;
+        pushHistory();
+        const isBlank = !(task.subtasks[sIdx].text || '').trim();
+        const newSubs = lines.map((txt, i) => ({
+          id: `sub-${Date.now() + i}-${Math.floor(Math.random() * 900 + 100)}`,
+          text: txt,
+          done: false
+        }));
+        if (isBlank) {
+          task.subtasks[sIdx].text = newSubs[0].text;
+          if (newSubs.length > 1) task.subtasks.splice(sIdx + 1, 0, ...newSubs.slice(1));
+        } else {
+          task.subtasks.splice(sIdx + 1, 0, ...newSubs);
+        }
+        task.subtasksCollapsed = false;
+        activeInlineEdit = null;
+        persistData(); renderAll();
+        showToastWithUndo(`子タスクを${lines.length}件一括追加しました`, handleUndo);
+        return;
+      }
+
+      const groups = parseMultilinePastedTasks(raw);
+      const total = groups.reduce((acc, g) => acc + 1 + g.subtasks.length, 0);
+      if (total < 2 && !(groups.length === 1 && groups[0].subtasks.length > 0)) return;
+      e.preventDefault();
+      if (e.target) e.target.onblur = null;
+      pushHistory();
+      const created = groups.map((g, i) => makePastedTaskObj(g, i));
+      const curTask = list.tasks[tIdx];
+      const isBlank = !(curTask.text || '').trim();
+      if (isBlank && created.length > 0) {
+        curTask.text = created[0].text;
+        if (created[0].subtasks.length > 0) {
+          curTask.subtasks = [...(curTask.subtasks || []), ...created[0].subtasks];
+          curTask.subtasksCollapsed = false;
+        }
+        if (created.length > 1) list.tasks.splice(tIdx + 1, 0, ...created.slice(1));
+      } else {
+        list.tasks.splice(tIdx + 1, 0, ...created);
+      }
+      applySortIfNeeded(list);
+      activeInlineEdit = null;
+      const subCount = groups.reduce((acc, g) => acc + g.subtasks.length, 0);
+      const msg = subCount > 0
+        ? `親${groups.length}件・子${subCount}件のタスクを一括追加しました`
+        : `${groups.length}件のタスクを一括追加しました`;
+      persistData(); renderAll();
+      showToastWithUndo(msg, handleUndo);
+    }
+
+    // ---- CSVデータ出力（UTF-8 BOM付き・データ持ち出し用） ----
+    function csvEscapeCell(val) {
+      const s = String(val == null ? '' : val);
+      if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+      return s;
+    }
+    function htmlMemoToPlainText(raw) {
+      if (!raw) return '';
+      const tmp = document.createElement('div');
+      tmp.innerHTML = String(raw);
+      return (tmp.textContent || tmp.innerText || '').trim();
+    }
+    function recurrenceShortLabelWeb(rec) {
+      if (!rec || !rec.frequency || rec.frequency === 'none') return '';
+      const map = { daily: '毎日', weekly: '毎週', monthly: '毎月', yearly: '毎年' };
+      return map[rec.frequency] || rec.frequency;
+    }
+    function exportTasksCSV() {
+      const header = ['タブ名', '状態', '階層', '親タスク', '子タスク', '開始日', '開始時刻', '終了日', '終了時刻', '繰り返し', 'メモ'];
+      const rows = [header.map(csvEscapeCell).join(',')];
+      for (const list of todoLists()) {
+        for (const task of (list.tasks || [])) {
+          rows.push([
+            list.title || '',
+            task.done ? '完了' : '未完了',
+            '親',
+            task.text || '',
+            '',
+            task.startDate || '',
+            task.startTime || '',
+            task.dueDate || '',
+            task.dueTime || '',
+            recurrenceShortLabelWeb(task.recurrence),
+            htmlMemoToPlainText(task.memo)
+          ].map(csvEscapeCell).join(','));
+          for (const sub of (task.subtasks || [])) {
+            rows.push([
+              list.title || '',
+              sub.done ? '完了' : '未完了',
+              '子',
+              task.text || '',
+              sub.text || '',
+              sub.startDate || '',
+              sub.startTime || '',
+              sub.dueDate || '',
+              sub.dueTime || '',
+              recurrenceShortLabelWeb(sub.recurrence),
+              htmlMemoToPlainText(sub.memo)
+            ].map(csvEscapeCell).join(','));
+          }
+        }
+      }
+      const csvContent = '\uFEFF' + rows.join('\r\n') + '\r\n';
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `TaskChord_tasks_${todayIso()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('CSVデータを出力しました', 'success');
     }
     function handleDraftParentKeydown(e, listId) {
       if (e.isComposing) return;
