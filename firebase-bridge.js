@@ -256,6 +256,11 @@ async function startFirestoreSync(user) {
     unsubscribeDoc();
     unsubscribeDoc = null;
   }
+  // 別アカウントのデータ混在を防ぐため、同期開始前にローカルデータを初期化
+  lastUploadedJson = '';
+  if (typeof window.__clearLocalTodoData === 'function') {
+    window.__clearLocalTodoData();
+  }
   const ref = getUserDocRef(user.uid);
   try {
     const snap = await getDoc(ref);
