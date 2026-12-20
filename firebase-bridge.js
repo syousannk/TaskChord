@@ -245,6 +245,25 @@ async function pushPayloadToFirestore(payloadObj, immediate = false) {
   return true;
 }
 
+function showAuthFeedback(msg, kind = 'error') {
+  const box = document.getElementById('fb-auth-feedback');
+  if (!box) return;
+  if (!msg) {
+    box.classList.add('hidden');
+    box.textContent = '';
+    return;
+  }
+  box.textContent = msg;
+  box.classList.remove('hidden');
+  if (kind === 'success') {
+    box.style.background = 'rgba(52, 199, 89, 0.14)';
+    box.style.color = '#1b8a3a';
+  } else {
+    box.style.background = 'rgba(255, 59, 48, 0.12)';
+    box.style.color = 'var(--ios-red)';
+  }
+}
+
 function friendlyAuthError(err) {
   const code = err?.code || '';
   if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) {
@@ -293,47 +312,72 @@ window.TodoFirebase = {
   },
 
   async loginWithGoogle() {
-    if (!auth) { toast('サーバー設定が未完了です', 'warning'); return; }
+    showAuthFeedback('');
+    if (!auth) {
+      showAuthFeedback('サーバー設定が未完了です');
+      toast('サーバー設定が未完了です', 'warning');
+      return;
+    }
     try {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       await signInWithPopup(auth, provider);
+      showAuthFeedback('');
       toast('Googleアカウントでログインしました', 'success');
       this.closeModal();
     } catch (e) {
-      toast(friendlyAuthError(e), 'error');
+      const msg = friendlyAuthError(e);
+      showAuthFeedback(msg, 'error');
+      toast(msg, 'error');
     }
   },
 
   async submitEmailAuth() {
-    if (!auth) { toast('サーバー設定が未完了です', 'warning'); return; }
+    showAuthFeedback('');
+    if (!auth) {
+      showAuthFeedback('サーバー設定が未完了です');
+      toast('サーバー設定が未完了です', 'warning');
+      return;
+    }
     const email = (document.getElementById('fb-auth-email')?.value || '').trim();
     const pw = document.getElementById('fb-auth-password')?.value || '';
     if (!email || !pw) {
-      toast('メールアドレスとパスワードを入力してください', 'warning');
+      const msg = 'メールアドレスとパスワードを入力してください';
+      showAuthFeedback(msg, 'error');
+      toast(msg, 'warning');
       return;
     }
     try {
       await signInWithEmailAndPassword(auth, email, pw);
+      showAuthFeedback('');
       toast('ログインしました', 'success');
       this.closeModal();
     } catch (e) {
-      toast(friendlyAuthError(e), 'error');
+      const msg = friendlyAuthError(e);
+      showAuthFeedback(msg, 'error');
+      toast(msg, 'error');
     }
   },
 
   async sendPasswordReset() {
+    showAuthFeedback('');
     if (!auth) return;
     const email = (document.getElementById('fb-auth-email')?.value || '').trim();
     if (!email) {
-      toast('パスワード再設定メールを送るメールアドレスを入力してください', 'warning');
+      const msg = 'パスワード再設定メールを送るメールアドレスを入力してください';
+      showAuthFeedback(msg, 'error');
+      toast(msg, 'warning');
       return;
     }
     try {
       await sendPasswordResetEmail(auth, email);
+      const msg = `${email} 宛にパスワード再設定メールを送信しました`;
+      showAuthFeedback(msg, 'success');
       toast('パスワード再設定メールを送信しました', 'success');
     } catch (e) {
-      toast(friendlyAuthError(e), 'error');
+      const msg = friendlyAuthError(e);
+      showAuthFeedback(msg, 'error');
+      toast(msg, 'error');
     }
   },
 
