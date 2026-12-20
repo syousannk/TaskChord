@@ -11,6 +11,7 @@ import {
   onAuthStateChanged,
   updateProfile,
   verifyBeforeUpdateEmail,
+  sendEmailVerification,
   updatePassword,
   sendPasswordResetEmail,
   reauthenticateWithCredential,
@@ -441,10 +442,58 @@ window.TodoFirebase = {
       return;
     }
     try {
-      await signInWithEmailAndPassword(auth, email, pw);
+      const cred = await signInWithEmailAndPassword(auth, email, pw);
+      if (!cred.user.emailVerified) {
+        await signOut(auth);
+        const msg = 'メールアドレスの確認が完了していません。確認メール内のリンクを開いてからログインしてください。';
+        showAuthFeedback(msg, 'error');
+        const box = document.getElementById('fb-auth-feedback');
+        if (box) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = '確認メールを再送する';
+          btn.style.cssText = 'display:inline-block;margin-top:6px;padding:4px 10px;border-radius:6px;border:1px solid currentColor;background:transparent;color:inherit;font-size:12px;font-weight:700;cursor:pointer;';
+          btn.onclick = () => this.resendVerificationEmail();
+          box.appendChild(document.createElement('br'));
+          box.appendChild(btn);
+        }
+        toast(msg, 'error');
+        return;
+      }
       showAuthFeedback('');
       toast('ログインしました', 'success');
       this.closeModal();
+    } catch (e) {
+      const msg = friendlyAuthError(e);
+      showAuthFeedback(msg, 'error');
+      toast(msg, 'error');
+    }
+  },
+
+  async resendVerificationEmail() {
+    showAuthFeedback('');
+    if (!auth) return;
+    const email = (document.getElementById('fb-auth-email')?.value || '').trim();
+    const pw = document.getElementById('fb-auth-password')?.value || '';
+    if (!email || !pw) {
+      const msg = '確認メールを再送するにはメールアドレスとパスワードを入力してください';
+      showAuthFeedback(msg, 'error');
+      toast(msg, 'warning');
+      return;
+    }
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email, pw);
+      if (cred.user.emailVerified) {
+        showAuthFeedback('');
+        toast('確認済みのためログインしました', 'success');
+        this.closeModal();
+        return;
+      }
+      await sendEmailVerification(cred.user);
+      await signOut(auth);
+      const msg = `${email} 宛に確認メールを再送信しました。メール内のリンクを開いてからログインしてください。`;
+      showAuthFeedback(msg, 'success');
+      toast('確認メールを再送信しました', 'success');
     } catch (e) {
       const msg = friendlyAuthError(e);
       showAuthFeedback(msg, 'error');
@@ -664,6 +713,15 @@ async function initFirebaseBridge() {
     db = getFirestore(app);
 
     onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const isPasswordProvider = (user.providerData || []).some(p => p.providerId === 'password');
+        if (isPasswordProvider && !user.emailVerified) {
+          currentUser = null;
+          updateHeaderAccountUI();
+          await signOut(auth);
+          return;
+        }
+      }
       currentUser = user || null;
       updateHeaderAccountUI();
       if (user) {
