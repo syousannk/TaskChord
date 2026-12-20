@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>TaskChord — iPhoneとWebでシームレスにつながるタスク管理</title>
-  <meta name="description" content="スマホでの片手操作にこだわったUI設計。親・子タスク、開始・終了日時、カスタム通知、リッチメモ、ファイル添付まで、iPhoneアプリとWebブラウザでリアルタイム同期するタスク管理アプリ TaskChord。" />
+  <meta name="description" content="スマホ操作にこだわったUI設計。タスクの階層整理、開始・終了日時、カスタム通知、リッチメモ、ファイル添付まで、iPhoneアプリとWebブラウザでリアルタイム同期するタスク管理アプリ TaskChord。" />
   <meta property="og:title" content="TaskChord — iPhoneとWebでつながるタスク管理" />
   <meta property="og:description" content="バラバラなタスクを和音（Chord）のように調和させる、スマホで操作しやすいクラウド同期タスク管理アプリ。" />
   <meta property="og:image" content="https://taskchord.taskchord.workers.dev/icon-512.png" />
@@ -1488,10 +1488,39 @@
       margin-top: 1px;
     }
     .acc-feat strong {
-      display: block;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
       font-size: 13px;
       margin-bottom: 2px;
       line-height: 1.35;
+    }
+    .platform-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--sub);
+      flex-shrink: 0;
+    }
+    .platform-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-right: auto;
+      font-size: 11.5px;
+      color: var(--sub);
+      flex-wrap: wrap;
+    }
+    .platform-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
     .acc-feat .desc {
       display: block;
@@ -1738,11 +1767,11 @@
           <span style="background:#22c55e;"></span>
           <span style="background:#f59e0b;"></span>
         </span>
-        <span>スマホ片手操作にこだわった iPhone × Web 同期タスク管理</span>
+        <span>スマホ操作にこだわった iPhone × Web 同期タスク管理</span>
       </div>
       <h1>タスク整理の快適さが、<br />そのまま毎日の余裕になる。</h1>
       <p class="hero-lead">
-        親・子タスクの階層整理から開始・終了日時、カスタム通知、リッチメモ、ファイル添付まで。iPhoneでの片手操作の心地よさとPCでの一覧性を両立したタスク管理アプリです。
+        タスクの階層整理から開始・終了日時、カスタム通知、リッチメモ、ファイル添付まで。iPhoneでのスマホ操作の心地よさとPCでの一覧性を両立したタスク管理アプリです。
       </p>
 
       <!-- Name Origin Story -->
@@ -1779,7 +1808,7 @@
     <section id="features" class="block">
       <div class="sec-head">
         <h2>毎日のタスク管理を快適にするための特長</h2>
-        <p>スマホでの使いやすさを最優先に、必要な機能だけを気持ちよく操作できる形に仕上げました。</p>
+        <p>スマホでの使いやすさを最優先に、機能やUIにこだわって仕上げました。</p>
       </div>
 
       <!-- Spotlight #1: Mobile-First UI with 4-Screen Horizontal Scroll iPhone Carousel -->
@@ -1789,12 +1818,12 @@
             <i data-lucide="hand" style="width:13px;height:13px;"></i>
             <span>いちばんのこだわり</span>
           </span>
-          <h3>スマホで片手操作しやすい、親指ファーストのUI設計</h3>
+          <h3>スマホ操作しやすい、親指ファーストのUI設計</h3>
           <p>
-            画面下の常時入力バー・＋ボタン表示・自由に組み替えられる下部「⋯」メニュー・専用テンキー付きの日時＆時間入力・キーボード上の十字キーまで、よく使う操作をすべて親指の届く範囲に集約しました。4つのアプリ画面を横スクロールしてご覧ください。
+            よく使う操作をすべて親指の届く範囲に集約しました。4つのアプリ画面を横スクロールしてご覧ください。
           </p>
           <div class="spot-chips">
-            <span class="spot-chip"><i data-lucide="smartphone" style="width:13px;height:13px;"></i>片手操作ファースト</span>
+            <span class="spot-chip"><i data-lucide="smartphone" style="width:13px;height:13px;"></i>スマホ操作ファースト</span>
             <span class="spot-chip"><i data-lucide="ellipsis" style="width:13px;height:13px;"></i>自在に組める「⋯」メニュー</span>
             <span class="spot-chip"><i data-lucide="clock" style="width:13px;height:13px;"></i>カスタム時間入力＆専用テンキー</span>
             <span class="spot-chip"><i data-lucide="move" style="width:13px;height:13px;"></i>キーボード十字キー＆項目移動</span>
@@ -1981,16 +2010,10 @@
                   <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
                 </span>
               </div>
-              <!-- 下部からスライド表示されるボトムドロワー（最新：外観モード＋歯車アイコンでメニュー自由編集） -->
-              <div style="margin-top:auto;background:var(--surface);border-radius:20px 20px 0 0;padding:8px 11px 16px;display:flex;flex-direction:column;gap:5px;box-shadow:0 -8px 24px rgba(0,0,0,0.16);font-size:9.5px;">
+              <!-- 下部からスライド表示されるボトムドロワー（最新：外観モード＋画面下に閉じる＆歯車設定） -->
+              <div style="margin-top:auto;background:var(--surface);border-radius:20px 20px 0 0;padding:8px 11px 14px;display:flex;flex-direction:column;gap:4.5px;box-shadow:0 -8px 24px rgba(0,0,0,0.16);font-size:9.5px;">
                 <div class="mini-handle"></div>
-                <div style="display:flex;align-items:center;justify-content:space-between;">
-                  <span style="font-weight:800;font-size:12px;">仕事</span>
-                  <span style="display:inline-flex;align-items:center;gap:4px;">
-                    <span class="mini-btn" style="padding:3px 7px;font-size:8px;">閉じる</span>
-                    <span class="mini-btn" style="padding:3px 5px;font-size:8px;" title="メニュー設定"><i data-lucide="settings" style="width:10px;height:10px;"></i></span>
-                  </span>
-                </div>
+                <div style="font-weight:800;font-size:12px;">仕事</div>
                 <div class="full-sheet-subhead" style="font-size:8.5px;">
                   <span>並べ替え</span>
                   <span class="mini-seg"><span class="on" style="font-size:8px;padding:1.5px 6px;">このタブ</span><span style="font-size:8px;padding:1.5px 6px;">全タブ</span></span>
@@ -2042,6 +2065,10 @@
                   <span class="mini-btn" style="padding:3.5px 6px;font-size:8px;"><span style="display:inline-flex;align-items:center;gap:3px;"><i data-lucide="plus" style="width:9px;height:9px;"></i>新しいタブ作成</span></span>
                 </div>
                 <span class="mini-btn danger" style="padding:3.5px 6px;font-size:8.5px;"><i data-lucide="trash-2" style="width:9px;height:9px;"></i>このタブの完了タスクを一括削除</span>
+                <div style="display:flex;align-items:center;gap:5px;margin-top:2px;">
+                  <span class="mini-btn" style="flex:1;justify-content:center;padding:4px;font-size:8.5px;">閉じる</span>
+                  <span class="mini-btn" style="padding:4px 8px;font-size:8.5px;" title="メニュー設定"><i data-lucide="settings" style="width:10.5px;height:10.5px;"></i></span>
+                </div>
               </div>
               <span class="ios-home-ind"></span>
             </div>
@@ -2083,35 +2110,36 @@
                   </div>
                 </div>
 
-                <!-- 2. 独自の時間入力UI（最新：カスタム増減区分＋8:00〜18:00定型時刻＋専用テンキー編集） -->
-                <div style="background:var(--surface);border-radius:11px;padding:8px 9px;border:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
-                    <span style="font-size:9px;font-weight:700;color:var(--sub);">終了時間の設定</span>
-                    <span style="display:inline-flex;align-items:center;gap:3px;font-size:8px;font-weight:700;">
-                      <span style="padding:2px 5px;border-radius:5px;background:var(--surface-2);">+区分</span>
-                      <span style="padding:2px 5px;border-radius:5px;background:var(--surface-2);">+時刻</span>
-                      <span style="padding:2px 5px;border-radius:5px;background:var(--surface-2);">編集</span>
-                      <i data-lucide="x" style="width:11px;height:11px;color:var(--sub);"></i>
-                    </span>
-                  </div>
-                  <!-- 1. 現在時刻プレビュー＆微調整バー（60分単位は±1時間表記） -->
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:3px;">
-                    <span style="display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:12px;font-variant-numeric:tabular-nums;"><i data-lucide="clock" style="width:11px;height:11px;color:#3b82f6;"></i>17:00</span>
-                    <span style="display:inline-flex;align-items:center;gap:2.5px;font-size:8px;font-weight:700;">
-                      <span style="padding:2.5px 4px;border-radius:5px;background:var(--surface-2);white-space:nowrap;">-1時間</span>
-                      <span style="padding:2.5px 4px;border-radius:5px;background:var(--surface-2);white-space:nowrap;">-15分</span>
-                      <span style="padding:2.5px 4px;border-radius:5px;background:var(--surface-2);white-space:nowrap;">+15分</span>
-                      <span style="padding:2.5px 4px;border-radius:5px;background:var(--surface-2);white-space:nowrap;">+1時間</span>
-                    </span>
-                  </div>
-                  <!-- 2. よく使う定型時刻チップ（既定08:00〜18:00・自由に追加削除可） -->
-                  <div style="display:flex;gap:3.5px;overflow:hidden;font-size:9px;font-weight:700;font-variant-numeric:tabular-nums;">
-                    <span style="padding:3px 6.5px;border-radius:999px;background:var(--surface-2);white-space:nowrap;">08:00</span>
-                    <span style="padding:3px 6.5px;border-radius:999px;background:var(--surface-2);white-space:nowrap;">09:00</span>
-                    <span style="padding:3px 6.5px;border-radius:999px;background:var(--surface-2);white-space:nowrap;">12:00</span>
-                    <span style="padding:3px 6.5px;border-radius:999px;background:var(--surface-2);white-space:nowrap;">15:00</span>
-                    <span style="padding:3px 6.5px;border-radius:999px;background:#3b82f6;color:#fff;white-space:nowrap;">17:00</span>
-                  </div>
+                <!-- 2. 独自の時間入力UI（実アプリ準拠：カード外に「終了時間の設定」ラベル＋カード内1行目に時刻と+区分/+時刻/編集） -->
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                  <div style="font-size:9px;font-weight:700;color:var(--sub);padding:0 3px;">終了時間の設定</div>
+                  <div style="background:var(--surface);border-radius:11px;padding:8px 9px;border:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
+                    <!-- 1. 現在時刻プレビュー＆+区分/+時刻/編集バー（上下中央揃え・バツボタンなし） -->
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+                      <span style="display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:12px;font-variant-numeric:tabular-nums;"><i data-lucide="clock" style="width:11px;height:11px;color:#3b82f6;"></i>17:00</span>
+                      <span style="display:inline-flex;align-items:center;gap:3px;font-size:8px;font-weight:700;">
+                        <span style="padding:2.5px 6px;border-radius:999px;background:var(--surface-2);">+区分</span>
+                        <span style="padding:2.5px 6px;border-radius:999px;background:var(--surface-2);">+時刻</span>
+                        <span style="padding:2.5px 6px;border-radius:999px;background:var(--surface-2);">編集</span>
+                      </span>
+                    </div>
+                    <!-- 2. 増減区分バー（60分単位は±1時間表記） -->
+                    <div style="display:flex;align-items:center;gap:3px;overflow:hidden;font-size:8.2px;font-weight:700;">
+                      <span style="padding:2.5px 5.5px;border-radius:6px;background:var(--surface-2);white-space:nowrap;">-1時間</span>
+                      <span style="padding:2.5px 5.5px;border-radius:6px;background:var(--surface-2);white-space:nowrap;">-15分</span>
+                      <span style="padding:2.5px 5.5px;border-radius:6px;background:var(--surface-2);white-space:nowrap;">-5分</span>
+                      <span style="padding:2.5px 5.5px;border-radius:6px;background:var(--surface-2);white-space:nowrap;">+5分</span>
+                      <span style="padding:2.5px 5.5px;border-radius:6px;background:var(--surface-2);white-space:nowrap;">+15分</span>
+                      <span style="padding:2.5px 5.5px;border-radius:6px;background:var(--surface-2);white-space:nowrap;">+1時間</span>
+                    </div>
+                    <!-- 3. よく使う定型時刻チップ（既定08:00〜18:00・自由に追加削除可） -->
+                    <div style="display:flex;gap:3.5px;overflow:hidden;font-size:9px;font-weight:700;font-variant-numeric:tabular-nums;">
+                      <span style="padding:3px 6.5px;border-radius:999px;background:var(--surface-2);white-space:nowrap;">08:00</span>
+                      <span style="padding:3px 6.5px;border-radius:999px;background:var(--surface-2);white-space:nowrap;">09:00</span>
+                      <span style="padding:3px 6.5px;border-radius:999px;background:var(--surface-2);white-space:nowrap;">12:00</span>
+                      <span style="padding:3px 6.5px;border-radius:999px;background:var(--surface-2);white-space:nowrap;">15:00</span>
+                      <span style="padding:3px 6.5px;border-radius:999px;background:#3b82f6;color:#fff;white-space:nowrap;">17:00</span>
+                    </div>
                   <!-- 3. 「時」ダイレクトマトリクス（0〜23時 4行） -->
                   <div style="display:flex;flex-direction:column;gap:3px;">
                     <span style="font-size:8.5px;font-weight:700;color:var(--sub);">時</span>
@@ -2153,6 +2181,7 @@
                       <span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;background:#3b82f6;color:#fff;border-color:transparent;">:00</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:05</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:10</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:15</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:20</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:25</span>
                       <span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:30</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:35</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:40</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:45</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:50</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:55</span>
                     </div>
+                  </div>
                   </div>
                 </div>
 
@@ -2229,7 +2258,7 @@
             <div class="f-icon"><i data-lucide="refresh-cw"></i></div>
             <div>
               <h3>iPhone × Web リアルタイム同期</h3>
-              <p>PCの広い画面で複数タブを並べて整理し、移動中はiPhoneで片手操作。完了や期限変更は即座に同期され、アプリアイコンのバッジ数も自動更新されます。</p>
+              <p>PCの広い画面で複数タブを並べて整理し、移動中はiPhoneで快適にスマホ操作。完了や期限変更は即座に同期され、アプリアイコンのバッジ数も自動更新されます。</p>
             </div>
           </div>
           <div class="shot-box">
@@ -2380,6 +2409,10 @@
       </div>
 
       <div class="acc-toolbar">
+        <div class="platform-legend" aria-label="対応プラットフォーム凡例">
+          <span class="platform-legend-item"><span class="platform-badge"><i data-lucide="smartphone" style="width:12px;height:12px;"></i></span>アプリ版限定</span>
+          <span class="platform-legend-item"><span class="platform-badge"><i data-lucide="monitor" style="width:12px;height:12px;"></i></span>Web版限定</span>
+        </div>
         <button type="button" class="acc-ctrl-btn" onclick="document.querySelectorAll('#feature-accordions details').forEach(d => d.open = true)">
           <i data-lucide="chevrons-down" style="width:14px;height:14px;"></i>
           <span>すべて開く</span>
@@ -2424,7 +2457,7 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="move"></i></span><div><strong>キーボード十字キー＆項目移動（iOS）</strong><span class="desc">キーボード上の←↑↓→で1文字左右・1行上下に移動し、タスク間も同じ列位置を保って移動。∧∨で前後項目へ素早く移れます（設定でオン／オフ可）。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="move"></i></span><div><strong><span>キーボード十字キー＆項目移動</span><span class="platform-badge" title="アプリ版限定"><i data-lucide="smartphone" style="width:12px;height:12px;"></i></span></strong><span class="desc">キーボード上の←↑↓→で1文字左右・1行上下に移動し、タスク間も同じ列位置を保って移動。∧∨で前後項目へ素早く移れます（設定でオン／オフ可）。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;gap:5px;">
                   <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:var(--surface-2);font-size:10px;font-weight:700;">← ↑ ↓ →</span>
                   <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:var(--surface-2);font-size:10px;font-weight:700;">∧ ∨</span>
@@ -2442,7 +2475,7 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="circle-plus"></i></span><div><strong>3種類のタスク追加方式</strong><span class="desc">画面下常時入力／＋ボタンで画面下入力／＋ボタンで詳細画面入力から選べます。タスクの連続追加にも対応しています。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="circle-plus"></i></span><div><strong><span>3種類のタスク追加方式</span><span class="platform-badge" title="アプリ版限定"><i data-lucide="smartphone" style="width:12px;height:12px;"></i></span></strong><span class="desc">画面下常時入力／＋ボタンで画面下入力／＋ボタンで詳細画面入力から選べます。タスクの連続追加にも対応しています。</span></div></div>
                 <div class="acc-feat-shot">
                   <div class="mini-3col">
                     <span class="mini-btn on" style="justify-content:center;font-size:8.5px;padding:4px 2px;">常時表示</span>
@@ -2542,7 +2575,7 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="trash-2"></i></span><div><strong>「追加」ボタンをダブルタップ → 入力クリア</strong><span class="desc">画面下入力欄で入力中のタスク名・子タスク・日時・メモを一括クリアできます（元に戻す対応）。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="trash-2"></i></span><div><strong><span>「追加」ボタンをダブルタップ → 入力クリア</span><span class="platform-badge" title="アプリ版限定"><i data-lucide="smartphone" style="width:12px;height:12px;"></i></span></strong><span class="desc">画面下入力欄で入力中のタスク名・子タスク・日時・メモを一括クリアできます（元に戻す対応）。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;">
                   <span class="ios-add-submit" style="height:23px;font-size:9.5px;outline:1.5px dashed var(--text);outline-offset:2px;">追加</span>
                   <i data-lucide="arrow-right" style="width:12px;height:12px;color:var(--sub);"></i>
@@ -2697,7 +2730,7 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="bell"></i></span><div><strong>アプリアイコンのバッジ表示（iOS）</strong><span class="desc">今日の期限数／期限切れ含む件数を選択でき、Web版での完了もバックグラウンドで自動反映されます。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="bell"></i></span><div><strong><span>アプリアイコンのバッジ表示</span><span class="platform-badge" title="アプリ版限定"><i data-lucide="smartphone" style="width:12px;height:12px;"></i></span></strong><span class="desc">今日の期限数／期限切れ含む件数を選択でき、Web版での完了もバックグラウンドで自動反映されます。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;gap:10px;">
                   <div style="position:relative;width:34px;height:34px;flex-shrink:0;">
                     <img src="/icon-192.png" alt="" style="width:34px;height:34px;border-radius:8px;" />
@@ -2813,7 +2846,7 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="monitor"></i></span><div><strong>PCボード表示＆カラム幅調整（Web）</strong><span class="desc">PC幅では複数タブを横並び表示し、絞り込み表示やカラム横幅の自由調整に対応しています。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="monitor"></i></span><div><strong><span>PCボード表示＆カラム幅調整</span><span class="platform-badge" title="Web版限定"><i data-lucide="monitor" style="width:12px;height:12px;"></i></span></strong><span class="desc">PC幅では複数タブを横並び表示し、絞り込み表示やカラム横幅の自由調整に対応しています。</span></div></div>
                 <div class="acc-feat-shot" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;">
                   <span class="m-badge" style="justify-content:center;">仕事</span>
                   <span class="m-badge" style="justify-content:center;">開発</span>
@@ -2877,7 +2910,7 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="vibrate"></i></span><div><strong>触覚フィードバック（iOS）</strong><span class="desc">タップ・並べ替え・完了・ドロップなどの操作に応じた心地よい触覚フィードバックを設定でオン／オフできます。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="vibrate"></i></span><div><strong><span>触覚フィードバック</span><span class="platform-badge" title="アプリ版限定"><i data-lucide="smartphone" style="width:12px;height:12px;"></i></span></strong><span class="desc">タップ・並べ替え・完了・ドロップなどの操作に応じた心地よい触覚フィードバックを設定でオン／オフできます。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;">
                   <span style="font-weight:600;">触覚フィードバック</span>
                   <span class="mini-switch"><i-dot></i-dot></span>
