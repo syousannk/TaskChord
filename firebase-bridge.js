@@ -2,6 +2,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebas
 import {
   getAuth,
   GoogleAuthProvider,
+  OAuthProvider,
   EmailAuthProvider,
   signInWithPopup,
   signInWithEmailAndPassword,
@@ -195,9 +196,11 @@ function renderAccountModalState() {
 
     const providers = (currentUser.providerData || []).map(p => p.providerId);
     const isPasswordUser = providers.includes('password');
-    const providerLabel = providers.includes('google.com')
-      ? (isPasswordUser ? 'Google ＋ メール' : 'Googleアカウント')
-      : 'メールアドレス';
+    const providerNames = [];
+    if (providers.includes('apple.com')) providerNames.push('Apple ID');
+    if (providers.includes('google.com')) providerNames.push('Googleアカウント');
+    if (isPasswordUser) providerNames.push('メールアドレス');
+    const providerLabel = providerNames.length ? providerNames.join(' ＋ ') : 'アカウント';
 
     const nameEl = document.getElementById('fb-profile-name-display');
     const emailEl = document.getElementById('fb-profile-email-display');
@@ -375,6 +378,29 @@ window.TodoFirebase = {
       btnEl.innerHTML = isHidden
         ? '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/></svg>'
         : '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    }
+  },
+
+  async loginWithApple() {
+    showAuthFeedback('');
+    if (!auth) {
+      showAuthFeedback('サーバー設定が未完了です');
+      toast('サーバー設定が未完了です', 'warning');
+      return;
+    }
+    try {
+      const provider = new OAuthProvider('apple.com');
+      provider.addScope('email');
+      provider.addScope('name');
+      provider.setCustomParameters({ locale: 'ja' });
+      await signInWithPopup(auth, provider);
+      showAuthFeedback('');
+      toast('Apple ID でログインしました', 'success');
+      this.closeModal();
+    } catch (e) {
+      const msg = friendlyAuthError(e);
+      showAuthFeedback(msg, 'error');
+      toast(msg, 'error');
     }
   },
 
@@ -591,6 +617,11 @@ window.TodoFirebase = {
         }
         const cred = EmailAuthProvider.credential(currentUser.email, pw);
         await reauthenticateWithCredential(currentUser, cred);
+      } else if (providers.includes('apple.com')) {
+        const appleProvider = new OAuthProvider('apple.com');
+        appleProvider.addScope('email');
+        appleProvider.addScope('name');
+        await reauthenticateWithPopup(currentUser, appleProvider);
       } else if (providers.includes('google.com')) {
         await reauthenticateWithPopup(currentUser, new GoogleAuthProvider());
       }
