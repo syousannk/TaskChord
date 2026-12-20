@@ -276,25 +276,8 @@ window.TodoFirebase = {
     document.getElementById('modal-account')?.classList.add('hidden');
   },
 
-  switchAuthTab(tab) {
-    authModeTab = tab;
-    const btnLogin = document.getElementById('fb-tab-login');
-    const btnSignup = document.getElementById('fb-tab-signup');
-    const nameWrap = document.getElementById('fb-signup-name-wrap');
-    const submitBtn = document.getElementById('fb-email-submit-btn');
-    const resetBtn = document.getElementById('fb-reset-pw-btn');
-
-    btnLogin?.classList.toggle('active', tab === 'login');
-    btnSignup?.classList.toggle('active', tab === 'signup');
-    if (tab === 'signup') {
-      nameWrap?.classList.remove('hidden');
-      if (submitBtn) submitBtn.textContent = 'アカウントを作成';
-      resetBtn?.classList.add('hidden');
-    } else {
-      nameWrap?.classList.add('hidden');
-      if (submitBtn) submitBtn.textContent = 'メールでログイン';
-      resetBtn?.classList.remove('hidden');
-    }
+  switchAuthTab() {
+    authModeTab = 'login';
   },
 
   togglePasswordVisibility(inputId, btnEl) {
@@ -326,22 +309,13 @@ window.TodoFirebase = {
     if (!auth) { toast('サーバー設定が未完了です', 'warning'); return; }
     const email = (document.getElementById('fb-auth-email')?.value || '').trim();
     const pw = document.getElementById('fb-auth-password')?.value || '';
-    const displayName = (document.getElementById('fb-auth-name')?.value || '').trim();
     if (!email || !pw) {
       toast('メールアドレスとパスワードを入力してください', 'warning');
       return;
     }
     try {
-      if (authModeTab === 'signup') {
-        const cred = await createUserWithEmailAndPassword(auth, email, pw);
-        if (displayName) {
-          await updateProfile(cred.user, { displayName });
-        }
-        toast('アカウントを作成しました', 'success');
-      } else {
-        await signInWithEmailAndPassword(auth, email, pw);
-        toast('ログインしました', 'success');
-      }
+      await signInWithEmailAndPassword(auth, email, pw);
+      toast('ログインしました', 'success');
       this.closeModal();
     } catch (e) {
       toast(friendlyAuthError(e), 'error');
