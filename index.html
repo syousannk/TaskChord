@@ -468,10 +468,70 @@
       position: relative;
       text-align: left;
     }
+    .p-trial-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+    .p-trial-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .p-trial-right {
+      font-size: 12px;
+      color: var(--sub);
+    }
+    .p-save-box {
+      background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .p-save-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .p-save-sub {
+      font-size: 11.5px;
+      color: var(--sub);
+      font-variant-numeric: tabular-nums;
+    }
+    .p-notes {
+      margin: 16px auto 0;
+      max-width: 780px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 12px;
+      color: var(--sub);
+      line-height: 1.75;
+    }
+    .p-notes ul {
+      margin: 4px 0 0;
+      padding-left: 18px;
+    }
     /* Pricing Section */
     .pricing-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       gap: 16px;
     }
     .p-card {
@@ -2942,39 +3002,59 @@
     <section id="pricing" class="block">
       <div class="sec-head">
         <h2>料金プラン</h2>
-        <p>まずは7日間すべての機能を無料でお試しいただけます。試用後はお好みのプランを選べます。</p>
+        <p>まずは7日間すべての機能を無料でお試しいただけます。8日目から選択したサブスクリプションプランの課金が始まります。</p>
       </div>
+
+      <div class="p-trial-banner">
+        <div class="p-trial-left">
+          <span class="p-badge" style="background:var(--mono-bg);color:var(--mono-fg);"><i data-lucide="clock" style="width:12px;height:12px;"></i>7日間無料トライアル</span>
+          <span>初回登録から7日間無料・8日目から自動更新開始</span>
+        </div>
+        <span class="p-trial-right">決済は App Store 内課金限定・期間中のキャンセルで課金なし</span>
+      </div>
+
       <div class="pricing-grid">
+        <!-- 月額プラン -->
         <div class="p-card">
-          <span class="p-badge"><i data-lucide="clock" style="width:12px;height:12px;"></i>まずはお試し</span>
-          <div class="p-price">無料<small>/ 7日間トライアル</small></div>
-          <p style="margin:0;font-size:13px;color:var(--sub);">インストール後7日間、iPhoneアプリ版・Web版の全機能を制限なくお試しいただけます。</p>
+          <span class="p-badge"><i data-lucide="refresh-cw" style="width:12px;height:12px;"></i>気軽に始める・月額</span>
+          <div class="p-price"><span id="price-monthly">¥ —</span><small>/ 月（税込）</small></div>
+          <p style="margin:0;font-size:13px;color:var(--sub);">1か月ごとに自動更新されるプランです。まずは短期間から続けたい方におすすめです。</p>
           <ul class="p-list">
-            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>全機能（同期・通知・添付・カスタム）利用可</li>
-            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>試用期間中はWeb版もそのまま利用可能</li>
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>初回7日間無料トライアル（8日目から課金開始）</li>
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>iPhoneアプリ版 × Web版 全機能・クラウド同期対応</li>
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>Apple ID設定からいつでもキャンセル可能</li>
           </ul>
         </div>
+
+        <!-- 年額プラン（お得強調） -->
         <div class="p-card featured">
-          <span class="p-badge"><i data-lucide="shield-check" style="width:12px;height:12px;"></i>おすすめ・買い切り</span>
-          <div class="p-price">買い切りプラン<small>価格準備中</small></div>
-          <p style="margin:0;font-size:13px;color:var(--sub);">1回のご購入で、iPhoneアプリ版とWeb版をずっとご利用いただける永久ライセンスです。</p>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span class="p-badge"><i data-lucide="sparkles" style="width:12px;height:12px;"></i>おすすめ・年額プラン</span>
+            <span id="price-annual-badge" class="p-badge" style="background:color-mix(in srgb, var(--accent) 16%, var(--surface));color:var(--accent);">年額ならお得</span>
+          </div>
+          <div class="p-price"><span id="price-annual">¥ —</span><small>/ 年（税込）</small></div>
+          <div class="p-save-box">
+            <span class="p-save-title"><i data-lucide="trending-down" style="width:14px;height:14px;"></i><span id="price-annual-save-headline">月額プランより年間でお得（価格確定後に割引率を自動表示）</span></span>
+            <span id="price-annual-equiv" class="p-save-sub">実質月額：¥ — / 月（12か月利用時の月額合計と比較）</span>
+          </div>
+          <p style="margin:0;font-size:13px;color:var(--sub);">毎日使うタスク管理を最もお得に続けられる1年更新プランです。</p>
           <ul class="p-list">
-            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>月額課金なし・一度の購入で永続利用</li>
-            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>iPhoneアプリ版 × Web版 クラウド同期対応</li>
-            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>機種変更時も「購入を復元」で引き継ぎ</li>
-          </ul>
-        </div>
-        <div class="p-card">
-          <span class="p-badge"><i data-lucide="refresh-cw" style="width:12px;height:12px;"></i>気軽に継続</span>
-          <div class="p-price">サブスクリプション<small>価格準備中</small></div>
-          <p style="margin:0;font-size:13px;color:var(--sub);">月額・年額から選べる継続プラン。ご契約期間中はiPhoneアプリ版・Web版ともに全機能をご利用いただけます。</p>
-          <ul class="p-list">
-            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>iPhoneアプリ版 × Web版 クラウド同期対応</li>
-            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>Apple ID設定からいつでも解約可能</li>
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>初回7日間無料トライアル（8日目から課金開始）</li>
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>iPhoneアプリ版 × Web版 全機能・クラウド同期対応</li>
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>月額プランと同じ全機能を割安価格で利用可能</li>
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>機種変更時も「購入を復元」で引き継ぎ・いつでも解約可</li>
           </ul>
         </div>
       </div>
-      <p style="text-align:center;font-size:12px;color:var(--sub);margin:14px 0 0;">※正式な料金は App Store 公開時に決定・掲載します。試用期間・ご契約期間中は同じアカウントでWeb版もご利用いただけます。</p>
+
+      <div class="p-notes">
+        <strong>ご契約・Web版のご利用について</strong>
+        <ul>
+          <li>正式な税込価格は App Store 公開時に確定・掲載します。お支払いはすべて <strong>App Store 内課金（自動更新サブスクリプション）</strong> に限定されます。</li>
+          <li>7日間の無料試用期間終了後、8日目より選択されたプランの課金が自動的に開始されます（期間終了の24時間前までに Apple ID 設定からキャンセルすることで課金されません）。</li>
+          <li>Web版は、iPhoneアプリ版で <strong>7日間の試用期間中または有効なサブスクリプション契約期間中</strong> のアカウントのみご利用いただけます。未契約またはキャンセルにより有効期限が切れた場合は、Web版もご利用いただけなくなります。</li>
+        </ul>
+      </div>
     </section>
 
     <!-- Workflow -->
@@ -3089,6 +3169,39 @@
   </nav>
 
   <script>
+    // 価格設定（金額確定後に monthlyYen / annualYen に数値を入れるだけで割引率・お得額・実質月額を自動計算）
+    (function renderPricingComparison() {
+      const PRICING_CONFIG = {
+        monthlyYen: null, // 例: 380
+        annualYen: null   // 例: 3200
+      };
+      const fmt = (n) => '¥' + Number(n).toLocaleString('ja-JP');
+      const mEl = document.getElementById('price-monthly');
+      const aEl = document.getElementById('price-annual');
+      const badgeEl = document.getElementById('price-annual-badge');
+      const headlineEl = document.getElementById('price-annual-save-headline');
+      const equivEl = document.getElementById('price-annual-equiv');
+      if (typeof PRICING_CONFIG.monthlyYen === 'number' && PRICING_CONFIG.monthlyYen > 0 && mEl) {
+        mEl.textContent = fmt(PRICING_CONFIG.monthlyYen);
+      }
+      if (typeof PRICING_CONFIG.annualYen === 'number' && PRICING_CONFIG.annualYen > 0 && aEl) {
+        aEl.textContent = fmt(PRICING_CONFIG.annualYen);
+      }
+      if (
+        typeof PRICING_CONFIG.monthlyYen === 'number' && PRICING_CONFIG.monthlyYen > 0 &&
+        typeof PRICING_CONFIG.annualYen === 'number' && PRICING_CONFIG.annualYen > 0
+      ) {
+        const yearlyAtMonthly = PRICING_CONFIG.monthlyYen * 12;
+        const savings = Math.max(0, yearlyAtMonthly - PRICING_CONFIG.annualYen);
+        const pct = Math.round((savings / yearlyAtMonthly) * 100);
+        const freeMonths = (savings / PRICING_CONFIG.monthlyYen).toFixed(1).replace(/\.0$/, '');
+        const equivMonthly = Math.round(PRICING_CONFIG.annualYen / 12);
+        if (badgeEl) badgeEl.textContent = `${pct}% OFF（約${freeMonths}か月分お得）`;
+        if (headlineEl) headlineEl.textContent = `月額より年間 ${fmt(savings)} お得（${pct}% OFF）`;
+        if (equivEl) equivEl.textContent = `実質月額：${fmt(equivMonthly)} / 月（月額×12か月 ${fmt(yearlyAtMonthly)} と比較）`;
+      }
+    })();
+
     if (window.lucide) {
       window.lucide.createIcons();
     }
