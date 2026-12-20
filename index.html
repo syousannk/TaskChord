@@ -1428,6 +1428,69 @@
     }
 
     /* Full Feature Accordion — Per-Item Screenshots! */
+    .acc-search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      transition: border-color 0.16s ease;
+    }
+    .acc-search-wrap:focus-within {
+      border-color: var(--mono-bg);
+    }
+    .acc-search-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+    }
+    .acc-search-input::placeholder {
+      color: var(--tert);
+    }
+    .acc-search-count {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--sub);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .acc-search-clear {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: none;
+      background: var(--surface-2);
+      color: var(--sub);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .acc-search-clear.show {
+      display: inline-flex;
+    }
+    .acc-search-empty {
+      display: none;
+      text-align: center;
+      padding: 28px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: var(--sub);
+      font-size: 13px;
+    }
+    .acc-search-empty.show {
+      display: block;
+    }
     .acc-toolbar {
       display: flex;
       justify-content: flex-end;
@@ -2468,6 +2531,15 @@
         <p>すべての機能とショートカット操作を、項目ごとの画面イメージ付きで整理しました。</p>
       </div>
 
+      <div class="acc-search-wrap">
+        <i data-lucide="search" style="width:16px;height:16px;color:var(--sub);flex-shrink:0;"></i>
+        <input id="feature-search-input" type="search" class="acc-search-input" placeholder="機能をキーワードで検索（例：CSV、通知、貼り付け、十字キー）" oninput="filterFeatureList(this.value)" autocomplete="off" />
+        <span id="feature-search-count" class="acc-search-count"></span>
+        <button id="feature-search-clear" type="button" class="acc-search-clear" onclick="clearFeatureSearch()" aria-label="検索をクリア">
+          <i data-lucide="x" style="width:13px;height:13px;"></i>
+        </button>
+      </div>
+
       <div class="acc-toolbar">
         <div class="platform-legend" aria-label="対応プラットフォーム凡例">
           <span class="platform-legend-item"><span class="platform-badge"><i data-lucide="smartphone" style="width:12px;height:12px;"></i></span>アプリ版限定</span>
@@ -3012,6 +3084,7 @@
           </div>
         </details>
       </div>
+      <div id="feature-search-empty" class="acc-search-empty">該当する機能が見つかりませんでした。別のキーワードでお試しください。</div>
     </section>
 
     <!-- Pricing -->
@@ -3046,7 +3119,7 @@
         <div class="p-card featured">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <span class="p-badge"><i data-lucide="sparkles" style="width:12px;height:12px;"></i>おすすめ・年額プラン</span>
-            <span id="price-annual-badge" class="p-badge" style="background:var(--surface-2);color:var(--text);border:1px solid var(--border);">年額ならお得</span>
+            <span id="price-annual-badge" class="p-badge" style="background:var(--surface-2);color:var(--text);border:2px solid var(--mono-bg);">年額ならお得</span>
           </div>
           <div class="p-price"><span id="price-annual">¥ —</span><small>/ 年（税込）</small></div>
           <div class="p-save-box">
@@ -3217,6 +3290,63 @@
         if (equivEl) equivEl.textContent = `実質月額：${fmt(equivMonthly)} / 月（月額×12か月 ${fmt(yearlyAtMonthly)} と比較）`;
       }
     })();
+
+    // 搭載機能一覧のキーワード絞り込み（該当項目のみ表示し、該当セクションを開いたまま維持）
+    function filterFeatureList(rawQuery) {
+      const q = (rawQuery || '').trim();
+      const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
+      const isSearching = tokens.length > 0;
+      const clearBtn = document.getElementById('feature-search-clear');
+      const countEl = document.getElementById('feature-search-count');
+      const emptyEl = document.getElementById('feature-search-empty');
+      if (clearBtn) clearBtn.classList.toggle('show', isSearching);
+
+      const sections = Array.from(document.querySelectorAll('#feature-accordions > details.acc-item'));
+      let totalMatched = 0;
+      let totalAll = 0;
+
+      sections.forEach(sec => {
+        const cards = Array.from(sec.querySelectorAll('.acc-feat'));
+        const badge = sec.querySelector('.acc-count');
+        if (badge && !badge.dataset.origLabel) {
+          badge.dataset.origLabel = badge.textContent.trim();
+        }
+        const sumTitle = (sec.querySelector('summary')?.textContent || '').toLowerCase();
+        let secMatched = 0;
+        cards.forEach(card => {
+          totalAll++;
+          const hay = ((card.textContent || '') + ' ' + sumTitle).toLowerCase();
+          const hit = !isSearching || tokens.every(t => hay.includes(t));
+          card.style.display = hit ? '' : 'none';
+          if (hit) {
+            secMatched++;
+            totalMatched++;
+          }
+        });
+        sec.style.display = (!isSearching || secMatched > 0) ? '' : 'none';
+        if (isSearching && secMatched > 0) {
+          sec.open = true;
+        }
+        if (badge) {
+          badge.textContent = isSearching ? `${secMatched}件一致` : (badge.dataset.origLabel || `${cards.length}機能`);
+        }
+      });
+
+      if (countEl) {
+        countEl.textContent = isSearching ? `${totalMatched} / ${totalAll}件` : '';
+      }
+      if (emptyEl) {
+        emptyEl.classList.toggle('show', isSearching && totalMatched === 0);
+      }
+    }
+    function clearFeatureSearch() {
+      const inp = document.getElementById('feature-search-input');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+      filterFeatureList('');
+    }
 
     if (window.lucide) {
       window.lucide.createIcons();
