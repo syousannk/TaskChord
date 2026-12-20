@@ -198,7 +198,7 @@ function renderAccountModalState() {
     const providers = (currentUser.providerData || []).map(p => p.providerId);
     const isPasswordUser = providers.includes('password');
     const providerNames = [];
-    if (providers.includes('apple.com')) providerNames.push('Apple ID');
+    if (providers.includes('apple.com')) providerNames.push('Appleアカウント');
     if (providers.includes('google.com')) providerNames.push('Googleアカウント');
     if (isPasswordUser) providerNames.push('メールアドレス');
     const providerLabel = providerNames.length ? providerNames.join(' ＋ ') : 'アカウント';
@@ -396,7 +396,7 @@ window.TodoFirebase = {
       provider.setCustomParameters({ locale: 'ja' });
       await signInWithPopup(auth, provider);
       showAuthFeedback('');
-      toast('Apple ID でログインしました', 'success');
+      toast('Appleアカウントでログインしました', 'success');
       this.closeModal();
     } catch (e) {
       const msg = friendlyAuthError(e);
