@@ -3714,7 +3714,7 @@
               const stStyle = hasDateOrRec
                 ? (overdue
                     ? `background: rgba(255,59,48,0.14); color: var(--ios-red); ${sameSD ? 'border: 1px solid rgba(255,59,48,0.6);' : ''}`
-                    : (sameSD ? `background:${hex}1c; color:${hex}; border: 1px solid ${hex}88;` : 'background: var(--bg-secondary); color: var(--text-secondary);'))
+                    : 'background: var(--bg-secondary); color: var(--text-secondary);')
                 : '';
               const calBtn = `<button type="button" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','')" oncontextmenu="event.preventDefault(); openAttachmentsModal('${list.id}','${task.id}','')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${hasDateOrRec ? 'font-semibold' : 'text-tert'}" style="${stStyle}" title="クリックで日程設定／ダブルクリックでメモ編集／右クリックで添付ファイル">
                 ${sameSD ? '<span class="text-[9px]">⇄</span>' : ''}
@@ -3779,7 +3779,7 @@
                   const sStyle = sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none')
                     ? (sOver
                         ? `background: rgba(255,59,48,0.14); color: var(--ios-red); ${sSameSD ? 'border: 1px solid rgba(255,59,48,0.6);' : ''}`
-                        : (sSameSD ? `background:${hex}1c; color:${hex}; border: 1px solid ${hex}88;` : 'background: var(--bg-secondary); color: var(--text-secondary);'))
+                        : 'background: var(--bg-secondary); color: var(--text-secondary);')
                     : '';
                   return `<button type="button" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','${sub.id}')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','${sub.id}')" oncontextmenu="event.preventDefault(); openAttachmentsModal('${list.id}','${task.id}','${sub.id}')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none') ? 'font-semibold' : 'text-tert'}" style="${sStyle}" title="クリックで日程設定／ダブルクリックでメモ編集／右クリックで添付ファイル">
                   ${sSameSD ? '<span class="text-[9px]">⇄</span>' : ''}
