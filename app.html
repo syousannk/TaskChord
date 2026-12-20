@@ -2098,13 +2098,7 @@
         }
         if (parsed.settings.syncedSettings && typeof parsed.settings.syncedSettings === 'object') {
           lastRemoteSyncedSettings = parsed.settings.syncedSettings;
-          settingsObj.syncQuickMenu = !!state.prefs.syncQuickMenuWithCloud;
-      if (state.prefs.syncQuickMenuWithCloud) {
-        settingsObj.quickMenuEntries = getQuickMenuEntriesWeb();
-      } else if (lastRemoteQuickMenuEntries) {
-        settingsObj.quickMenuEntries = lastRemoteQuickMenuEntries;
-      }
-      if (state.prefs.syncSettings) {
+          if (state.prefs.syncSettings) {
             const s = parsed.settings.syncedSettings;
             if (typeof s.showSmartAll === 'boolean' && state.prefs.showSmartAll !== s.showSmartAll) { state.prefs.showSmartAll = s.showSmartAll; prefsChanged = true; }
             if (typeof s.showSmartOverdue === 'boolean' && state.prefs.showSmartOverdue !== s.showSmartOverdue) { state.prefs.showSmartOverdue = s.showSmartOverdue; prefsChanged = true; }
