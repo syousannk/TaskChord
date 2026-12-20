@@ -8209,4 +8209,53 @@
       const resolvedPos = position || (isAnyModalOpenForToast() ? 'bottom-right' : 'center');
       const c = document.getElementById(resolvedPos === 'bottom-right' ? 'toast-container-br' : 'toast-container');
       const el = document.createElement('div');
-... [truncated for diff preview]
+      el.className = 'chrome-bar hairline flex items-center gap-2 px-3.5 py-2 rounded-[14px] text-[12px] font-semibold max-w-[calc(100vw-24px)] break-words';
+      el.style.boxShadow = '0 8px 24px rgba(0,0,0,0.16)';
+      el.innerHTML = `${toastIconSvg(type)}<span>${escapeHtml(message)}</span>`;
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function initApp() {
+      loadPrefs();
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (Array.isArray(p.items)) state.items = p.items;
+          if (Array.isArray(p.customTags)) state.customTags = p.customTags;
+        }
+      } catch (e) {}
+      if (!todoLists().length) {
+        state.items.push({ id: 'todo-1', type: 'todo', title: '今日のタスク', color: 'amber', hideCompleted: false, taskDensity: 65, tasks: [] });
+      }
+      const searchEl = document.getElementById('search-input');
+      const clearEl = document.getElementById('search-clear-btn');
+      searchEl.addEventListener('input', () => {
+        state.searchQuery = searchEl.value;
+        clearEl.classList.toggle('hidden', !searchEl.value);
+        renderAll();
+      });
+      clearEl.addEventListener('click', () => {
+        searchEl.value = ''; state.searchQuery = ''; clearEl.classList.add('hidden'); renderAll();
+      });
+      document.addEventListener('click', () => closeQuickDatePopover());
+      window.addEventListener('resize', () => renderAll());
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if (state.prefs.appearance === 'system') applyAppearance();
+      });
+      applyInitialTabSetting();
+      renderAll();
+      if (state.activeTodoId) {
+        requestAnimationFrame(() => scrollTabIntoCenter(state.activeTodoId, false));
+      }
+    }
+    initApp();
+  </script>
+  <script src="/firebase-config.js"></script>
+  <script type="module" src="/firebase-bridge.js"></script>
+</body>
+</html>
