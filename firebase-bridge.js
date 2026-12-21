@@ -29,6 +29,9 @@ import {
 
 // Apple Developer Program 登録＆App Store Connect 課金設定完了後に true へ切り替えると Web 版の利用ロックが有効になります
 const ENFORCE_SUBSCRIPTION_GATE = false;
+const DEMO_URL_PARAMS = new URLSearchParams(location.search);
+const IS_DEMO_MODE = DEMO_URL_PARAMS.get('demo') === '1';
+const IS_DEMO_IPHONE = IS_DEMO_MODE && DEMO_URL_PARAMS.get('device') === 'iphone';
 
 let app = null;
 let auth = null;
@@ -179,8 +182,28 @@ function renderAccountModalState() {
   const guestPanel = document.getElementById('fb-guest-panel');
   const memberPanel = document.getElementById('fb-member-panel');
   const configWarn = document.getElementById('fb-config-warning');
+  const demoNotice = document.getElementById('fb-demo-readonly-notice');
   const closeBtn = document.getElementById('fb-modal-close-btn');
   if (!guestPanel || !memberPanel) return;
+
+  if (IS_DEMO_MODE) {
+    if (closeBtn) {
+      closeBtn.classList.remove('invisible', 'pointer-events-none');
+    }
+    if (configWarn) configWarn.classList.add('hidden');
+    if (demoNotice) demoNotice.classList.remove('hidden');
+    guestPanel.classList.remove('hidden');
+    memberPanel.classList.add('hidden');
+    guestPanel.querySelectorAll('input, button').forEach(el => {
+      el.disabled = true;
+      if (el.tagName === 'INPUT') el.readOnly = true;
+      el.tabIndex = -1;
+      el.classList.add('demo-locked-control');
+    });
+    return;
+  }
+
+  if (demoNotice) demoNotice.classList.add('hidden');
 
   if (closeBtn) {
     const mustLogin = !!(auth && !currentUser);
@@ -391,6 +414,7 @@ window.TodoFirebase = {
   },
 
   async loginWithApple() {
+    if (IS_DEMO_MODE) return;
     showAuthFeedback('');
     if (!auth) {
       showAuthFeedback('サーバー設定が未完了です');
@@ -414,6 +438,7 @@ window.TodoFirebase = {
   },
 
   async loginWithGoogle() {
+    if (IS_DEMO_MODE) return;
     showAuthFeedback('');
     if (!auth) {
       showAuthFeedback('サーバー設定が未完了です');
@@ -435,6 +460,7 @@ window.TodoFirebase = {
   },
 
   async submitEmailAuth() {
+    if (IS_DEMO_MODE) return;
     showAuthFeedback('');
     if (!auth) {
       showAuthFeedback('サーバー設定が未完了です');
@@ -510,6 +536,7 @@ window.TodoFirebase = {
   },
 
   async sendPasswordReset() {
+    if (IS_DEMO_MODE) return;
     showAuthFeedback('');
     if (!auth) return;
     const email = (document.getElementById('fb-auth-email')?.value || '').trim();
@@ -711,15 +738,16 @@ window.TodoFirebase = {
 };
 
 async function initFirebaseBridge() {
-  if (new URLSearchParams(location.search).get('demo') === '1') {
+  if (IS_DEMO_MODE) {
     document.body.classList.remove('auth-gate-active');
     document.getElementById('modal-account')?.classList.add('hidden');
     const label = document.getElementById('sync-status-label');
     const dot = document.getElementById('sync-dot');
-    if (label) label.textContent = '体験デモ';
-    if (dot) dot.style.background = '#34c759';
+    if (label) label.textContent = IS_DEMO_IPHONE ? `同期:${formatSyncTime()}` : '体験デモ';
+    if (dot) dot.style.background = IS_DEMO_IPHONE ? 'var(--text-primary)' : '#34c759';
     const acctLabel = document.getElementById('header-account-label');
     if (acctLabel) acctLabel.textContent = 'デモ';
+    renderAccountModalState();
     return;
   }
   const cfg = await resolveFirebaseConfig();

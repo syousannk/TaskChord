@@ -2120,7 +2120,7 @@
         </div>
 
         <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 4px;">
-          <div style="width:min(100%, 375px);height:690px;background:var(--surface);border:10px solid var(--phone-bezel);border-radius:46px;overflow:hidden;box-shadow:0 22px 54px rgba(0,0,0,0.20);display:flex;flex-direction:column;position:relative;">
+          <div style="width:min(100%, 326px);background:var(--surface);border:10px solid var(--phone-bezel);border-radius:46px;overflow:hidden;box-shadow:0 22px 54px rgba(0,0,0,0.20);display:flex;flex-direction:column;position:relative;">
             <div class="ios-status" style="background:var(--surface);flex-shrink:0;">
               <span>9:41</span>
               <span class="ios-island"></span>
@@ -2129,7 +2129,9 @@
                 <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
               </span>
             </div>
-            <iframe id="lp-iphone-demo" title="TaskChord スマホ操作ライブ体験" style="width:100%;flex:1;border:none;display:block;background:var(--bg);" loading="lazy"></iframe>
+            <div id="lp-iphone-scale-wrap" style="position:relative;width:100%;aspect-ratio:393/775;overflow:hidden;background:var(--bg);">
+              <iframe id="lp-iphone-demo" title="TaskChord スマホ操作ライブ体験" style="position:absolute;top:0;left:0;width:393px;height:775px;transform-origin:top left;border:none;display:block;background:var(--bg);" loading="lazy"></iframe>
+            </div>
           </div>
           <span class="phone-caption"><i data-lucide="smartphone" style="width:12px;height:12px;"></i>実際のアプリと同じ画面で、追加・完了・削除・日時設定・メニュー操作までそのまま試せます</span>
         </div>
@@ -2160,7 +2162,9 @@
               <i data-lucide="rotate-ccw" style="width:11px;height:11px;"></i><span>リセット</span>
             </button>
           </div>
-          <iframe id="lp-desktop-demo" title="TaskChord Web版ライブ体験" style="width:100%;height:560px;border:none;display:block;background:var(--bg);" loading="lazy"></iframe>
+          <div id="lp-desktop-scale-wrap" style="position:relative;width:100%;aspect-ratio:1200/720;overflow:hidden;background:var(--bg);">
+            <iframe id="lp-desktop-demo" title="TaskChord Web版ライブ体験" style="position:absolute;top:0;left:0;width:1200px;height:720px;transform-origin:top left;border:none;display:block;background:var(--bg);" loading="lazy"></iframe>
+          </div>
         </div>
       </div>
 
@@ -3197,8 +3201,28 @@
       const theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
       const iphone = document.getElementById("lp-iphone-demo");
       const desktop = document.getElementById("lp-desktop-demo");
-      if (iphone) iphone.src = `/app?demo=1&scene=work&theme=${theme}`;
+      if (iphone) iphone.src = `/app?demo=1&device=iphone&scene=work&theme=${theme}`;
       if (desktop) desktop.src = `/app?demo=1&scene=desktop&theme=${theme}`;
+
+      function bindScaledIframe(wrapId, iframeId, baseW) {
+        const wrap = document.getElementById(wrapId);
+        const fr = document.getElementById(iframeId);
+        if (!wrap || !fr) return;
+        const applyScale = () => {
+          const w = wrap.clientWidth;
+          if (!w) return;
+          const s = w / baseW;
+          fr.style.transform = `scale(${s})`;
+        };
+        applyScale();
+        if (typeof ResizeObserver !== "undefined") {
+          new ResizeObserver(applyScale).observe(wrap);
+        } else {
+          window.addEventListener("resize", applyScale);
+        }
+      }
+      bindScaledIframe("lp-iphone-scale-wrap", "lp-iphone-demo", 393);
+      bindScaledIframe("lp-desktop-scale-wrap", "lp-desktop-demo", 1200);
     })();
 
     function switchIphoneDemoScene(scene, idx) {

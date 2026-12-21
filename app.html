@@ -279,6 +279,52 @@
       font-size: 12px; font-weight: 500; color: var(--text-secondary);
       padding: 0 12px 6px; letter-spacing: 0.01em;
     }
+
+    /* LP埋め込み iPhoneデモ専用：実機iOS版と同一のヘッダー・リスト・下部バー構成 */
+    body.demo-iphone-mode #btn-global-hide-done,
+    body.demo-iphone-mode #btn-header-density,
+    body.demo-iphone-mode #header-add-mode-select,
+    body.demo-iphone-mode #header-account-label,
+    body.demo-iphone-mode .col-header-actions,
+    body.demo-iphone-mode #btn-mobile-tab-switch,
+    body.demo-iphone-mode #btn-mobile-new-tab {
+      display: none !important;
+    }
+    body.demo-iphone-mode #btn-mobile-quick-menu {
+      display: flex !important;
+    }
+    body.demo-iphone-mode header {
+      height: 44px;
+      padding-left: 10px;
+      padding-right: 10px;
+      gap: 6px;
+    }
+    body.demo-iphone-mode #file-sync-status {
+      height: 30px;
+      padding-left: 8px;
+      padding-right: 8px;
+      font-size: 10.5px;
+    }
+    body.demo-iphone-mode #search-input {
+      height: 30px;
+      font-size: 12.5px;
+    }
+    body.demo-iphone-mode #btn-bulk-select,
+    body.demo-iphone-mode #btn-account-modal,
+    body.demo-iphone-mode #btn-header-settings {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      justify-content: center;
+    }
+    body.demo-iphone-mode #mobile-bottom-bar {
+      padding: 6px 8px 10px;
+    }
+    body.demo-mode #fb-guest-panel .demo-locked-control {
+      opacity: 0.48;
+      pointer-events: none;
+      cursor: not-allowed;
+    }
   </style>
 </head>
 <body class="auth-gate-active flex flex-col h-full select-none">
@@ -354,7 +400,7 @@
       </button>
 
       <!-- 設定 -->
-      <button type="button" onclick="openSettingsModal()" class="w-8 h-8 rounded-[9px] surface-secondary flex items-center justify-center transition active:opacity-70" title="設定">
+      <button id="btn-header-settings" type="button" onclick="openSettingsModal()" class="w-8 h-8 rounded-[9px] surface-secondary flex items-center justify-center transition active:opacity-70" title="設定">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
       </button>
     </div>
@@ -402,10 +448,13 @@
       </button>
     </div>
     <div id="mobile-tabs-strip" class="flex-1 flex items-center gap-1.5 overflow-x-auto thin-scroll py-0.5"></div>
-    <button type="button" onclick="openTabSwitchModal()" class="w-8 h-9 rounded-[10px] surface-secondary flex items-center justify-center shrink-0" title="タブ一覧">
+    <button id="btn-mobile-quick-menu" type="button" onclick="openListQuickMenu(state.activeTodoId)" class="hidden w-9 h-9 rounded-[10px] surface-secondary items-center justify-center shrink-0" title="メニュー">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+    </button>
+    <button id="btn-mobile-tab-switch" type="button" onclick="openTabSwitchModal()" class="w-8 h-9 rounded-[10px] surface-secondary flex items-center justify-center shrink-0" title="タブ一覧">
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
-    <button type="button" onclick="openListModal(null)" class="w-8 h-9 rounded-[10px] surface-secondary flex items-center justify-center shrink-0" title="新規タブ">
+    <button id="btn-mobile-new-tab" type="button" onclick="openListModal(null)" class="w-8 h-9 rounded-[10px] surface-secondary flex items-center justify-center shrink-0" title="新規タブ">
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     </button>
   </nav>
@@ -1285,6 +1334,10 @@
           サーバーの認証設定が未完了です。環境設定を確認してください。
         </div>
 
+        <div id="fb-demo-readonly-notice" class="hidden p-3 rounded-[11px] text-[12px] leading-relaxed font-medium" style="background: rgba(0,122,255,0.10); color: var(--ios-blue);">
+          体験デモモードのため、ログイン及び入力は行えません。実際にご利用いただく場合はiPhoneアプリからアカウントをご登録ください。
+        </div>
+
         <!-- 未ログインパネル（Web版はログイン専用・新規登録はiPhoneアプリ版から） -->
         <div id="fb-guest-panel" class="space-y-4">
           <div class="text-center py-2 space-y-1.5">
@@ -1527,6 +1580,7 @@
     const PREFS_KEY = 'taskchord_web_prefs_v2';
     const DEMO_PARAMS = new URLSearchParams(location.search);
     const IS_DEMO_MODE = DEMO_PARAMS.get('demo') === '1';
+    const IS_DEMO_IPHONE = IS_DEMO_MODE && DEMO_PARAMS.get('device') === 'iphone';
 
     const PALETTE = [
       { id: 'indigo', name: 'インディゴ', hex: '#6366f1' }, { id: 'blue', name: 'ブルー', hex: '#3b82f6' },
@@ -3625,7 +3679,7 @@
                   <span class="font-bold text-[17px] truncate" style="color:${st.hex};">${escapeHtml(st.title)}</span>
                   <span class="text-[12px] font-semibold tabular px-2 py-0.5 rounded-full" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">${doneCount}/${allEntries.length}</span>
                 </div>
-                <div class="flex items-center gap-1 shrink-0">
+                <div class="col-header-actions flex items-center gap-1 shrink-0">
                   <select onchange="setSmartSortMode('${st.id}', this.value)" class="text-[11px] font-medium surface rounded-[7px] px-1.5 py-1 outline-none hairline" title="${state.prefs.globalSortEnabled ? '並べ替え（全タブ共通）' : '並べ替え'}">
                     <option value="manual" ${smartSortMode === 'manual' ? 'selected' : ''}>手動</option>
                     <option value="dueDateAsc" ${smartSortMode === 'dueDateAsc' ? 'selected' : ''}>終了日順</option>
@@ -3670,7 +3724,7 @@
                   <span class="font-bold text-[17px] truncate" style="color:${hex};">${escapeHtml(list.title)}</span>
                   <span class="text-[12px] font-semibold tabular px-2 py-0.5 rounded-full" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">${doneCount}/${(list.tasks || []).length}</span>
                 </div>
-                <div class="flex items-center gap-1 shrink-0">
+                <div class="col-header-actions flex items-center gap-1 shrink-0">
                   <select onchange="setListSortMode('${list.id}', this.value)" class="text-[11px] font-medium surface rounded-[7px] px-1.5 py-1 outline-none hairline" title="${state.prefs.globalSortEnabled ? '並べ替え（全タブ共通）' : '並べ替え'}">
                     <option value="manual" ${sortMode === 'manual' ? 'selected' : ''}>手動</option>
                     <option value="dueDateAsc" ${sortMode === 'dueDateAsc' ? 'selected' : ''}>終了日順</option>
@@ -4358,6 +4412,12 @@
         ...lists.map(l => {
           const active = state.activeTodoId === l.id;
           const hex = getColorHex(l.color), done = (l.tasks || []).filter(t => t.done).length;
+          if (IS_DEMO_IPHONE) {
+            return `<button type="button" data-mobile-tab-id="${l.id}" onclick="selectActiveTab('${l.id}', { persist: true, scroll: true, smooth: true });" class="px-2.5 py-1 rounded-[10px] shrink-0 flex flex-col items-center gap-0.5 border-[1.5px] transition surface-secondary" style="border-color:${active ? 'var(--text-primary)' : 'transparent'};">
+              <span class="text-[11px] font-semibold flex items-center gap-1 max-w-[100px] truncate"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${hex};"></span>${escapeHtml(l.title)}</span>
+              <span class="text-[9px] font-semibold tabular text-sec px-1.5 rounded-full" style="background:var(--bg-tertiary);">${done}/${(l.tasks || []).length}</span>
+            </button>`;
+          }
           return `<button type="button" data-mobile-tab-id="${l.id}" onclick="selectActiveTab('${l.id}', { persist: true, scroll: true, smooth: true });" class="px-2.5 py-1 rounded-[10px] shrink-0 flex flex-col items-center border-[1.5px] transition ${active ? '' : 'surface-secondary'}" style="background:${active ? hex + '26' : ''}; border-color:${active ? hex : 'transparent'};">
             <span class="text-[11px] font-semibold flex items-center gap-1 max-w-[100px] truncate"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${hex};"></span>${escapeHtml(l.title)}</span>
             <span class="text-[9px] tabular text-sec">${done}/${(l.tasks || []).length}</span>
@@ -8351,6 +8411,7 @@
     }
 
     function buildDemoSeedItems() {
+      const demoDensity = IS_DEMO_IPHONE ? 42 : 55;
       const fmtIso = (offsetDays) => {
         const d = new Date();
         d.setDate(d.getDate() + offsetDays);
@@ -8361,7 +8422,7 @@
       };
       return [
         {
-          id: 'demo-work', type: 'todo', title: '仕事', color: 'blue', hideCompleted: false, taskDensity: 65,
+          id: 'demo-work', type: 'todo', title: '仕事', color: 'blue', hideCompleted: false, taskDensity: demoDensity,
           tasks: [
             {
               id: 'dt-1', text: '企画書の最終レビュー', done: false,
@@ -8386,7 +8447,7 @@
           ]
         },
         {
-          id: 'demo-private', type: 'todo', title: 'プライベート', color: 'green', hideCompleted: false, taskDensity: 65,
+          id: 'demo-private', type: 'todo', title: 'プライベート', color: 'green', hideCompleted: false, taskDensity: demoDensity,
           tasks: [
             {
               id: 'dt-4', text: '旅行の持ち物リスト整理', done: false,
@@ -8409,7 +8470,7 @@
           ]
         },
         {
-          id: 'demo-dev', type: 'todo', title: '開発', color: 'purple', hideCompleted: false, taskDensity: 65,
+          id: 'demo-dev', type: 'todo', title: '開発', color: 'purple', hideCompleted: false, taskDensity: demoDensity,
           tasks: [
             { id: 'dt-7', text: 'App Store申請準備', done: false, dueDate: fmtIso(3), subtasks: [] },
             { id: 'dt-8', text: '動作テストの確認', done: false, subtasks: [] },
@@ -8455,6 +8516,10 @@
     function initApp() {
       loadPrefs();
       if (IS_DEMO_MODE) {
+        document.body.classList.add('demo-mode');
+        if (IS_DEMO_IPHONE) {
+          document.body.classList.add('demo-iphone-mode');
+        }
         const initTheme = DEMO_PARAMS.get('theme');
         if (initTheme === 'light' || initTheme === 'dark') {
           state.prefs.appearance = initTheme;
