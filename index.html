@@ -1171,19 +1171,10 @@
       line-height: 1.75;
       width: 100%;
     }
-    .desktop-demo-scroller {
-      width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      background: var(--bg);
-    }
     .desktop-demo-mobile-hint {
       display: none;
     }
     @media (max-width: 767px) {
-      #lp-desktop-scale-wrap {
-        min-width: 780px;
-      }
       .desktop-demo-mobile-hint {
         display: block;
         font-size: 11px;
@@ -1873,22 +1864,29 @@
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 20px;
     }
+    .wf-step-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 8px;
+    }
     .wf-step-num {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 28px;
-      height: 28px;
+      width: 26px;
+      height: 26px;
       border-radius: 999px;
       background: var(--mono-bg);
       color: var(--mono-fg);
       font-size: 12px;
       font-weight: 800;
-      margin-bottom: 10px;
+      flex-shrink: 0;
     }
     .wf-step h4 {
-      margin: 0 0 6px;
+      margin: 0;
       font-size: 15px;
+      line-height: 1.35;
     }
     .wf-step p {
       margin: 0;
@@ -2186,11 +2184,9 @@
               <i data-lucide="rotate-ccw" style="width:11px;height:11px;"></i><span>リセット</span>
             </button>
           </div>
-          <div class="desktop-demo-mobile-hint">← 左右にスワイプしてPC画面全体を確認できます →</div>
-          <div class="desktop-demo-scroller">
-            <div id="lp-desktop-scale-wrap" style="position:relative;width:100%;aspect-ratio:1440/860;overflow:hidden;background:var(--bg);">
-              <iframe id="lp-desktop-demo" width="1440" height="860" title="TaskChord Web版ライブ体験" style="position:absolute;top:0;left:0;width:1440px;min-width:1440px;max-width:none;height:860px;transform-origin:top left;border:none;display:block;background:var(--bg);" loading="lazy"></iframe>
-            </div>
+          <div class="desktop-demo-mobile-hint">← ボード内を左右にスワイプして全タブを確認できます →</div>
+          <div id="lp-desktop-scale-wrap" style="position:relative;width:100%;aspect-ratio:1440/860;overflow:hidden;background:var(--bg);">
+            <iframe id="lp-desktop-demo" width="1440" height="860" title="TaskChord Web版ライブ体験" style="position:absolute;top:0;left:0;width:1440px;min-width:1440px;max-width:none;height:860px;transform-origin:top left;border:none;display:block;background:var(--bg);" loading="lazy"></iframe>
           </div>
         </div>
         <p style="font-size:11.5px;color:var(--sub);text-align:center;line-height:1.6;">※体験デモのため、クラウド同期・ログインなど一部機能は省略しています（デモ内の操作はサーバーへ保存されません）。</p>
@@ -3008,18 +3004,24 @@
       </div>
       <div class="workflow">
         <div class="wf-step">
-          <span class="wf-step-num">1</span>
-          <h4>アプリをダウンロード＆ログイン</h4>
+          <div class="wf-step-head">
+            <span class="wf-step-num">1</span>
+            <h4>アプリをダウンロード＆ログイン</h4>
+          </div>
           <p>iPhoneにTaskChordをインストールし、Appleアカウント・Googleアカウント又はメールアドレスですぐに開始できます。</p>
         </div>
         <div class="wf-step">
-          <span class="wf-step-num">2</span>
-          <h4>タブごとにタスクをサクサク入力</h4>
+          <div class="wf-step-head">
+            <span class="wf-step-num">2</span>
+            <h4>タブごとにタスクをサクサク入力</h4>
+          </div>
           <p>仕事・プライベート・買い物などタブを分け、子タスクや日時・メモを迷わず追加できます。</p>
         </div>
         <div class="wf-step">
-          <span class="wf-step-num">3</span>
-          <h4>通知とWeb連携で抜け漏れゼロへ</h4>
+          <div class="wf-step-head">
+            <span class="wf-step-num">3</span>
+            <h4>通知とWeb連携で抜け漏れゼロへ</h4>
+          </div>
           <p>毎朝のまとめ通知や時間指定リマインダー、PCのWeb版ボード表示で大切な予定を確実にキャッチします。</p>
         </div>
       </div>
@@ -3266,25 +3268,33 @@
         }
       });
 
-      function bindScaledIframe(wrapId, iframeId, baseW) {
+      function bindScaledIframe(wrapId, iframeId, getBaseSize) {
         const wrap = document.getElementById(wrapId);
         const fr = document.getElementById(iframeId);
         if (!wrap || !fr) return;
         const applyScale = () => {
           const w = wrap.clientWidth;
           if (!w) return;
+          const { baseW, baseH } = getBaseSize(w);
+          wrap.style.aspectRatio = `${baseW} / ${baseH}`;
+          fr.width = String(baseW);
+          fr.height = String(baseH);
+          fr.style.width = `${baseW}px`;
+          fr.style.minWidth = `${baseW}px`;
+          fr.style.height = `${baseH}px`;
           const s = w / baseW;
           fr.style.transform = `scale(${s})`;
         };
         applyScale();
         if (typeof ResizeObserver !== "undefined") {
           new ResizeObserver(applyScale).observe(wrap);
-        } else {
-          window.addEventListener("resize", applyScale);
         }
+        window.addEventListener("resize", applyScale);
       }
-      bindScaledIframe("lp-iphone-scale-wrap", "lp-iphone-demo", 430);
-      bindScaledIframe("lp-desktop-scale-wrap", "lp-desktop-demo", 1440);
+      bindScaledIframe("lp-iphone-scale-wrap", "lp-iphone-demo", () => ({ baseW: 430, baseH: 860 }));
+      bindScaledIframe("lp-desktop-scale-wrap", "lp-desktop-demo", () => (
+        window.innerWidth < 768 ? { baseW: 680, baseH: 860 } : { baseW: 1440, baseH: 860 }
+      ));
     })();
 
     function switchIphoneDemoScene(scene, idx) {

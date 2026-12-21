@@ -329,6 +329,9 @@
     }
 
     /* LP埋め込み Web版デモ専用：スマホブラウザ上でも強制的にPCデスクトップ表示を維持 */
+    body.demo-desktop-mode header {
+      overflow-x: auto;
+    }
     body.demo-desktop-mode #desktop-filter-bar {
       display: flex !important;
     }
@@ -5585,24 +5588,23 @@
       });
     }
     function showToastWithUndo(message, onUndo, position = null, type = 'success') {
-      const resolvedPos = position || (isAnyModalOpenForToast() ? 'bottom-right' : 'center');
+      const resolvedPos = IS_DEMO_MODE ? 'center' : (position || (isAnyModalOpenForToast() ? 'bottom-right' : 'center'));
       const c = document.getElementById(resolvedPos === 'bottom-right' ? 'toast-container-br' : 'toast-container');
       const el = document.createElement('div');
-      el.className = 'pointer-events-auto flex items-center gap-2 pl-3.5 pr-2 py-1.5 rounded-full text-[12px] font-semibold';
-      el.style.background = 'var(--mono-btn-bg)';
-      el.style.color = 'var(--mono-btn-fg)';
+      el.className = 'pointer-events-auto chrome-bar hairline flex items-center gap-2.5 pl-3.5 pr-2 py-1.5 rounded-full text-[12px] font-semibold max-w-[calc(100vw-24px)]';
       el.style.boxShadow = '0 8px 24px rgba(0,0,0,0.22)';
       const iconWrap = document.createElement('span');
-      iconWrap.className = 'flex items-center';
+      iconWrap.className = 'flex items-center shrink-0';
       iconWrap.innerHTML = toastIconSvg(type);
       const span = document.createElement('span');
+      span.className = 'min-w-0 leading-snug';
       span.textContent = message;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = '元に戻す';
-      btn.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer';
-      btn.style.background = 'var(--mono-btn-fg)';
-      btn.style.color = 'var(--mono-btn-bg)';
+      btn.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0';
+      btn.style.background = 'var(--mono-btn-bg)';
+      btn.style.color = 'var(--mono-btn-fg)';
       btn.onclick = () => { el.remove(); onUndo(); };
       el.appendChild(iconWrap);
       el.appendChild(span);
@@ -8482,10 +8484,10 @@
     function closeTabSwitchModal() { document.getElementById('modal-tab-switch').classList.add('hidden'); }
 
     function showToast(message, type = 'info', position = null) {
-      const resolvedPos = position || (isAnyModalOpenForToast() ? 'bottom-right' : 'center');
+      const resolvedPos = IS_DEMO_MODE ? 'center' : (position || (isAnyModalOpenForToast() ? 'bottom-right' : 'center'));
       const c = document.getElementById(resolvedPos === 'bottom-right' ? 'toast-container-br' : 'toast-container');
       const el = document.createElement('div');
-      el.className = 'chrome-bar hairline flex items-center gap-2 px-3.5 py-2 rounded-[14px] text-[12px] font-semibold max-w-[calc(100vw-24px)] break-words';
+      el.className = 'chrome-bar hairline flex items-center gap-2 px-3.5 py-2 rounded-full text-[12px] font-semibold max-w-[calc(100vw-24px)] break-words';
       el.style.boxShadow = '0 8px 24px rgba(0,0,0,0.16)';
       el.innerHTML = `${toastIconSvg(type)}<span>${escapeHtml(message)}</span>`;
       c.appendChild(el);
