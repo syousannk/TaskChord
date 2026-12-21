@@ -2165,33 +2165,15 @@
     function broadcastDemoSync() {
       if (!IS_DEMO_MODE || isApplyingDemoSync || !window.parent || window.parent === window) return;
       try {
+        const syncedPrefs = JSON.parse(JSON.stringify(state.prefs));
+        delete syncedPrefs.density;
+        delete syncedPrefs.columnWidth;
         window.parent.postMessage({
           type: 'demo-sync',
           source: IS_DEMO_IPHONE ? 'iphone' : 'desktop',
           payload: {
             items: JSON.parse(JSON.stringify(state.items)),
-            prefs: {
-              appearance: state.prefs.appearance,
-              hideCompleted: state.prefs.hideCompleted,
-              showSubtaskCount: state.prefs.showSubtaskCount,
-              showSmartAll: state.prefs.showSmartAll,
-              showSmartOverdue: state.prefs.showSmartOverdue,
-              showSmartToday: state.prefs.showSmartToday,
-              showOverdueInToday: state.prefs.showOverdueInToday,
-              globalSortEnabled: state.prefs.globalSortEnabled,
-              globalSortMode: state.prefs.globalSortMode,
-              sortModes: state.prefs.sortModes,
-              keepCompletedAtBottom: state.prefs.keepCompletedAtBottom,
-              showInlineAddTaskBar: state.prefs.showInlineAddTaskBar,
-              fabAddActionMode: state.prefs.fabAddActionMode,
-              calendarTapBehavior: state.prefs.calendarTapBehavior,
-              parentCompleteSubtaskBehavior: state.prefs.parentCompleteSubtaskBehavior,
-              insertPos: state.prefs.insertPos,
-              quickMenuEntries: state.prefs.quickMenuEntries,
-              quickDateOptions: state.prefs.quickDateOptions,
-              quickTimePresets: state.prefs.quickTimePresets,
-              timeAdjustDeltas: state.prefs.timeAdjustDeltas
-            }
+            prefs: syncedPrefs
           }
         }, '*');
       } catch (e) {}
@@ -2335,6 +2317,7 @@
     let pendingFirebasePayload = null;
     window.__buildCurrentPayload = buildPayload;
     window.__applyFirebasePayload = function (parsed, skipRender) {
+      if (IS_DEMO_MODE) return;
       if (!parsed || !Array.isArray(parsed.items)) return;
       const activeEl = document.activeElement;
       if (activeEl && (activeEl.id === 'active-inline-editor' || activeEl.hasAttribute('data-draft-list'))) {
@@ -8691,6 +8674,11 @@
         const initScene = DEMO_PARAMS.get('scene');
         if (initScene && initScene !== 'desktop') {
           setTimeout(() => applyDemoScene(initScene), 60);
+        }
+        if (window.parent && window.parent !== window) {
+          try {
+            window.parent.postMessage({ type: 'demo-ready', source: IS_DEMO_IPHONE ? 'iphone' : 'desktop' }, '*');
+          } catch (e) {}
         }
       } else {
         applyInitialTabSetting();

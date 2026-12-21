@@ -2151,7 +2151,7 @@
               </span>
             </div>
             <div id="lp-iphone-scale-wrap" style="position:relative;width:100%;aspect-ratio:430/860;overflow:hidden;background:var(--bg);">
-              <iframe id="lp-iphone-demo" width="430" height="860" title="TaskChord スマホ操作ライブ体験" style="position:absolute;top:0;left:0;width:430px;min-width:430px;max-width:none;height:860px;transform-origin:top left;border:none;display:block;background:var(--bg);" loading="lazy"></iframe>
+              <iframe id="lp-iphone-demo" width="430" height="860" title="TaskChord スマホ操作ライブ体験" style="position:absolute;top:0;left:0;width:430px;min-width:430px;max-width:none;height:860px;transform-origin:top left;border:none;display:block;background:var(--bg);"></iframe>
             </div>
           </div>
           <span class="phone-caption"><i data-lucide="smartphone" style="width:12px;height:12px;"></i>実際のアプリ画面をもとに、追加・完了・削除・日時設定・メニュー操作まで試せます</span>
@@ -2186,7 +2186,7 @@
           </div>
           <div class="desktop-demo-mobile-hint">← ボード内を左右にスワイプして全タブを確認できます →</div>
           <div id="lp-desktop-scale-wrap" style="position:relative;width:100%;aspect-ratio:1440/860;overflow:hidden;background:var(--bg);">
-            <iframe id="lp-desktop-demo" width="1440" height="860" title="TaskChord Web版ライブ体験" style="position:absolute;top:0;left:0;width:1440px;min-width:1440px;max-width:none;height:860px;transform-origin:top left;border:none;display:block;background:var(--bg);" loading="lazy"></iframe>
+            <iframe id="lp-desktop-demo" width="1440" height="860" title="TaskChord Web版ライブ体験" style="position:absolute;top:0;left:0;width:1440px;min-width:1440px;max-width:none;height:860px;transform-origin:top left;border:none;display:block;background:var(--bg);"></iframe>
           </div>
         </div>
         <p style="font-size:11.5px;color:var(--sub);text-align:center;line-height:1.6;">※体験デモのため、クラウド同期・ログインなど一部機能は省略しています（デモ内の操作はサーバーへ保存されません）。</p>
@@ -3248,6 +3248,15 @@
       if (iphone) iphone.src = `/app?demo=1&device=iphone&scene=work&theme=${theme}`;
       if (desktop) desktop.src = `/app?demo=1&device=desktop&scene=desktop&theme=${theme}`;
 
+      let latestDemoSyncMsg = null;
+      function resolveDemoTheme(appTheme) {
+        if (appTheme === "dark" || appTheme === "light") return appTheme;
+        if (appTheme === "system") {
+          return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        return null;
+      }
+
       window.addEventListener("message", (ev) => {
         const msg = ev.data;
         if (!msg || typeof msg !== "object") return;
@@ -3255,15 +3264,24 @@
           if (msg.source === "iphone") {
             setIphoneDemoStatusTheme(msg.theme);
           }
+        } else if (msg.type === "demo-ready") {
+          if (latestDemoSyncMsg && latestDemoSyncMsg.source !== msg.source) {
+            const readyId = msg.source === "iphone" ? "lp-iphone-demo" : "lp-desktop-demo";
+            const readyFr = document.getElementById(readyId);
+            if (readyFr && readyFr.contentWindow) {
+              readyFr.contentWindow.postMessage(latestDemoSyncMsg, "*");
+            }
+          }
         } else if (msg.type === "demo-sync" && msg.payload) {
+          latestDemoSyncMsg = msg;
           const targetId = msg.source === "iphone" ? "lp-desktop-demo" : "lp-iphone-demo";
           const targetFr = document.getElementById(targetId);
           if (targetFr && targetFr.contentWindow) {
             targetFr.contentWindow.postMessage(msg, "*");
           }
-          const appTheme = msg.payload?.prefs?.appearance;
-          if (appTheme === "dark" || appTheme === "light") {
-            setIphoneDemoStatusTheme(appTheme);
+          const resolvedTheme = resolveDemoTheme(msg.payload?.prefs?.appearance);
+          if (resolvedTheme) {
+            setIphoneDemoStatusTheme(resolvedTheme);
           }
         }
       });
