@@ -27,6 +27,31 @@
     #spotlight-carousel .m-check:active,
     #spotlight-carousel .mini-btn:active,
     #spotlight-carousel .mini-time-cell:active { transform: scale(0.94); }
+    #spotlight-carousel .ios-add-submit,
+    #spotlight-carousel .ios-add-subbtn,
+    #spotlight-carousel .ios-add-close,
+    #spotlight-carousel .ios-fab,
+    #spotlight-carousel .demo-act-btn { cursor: pointer; user-select: none; }
+    #spotlight-carousel input.ios-add-input { border: none; outline: none; color: var(--text); font-family: inherit; min-width: 0; }
+    #spotlight-carousel .m-row[draggable="true"] { cursor: grab; }
+    #spotlight-carousel .m-row.demo-dragging { opacity: 0.45; }
+    #spotlight-carousel .m-row.demo-drop-above { box-shadow: inset 0 2.5px 0 #3b82f6; }
+    #spotlight-carousel .m-row .txt[contenteditable="true"] { outline: none; cursor: text; }
+    .ios-demo-toast {
+      position: absolute; left: 10px; right: 10px; bottom: 8px; z-index: 20;
+      background: var(--mono-bg); color: var(--mono-fg); border-radius: 10px;
+      padding: 6px 10px; font-size: 9.5px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+    }
+    .ios-demo-toast button {
+      border: none; background: rgba(255,255,255,0.18); color: inherit;
+      border-radius: 6px; padding: 2px 7px; font-size: 9px; font-weight: 800; cursor: pointer;
+    }
+    .p-trial-badge {
+      flex-shrink: 0; white-space: nowrap; border-radius: 10px !important;
+      line-height: 1.3; padding: 6px 11px !important;
+    }
     :root {
       color-scheme: light dark;
       --bg: #f5f5f7;
@@ -1942,11 +1967,11 @@
           <span style="background:#22c55e;"></span>
           <span style="background:#f59e0b;"></span>
         </span>
-        <span>スマホ操作にこだわった iPhone × Web 同期タスク管理</span>
+        <span>iPhone × PC リアルタイム同期タスク管理</span>
       </div>
       <h1>タスク整理の快適さが、<br />そのまま毎日の余裕になる。</h1>
       <p class="hero-lead">
-        タスクの階層整理から開始・終了日時、カスタム通知、リッチメモ、ファイル添付、メニューなどのカスタマイズまで。iPhoneでのスマホ操作の心地よさとPCでの操作感や一覧性を両立したタスク管理アプリです。
+        階層整理から開始・終了日時、カスタム通知、リッチメモ、ファイル添付まで。片手で完結する軽快なスマホ操作と、全体を見渡せるPCの一覧性を兼ね備えています。
       </p>
 
       <!-- Name Origin Story -->
@@ -1960,7 +1985,7 @@
             <span class="tag">Task × Chord（和音・調和）</span>
           </p>
           <p class="story-body">
-            仕事やプライベートなどの日々バラバラになりがちな<strong>タスク（Task）</strong>を、快適なタスク管理によってひとつの美しい<strong>和音（Chord）</strong>のように調和させたい。そんな思いから <strong>TaskChord</strong> と名付けました。思考のスピードを止めない操作感で、iPhoneでもPCでも毎日を心地よく整えます。
+            仕事やプライベートなど、日々バラバラになりがちな<strong>タスク（Task）</strong>を、ひとつの美しい<strong>和音（Chord）</strong>のように調和させたい——そんな思いから名付けました。思考のスピードを止めない直感的な操作で、散らかりがちな予定もストレスなくひとつにまとまります。
           </p>
         </div>
       </div>
@@ -2004,7 +2029,7 @@
           </span>
           <h3>スマホ操作しやすい、片手操作ファーストのUI設計</h3>
           <p>
-            よく使う操作をすべて親指の届く範囲に集約しました。4つのアプリ画面を横スクロールしてご覧ください（画面内のチェックやボタンをタップして操作感を体験できます）。
+            よく使う操作をすべて親指の届く範囲に集約しました。4つのアプリ画面を横スクロールしてご覧ください（画面内でタスクの追加・完了・削除・ドラッグ移動などを実際に操作できます）。
           </p>
           <div class="spot-chips">
             <span class="spot-chip"><i data-lucide="smartphone" style="width:13px;height:13px;"></i>片手操作ファースト</span>
@@ -2056,55 +2081,55 @@
                 <span class="ios-list-title" style="color:#3b82f6;">仕事</span>
                 <span class="m-count">0/2</span>
               </div>
-              <div class="ios-list-body">
-                <div class="m-row">
-                  <div class="m-left"><span class="m-check"></span><span class="txt">企画書の最終レビュー</span></div>
+              <div class="ios-list-body" style="position:relative;">
+                <div class="m-row" draggable="true">
+                  <div class="m-left"><span class="m-check"></span><span class="txt" contenteditable="true">企画書の最終レビュー</span></div>
                   <div class="m-right">
                     <div class="m-date-stack">
                       <span class="m-badge red">12/19(土) 17:00</span>
                       <span class="m-sub-pill open">1/2</span>
                     </div>
-                    <i data-lucide="corner-down-right" style="width:11px;height:11px;"></i>
-                    <i data-lucide="x" style="width:11px;height:11px;"></i>
+                    <span class="demo-act-btn" data-demo-addsub title="子タスク追加"><i data-lucide="corner-down-right" style="width:11px;height:11px;"></i></span>
+                    <span class="demo-act-btn" data-demo-del title="削除"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
                   </div>
                 </div>
                 <div class="m-row sub">
                   <div class="m-left">
                     <i data-lucide="corner-down-right" style="width:10px;height:10px;color:var(--tert);"></i>
                     <span class="m-check sub done"><i data-lucide="check" style="width:8.5px;height:8.5px;stroke-width:3;"></i></span>
-                    <span class="txt" style="text-decoration:line-through;color:var(--tert);">数値グラフを更新</span>
+                    <span class="txt" contenteditable="true" style="text-decoration:line-through;color:var(--tert);">数値グラフを更新</span>
                   </div>
                   <div class="m-right">
                     <i data-lucide="calendar" style="width:11px;height:11px;"></i>
-                    <i data-lucide="x" style="width:11px;height:11px;"></i>
+                    <span class="demo-act-btn" data-demo-del title="削除"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
                   </div>
                 </div>
                 <div class="m-row sub">
                   <div class="m-left">
                     <i data-lucide="corner-down-right" style="width:10px;height:10px;color:var(--tert);"></i>
                     <span class="m-check sub"></span>
-                    <span class="txt">スケジュール表の確認</span>
+                    <span class="txt" contenteditable="true">スケジュール表の確認</span>
                   </div>
                   <div class="m-right">
                     <span class="m-badge">12/19(土) 15:00</span>
-                    <i data-lucide="x" style="width:11px;height:11px;"></i>
+                    <span class="demo-act-btn" data-demo-del title="削除"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
                   </div>
                 </div>
-                <div class="m-row">
-                  <div class="m-left"><span class="m-check"></span><span class="txt">週次定例ミーティング</span></div>
+                <div class="m-row" draggable="true">
+                  <div class="m-left"><span class="m-check"></span><span class="txt" contenteditable="true">週次定例ミーティング</span></div>
                   <div class="m-right">
                     <span class="m-badge"><i data-lucide="repeat" style="width:9px;height:9px;"></i><span>12/21(月) 10:00</span></span>
-                    <i data-lucide="corner-down-right" style="width:11px;height:11px;"></i>
-                    <i data-lucide="x" style="width:11px;height:11px;"></i>
+                    <span class="demo-act-btn" data-demo-addsub title="子タスク追加"><i data-lucide="corner-down-right" style="width:11px;height:11px;"></i></span>
+                    <span class="demo-act-btn" data-demo-del title="削除"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
                   </div>
                 </div>
               </div>
               <div class="ios-inline-add">
                 <div class="ios-add-row1">
-                  <span class="ios-add-input">新しいタスクを入力...</span>
-                  <span class="ios-add-subbtn"><i data-lucide="corner-down-right" style="width:10px;height:10px;"></i>+</span>
+                  <input type="text" class="ios-add-input" placeholder="新しいタスクを入力..." aria-label="新しいタスクを入力" />
+                  <span class="ios-add-subbtn" title="子タスクを追加"><i data-lucide="corner-down-right" style="width:10px;height:10px;"></i>+</span>
                   <span class="ios-add-submit">追加</span>
-                  <span class="ios-add-close"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
+                  <span class="ios-add-close" title="入力をクリア"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
                 </div>
                 <div class="ios-add-row2">
                   <span class="ios-date-slot" style="color:var(--sub);"><i data-lucide="calendar" style="width:10px;height:10px;opacity:0.7;"></i>開始: 未設定</span>
@@ -2148,9 +2173,9 @@
                 <span class="ios-list-title" style="color:#22c55e;">プライベート</span>
                 <span class="m-count">0/2</span>
               </div>
-              <div class="ios-list-body">
-                <div class="m-row">
-                  <div class="m-left"><span class="m-check"></span><span class="txt">旅行の持ち物リスト整理</span></div>
+              <div class="ios-list-body" style="position:relative;">
+                <div class="m-row" draggable="true">
+                  <div class="m-left"><span class="m-check"></span><span class="txt" contenteditable="true">旅行の持ち物リスト整理</span></div>
                   <div class="m-right">
                     <span class="m-meta-icon" style="color:#22c55e;"><i data-lucide="file-text" style="width:11px;height:11px;"></i></span>
                     <span class="m-meta-icon" style="background:rgba(34,197,94,0.14);color:#22c55e;"><i data-lucide="paperclip" style="width:10px;height:10px;"></i></span>
@@ -2158,19 +2183,26 @@
                       <span class="m-badge">'27/1/8(金)〜1/15(金)</span>
                       <span class="m-sub-pill closed">0/3</span>
                     </div>
-                    <i data-lucide="corner-down-right" style="width:11px;height:11px;"></i>
-                    <i data-lucide="x" style="width:11px;height:11px;"></i>
+                    <span class="demo-act-btn" data-demo-addsub title="子タスク追加"><i data-lucide="corner-down-right" style="width:11px;height:11px;"></i></span>
+                    <span class="demo-act-btn" data-demo-del title="削除"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
                   </div>
                 </div>
-                <div class="m-row">
-                  <div class="m-left"><span class="m-check"></span><span class="txt">美容室の予約をする</span></div>
+                <div class="m-row" draggable="true">
+                  <div class="m-left"><span class="m-check"></span><span class="txt" contenteditable="true">美容室の予約をする</span></div>
                   <div class="m-right">
                     <span class="m-badge">12/20(日)</span>
-                    <i data-lucide="corner-down-right" style="width:11px;height:11px;"></i>
-                    <i data-lucide="x" style="width:11px;height:11px;"></i>
+                    <span class="demo-act-btn" data-demo-addsub title="子タスク追加"><i data-lucide="corner-down-right" style="width:11px;height:11px;"></i></span>
+                    <span class="demo-act-btn" data-demo-del title="削除"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
                   </div>
                 </div>
-                <span class="ios-fab"><i data-lucide="plus" style="width:21px;height:21px;stroke-width:2.5;"></i></span>
+                <span class="ios-fab" title="タップしてタスクを追加"><i data-lucide="plus" style="width:21px;height:21px;stroke-width:2.5;"></i></span>
+              </div>
+              <div class="ios-inline-add demo-fab-addbar" style="display:none;">
+                <div class="ios-add-row1">
+                  <input type="text" class="ios-add-input" placeholder="新しいタスクを入力..." aria-label="新しいタスクを入力" />
+                  <span class="ios-add-submit">追加</span>
+                  <span class="ios-add-close" title="閉じる"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
+                </div>
               </div>
               <div class="ios-bottombar">
                 <span class="ios-ur-pill"><i data-lucide="undo-2" style="width:11px;height:11px;"></i><i data-lucide="redo-2" style="width:11px;height:11px;"></i></span>
@@ -3367,7 +3399,7 @@
 
       <div class="p-trial-banner">
         <div class="p-trial-left">
-          <span class="p-badge" style="background:var(--mono-bg);color:var(--mono-fg);text-align:center;"><i data-lucide="clock" style="width:12px;height:12px;"></i><span>7日間無料<br class="sp-only" />トライアル</span></span>
+          <span class="p-badge p-trial-badge" style="background:var(--mono-bg);color:var(--mono-fg);text-align:center;"><i data-lucide="clock" style="width:12px;height:12px;flex-shrink:0;"></i><span>7日間無料<br class="sp-only" />トライアル</span></span>
           <span>初回登録から7日間無料・8日目から自動更新開始</span>
         </div>
         <span class="p-trial-right">アカウントの作成や決済はアプリ（App Store）内限定、トライアル期間中のキャンセルで課金なし</span>
@@ -3689,21 +3721,247 @@
       });
     })();
 
-    // スポットライトiPhoneモックアップを実際に触って体感できるインタラクティブデモ
+    // スポットライトiPhoneモックアップを実際に触って体感できるインタラクティブデモ（追加・完了・削除・元に戻す・ドラッグ移動対応）
     (function bindInteractivePhoneDemos() {
       const wrap = document.getElementById('spotlight-carousel');
       if (!wrap) return;
+
+      const svgCheck = '<svg width="8.5" height="8.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+      const svgSub = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></svg>';
+      const svgX = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+      const svgCal = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+
+      function updatePhoneCounts(phone) {
+        if (!phone) return;
+        const body = phone.querySelector('.ios-list-body');
+        if (!body) return;
+        const parents = Array.from(body.querySelectorAll(':scope > .m-row:not(.sub)'));
+        const doneCount = parents.filter(r => r.querySelector('.m-check')?.classList.contains('done')).length;
+        const cntEl = phone.querySelector('.ios-list-head .m-count');
+        if (cntEl) cntEl.textContent = `${doneCount}/${parents.length}`;
+      }
+
+      function getSubRowsOf(parentRow) {
+        const subs = [];
+        let next = parentRow?.nextElementSibling;
+        while (next && next.classList.contains('sub')) {
+          subs.push(next);
+          next = next.nextElementSibling;
+        }
+        return subs;
+      }
+
+      function showDemoToast(body, msg, onUndo) {
+        if (!body) return;
+        body.querySelectorAll('.ios-demo-toast').forEach(t => t.remove());
+        const toast = document.createElement('div');
+        toast.className = 'ios-demo-toast';
+        const span = document.createElement('span');
+        span.textContent = msg;
+        toast.appendChild(span);
+        if (onUndo) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = '元に戻す';
+          btn.onclick = (ev) => {
+            ev.stopPropagation();
+            onUndo();
+            toast.remove();
+          };
+          toast.appendChild(btn);
+        }
+        body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3500);
+      }
+
+      function createParentRow(text) {
+        const row = document.createElement('div');
+        row.className = 'm-row';
+        row.setAttribute('draggable', 'true');
+        row.innerHTML = `<div class="m-left"><span class="m-check"></span><span class="txt" contenteditable="true"></span></div>
+          <div class="m-right">
+            <span class="demo-act-btn" data-demo-addsub title="子タスク追加">${svgSub}</span>
+            <span class="demo-act-btn" data-demo-del title="削除">${svgX}</span>
+          </div>`;
+        row.querySelector('.txt').textContent = text;
+        return row;
+      }
+
+      function createSubRow(text) {
+        const row = document.createElement('div');
+        row.className = 'm-row sub';
+        row.innerHTML = `<div class="m-left"><span style="color:var(--tert);display:inline-flex;">${svgSub}</span><span class="m-check sub"></span><span class="txt" contenteditable="true"></span></div>
+          <div class="m-right">
+            <span style="opacity:0.6;display:inline-flex;">${svgCal}</span>
+            <span class="demo-act-btn" data-demo-del title="削除">${svgX}</span>
+          </div>`;
+        row.querySelector('.txt').textContent = text;
+        return row;
+      }
+
+      function submitPhoneInput(phone, addBar) {
+        const inp = addBar?.querySelector('input.ios-add-input');
+        const body = phone?.querySelector('.ios-list-body');
+        if (!inp || !body) return;
+        const val = inp.value.trim();
+        if (!val) { inp.focus(); return; }
+        const newRow = createParentRow(val);
+        const fab = body.querySelector('.ios-fab');
+        if (fab) body.insertBefore(newRow, fab);
+        else body.appendChild(newRow);
+        inp.value = '';
+        updatePhoneCounts(phone);
+        showDemoToast(body, 'タスクを追加しました', () => {
+          newRow.remove();
+          updatePhoneCounts(phone);
+        });
+      }
+
+      // Enterキーでタスク追加
+      wrap.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.matches('input.ios-add-input')) {
+          e.preventDefault();
+          const phone = e.target.closest('.iphone-frame');
+          const addBar = e.target.closest('.ios-inline-add');
+          submitPhoneInput(phone, addBar);
+        }
+      });
+
+      // HTML5 ドラッグ＆ドロップで親タスク（子タスク同伴）を並べ替え
+      let draggedRow = null;
+      wrap.addEventListener('dragstart', (e) => {
+        const row = e.target.closest('.m-row[draggable="true"]');
+        if (!row) return;
+        draggedRow = row;
+        row.classList.add('demo-dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', 'demo-row');
+      });
+      wrap.addEventListener('dragover', (e) => {
+        if (!draggedRow) return;
+        const target = e.target.closest('.m-row:not(.sub)');
+        if (!target || target === draggedRow || target.parentElement !== draggedRow.parentElement) return;
+        e.preventDefault();
+        target.parentElement.querySelectorAll('.demo-drop-above').forEach(el => el.classList.remove('demo-drop-above'));
+        target.classList.add('demo-drop-above');
+      });
+      wrap.addEventListener('drop', (e) => {
+        if (!draggedRow) return;
+        const target = e.target.closest('.m-row:not(.sub)');
+        if (!target || target === draggedRow || target.parentElement !== draggedRow.parentElement) return;
+        e.preventDefault();
+        const body = draggedRow.parentElement;
+        const subs = getSubRowsOf(draggedRow);
+        body.insertBefore(draggedRow, target);
+        let anchor = draggedRow;
+        subs.forEach(s => {
+          anchor.after(s);
+          anchor = s;
+        });
+        body.querySelectorAll('.demo-drop-above').forEach(el => el.classList.remove('demo-drop-above'));
+        showDemoToast(body, 'タスクを移動しました');
+      });
+      wrap.addEventListener('dragend', () => {
+        if (draggedRow) draggedRow.classList.remove('demo-dragging');
+        wrap.querySelectorAll('.demo-drop-above').forEach(el => el.classList.remove('demo-drop-above'));
+        draggedRow = null;
+      });
+
       wrap.addEventListener('click', (e) => {
+        const phone = e.target.closest('.iphone-frame');
+
+        // 0a. 「追加」ボタン
+        const addBtn = e.target.closest('.ios-add-submit');
+        if (addBtn) {
+          submitPhoneInput(phone, addBtn.closest('.ios-inline-add'));
+          return;
+        }
+        // 0b. 「↳+」ボタン（最後の親タスクに子タスク追加）
+        const addSubTop = e.target.closest('.ios-add-subbtn');
+        if (addSubTop && phone) {
+          const body = phone.querySelector('.ios-list-body');
+          const parents = body?.querySelectorAll(':scope > .m-row:not(.sub)');
+          const lastParent = parents && parents[parents.length - 1];
+          if (lastParent) {
+            const subs = getSubRowsOf(lastParent);
+            const subRow = createSubRow('新しい子タスク');
+            (subs.length ? subs[subs.length - 1] : lastParent).after(subRow);
+            subRow.querySelector('.txt')?.focus();
+          }
+          return;
+        }
+        // 0c. 入力欄「×」ボタン
+        const closeAdd = e.target.closest('.ios-add-close');
+        if (closeAdd) {
+          const bar = closeAdd.closest('.ios-inline-add');
+          const inp = bar?.querySelector('input.ios-add-input');
+          if (inp) inp.value = '';
+          if (bar?.classList.contains('demo-fab-addbar')) {
+            bar.style.display = 'none';
+            const fab = phone?.querySelector('.ios-fab');
+            if (fab) fab.style.display = '';
+          }
+          return;
+        }
+        // 0d. Phone 2 のフローティング「＋」ボタン
+        const fabBtn = e.target.closest('.ios-fab');
+        if (fabBtn && phone) {
+          const bar = phone.querySelector('.demo-fab-addbar');
+          if (bar) {
+            bar.style.display = '';
+            fabBtn.style.display = 'none';
+            bar.querySelector('input.ios-add-input')?.focus();
+          }
+          return;
+        }
+        // 0e. 行の子タスク追加ボタン
+        const rowAddSub = e.target.closest('[data-demo-addsub]');
+        if (rowAddSub) {
+          const parentRow = rowAddSub.closest('.m-row');
+          const subs = getSubRowsOf(parentRow);
+          const subRow = createSubRow('新しい子タスク');
+          (subs.length ? subs[subs.length - 1] : parentRow).after(subRow);
+          subRow.querySelector('.txt')?.focus();
+          return;
+        }
+        // 0f. 行の削除ボタン（元に戻す対応）
+        const rowDel = e.target.closest('[data-demo-del]');
+        if (rowDel && phone) {
+          const row = rowDel.closest('.m-row');
+          const body = row?.parentElement;
+          if (!row || !body) return;
+          const isSub = row.classList.contains('sub');
+          const subs = isSub ? [] : getSubRowsOf(row);
+          const nextSibling = (subs.length ? subs[subs.length - 1] : row).nextElementSibling;
+          row.remove();
+          subs.forEach(s => s.remove());
+          updatePhoneCounts(phone);
+          showDemoToast(body, 'タスクを削除しました', () => {
+            if (nextSibling && nextSibling.parentElement === body) {
+              body.insertBefore(row, nextSibling);
+            } else {
+              const fab = body.querySelector('.ios-fab');
+              if (fab) body.insertBefore(row, fab);
+              else body.appendChild(row);
+            }
+            let anchor = row;
+            subs.forEach(s => { anchor.after(s); anchor = s; });
+            updatePhoneCounts(phone);
+          });
+          return;
+        }
+
         // 1. タスクのチェックボックス切替
         const chk = e.target.closest('.m-check');
         if (chk) {
           const isDone = chk.classList.toggle('done');
-          chk.innerHTML = isDone ? '<svg width="8.5" height="8.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : '';
+          chk.innerHTML = isDone ? svgCheck : '';
           const txt = chk.parentElement?.querySelector('.txt');
           if (txt) {
             txt.style.textDecoration = isDone ? 'line-through' : '';
             txt.style.color = isDone ? 'var(--tert)' : '';
           }
+          updatePhoneCounts(phone);
           return;
         }
         // 2. 子タスク開閉ピル
@@ -3712,11 +3970,7 @@
           const isClosed = subPill.classList.toggle('closed');
           subPill.classList.toggle('open', !isClosed);
           const row = subPill.closest('.m-row');
-          let next = row?.nextElementSibling;
-          while (next && next.classList.contains('sub')) {
-            next.style.display = isClosed ? 'none' : '';
-            next = next.nextElementSibling;
-          }
+          getSubRowsOf(row).forEach(s => { s.style.display = isClosed ? 'none' : ''; });
           return;
         }
         // 3. 「⋯」メニュー内の2列/3列選択ボタン
