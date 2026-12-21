@@ -36,6 +36,7 @@
       --ios-orange: #52525b;
       --seg-track: rgba(118, 118, 128, 0.12);
       --seg-thumb: #ffffff;
+      --seg-thumb-fg: var(--text-primary);
     }
     .dark {
       --bg-grouped: #000000;
@@ -49,15 +50,16 @@
       --separator: rgba(84, 84, 88, 0.55);
       --separator-soft: rgba(84, 84, 88, 0.32);
       --ios-blue: #e5e5ea;
-      --mono-btn-bg: #3a3a3c;
-      --mono-btn-fg: #ffffff;
-      --mono-btn-border: rgba(255, 255, 255, 0.22);
-      --mono-soft: rgba(255, 255, 255, 0.12);
+      --mono-btn-bg: #ffffff;
+      --mono-btn-fg: #111111;
+      --mono-btn-border: transparent;
+      --mono-soft: rgba(255, 255, 255, 0.14);
       --ios-green: #30d158;
       --ios-red: #ff453a;
       --ios-orange: #a1a1aa;
       --seg-track: rgba(118, 118, 128, 0.24);
-      --seg-thumb: #48484a;
+      --seg-thumb: #ffffff;
+      --seg-thumb-fg: #111111;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -248,7 +250,7 @@
       color: var(--text-secondary); transition: all 0.16s ease;
     }
     .ios-seg-btn.active {
-      background: var(--seg-thumb); color: var(--text-primary);
+      background: var(--seg-thumb); color: var(--seg-thumb-fg);
       box-shadow: 0 1px 2px rgba(0,0,0,0.12);
     }
 
@@ -2156,8 +2158,47 @@
       showToast(`「${summary}」をやり直しました`, 'info');
     }
 
+    let isApplyingDemoSync = false;
+    function broadcastDemoSync() {
+      if (!IS_DEMO_MODE || isApplyingDemoSync || !window.parent || window.parent === window) return;
+      try {
+        window.parent.postMessage({
+          type: 'demo-sync',
+          source: IS_DEMO_IPHONE ? 'iphone' : 'desktop',
+          payload: {
+            items: JSON.parse(JSON.stringify(state.items)),
+            prefs: {
+              appearance: state.prefs.appearance,
+              hideCompleted: state.prefs.hideCompleted,
+              showSubtaskCount: state.prefs.showSubtaskCount,
+              showSmartAll: state.prefs.showSmartAll,
+              showSmartOverdue: state.prefs.showSmartOverdue,
+              showSmartToday: state.prefs.showSmartToday,
+              showOverdueInToday: state.prefs.showOverdueInToday,
+              globalSortEnabled: state.prefs.globalSortEnabled,
+              globalSortMode: state.prefs.globalSortMode,
+              sortModes: state.prefs.sortModes,
+              keepCompletedAtBottom: state.prefs.keepCompletedAtBottom,
+              showInlineAddTaskBar: state.prefs.showInlineAddTaskBar,
+              fabAddActionMode: state.prefs.fabAddActionMode,
+              calendarTapBehavior: state.prefs.calendarTapBehavior,
+              parentCompleteSubtaskBehavior: state.prefs.parentCompleteSubtaskBehavior,
+              insertPos: state.prefs.insertPos,
+              quickMenuEntries: state.prefs.quickMenuEntries,
+              quickDateOptions: state.prefs.quickDateOptions,
+              quickTimePresets: state.prefs.quickTimePresets,
+              timeAdjustDeltas: state.prefs.timeAdjustDeltas
+            }
+          }
+        }, '*');
+      } catch (e) {}
+    }
+
     function savePrefs() {
-      if (IS_DEMO_MODE) return;
+      if (IS_DEMO_MODE) {
+        broadcastDemoSync();
+        return;
+      }
       try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch (e) {}
     }
     function loadPrefs() {
@@ -2170,6 +2211,15 @@
       const m = state.prefs.appearance;
       const dark = m === 'dark' || (m === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.classList.toggle('dark', dark);
+      if (IS_DEMO_MODE && window.parent && window.parent !== window) {
+        try {
+          window.parent.postMessage({
+            type: 'demo-theme-changed',
+            source: IS_DEMO_IPHONE ? 'iphone' : 'desktop',
+            theme: dark ? 'dark' : 'light'
+          }, '*');
+        } catch (e) {}
+      }
     }
 
     let lastRemoteAppearanceMode = null;
@@ -2270,7 +2320,10 @@
       };
     }
     function persistData() {
-      if (IS_DEMO_MODE) return;
+      if (IS_DEMO_MODE) {
+        broadcastDemoSync();
+        return;
+      }
       const payload = buildPayload();
       try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload)); } catch (e) {}
       if (window.TodoFirebase && window.TodoFirebase.isSignedIn()) window.TodoFirebase.pushPayload(payload);
@@ -8542,6 +8595,7 @@
         state.prefs.showInlineAddTaskBar = true;
         state.activeTodoId = 'demo-work';
         renderAll();
+        broadcastDemoSync();
       }
     }
 
@@ -8570,10 +8624,35 @@
           const msg = ev.data;
           if (!msg || typeof msg !== 'object') return;
           if (msg.type === 'lp-theme' && (msg.theme === 'light' || msg.theme === 'dark')) {
-            state.prefs.appearance = msg.theme;
-            applyAppearance();
+            isApplyingDemoSync = true;
+            try {
+              state.prefs.appearance = msg.theme;
+              applyAppearance();
+            } finally {
+              isApplyingDemoSync = false;
+            }
           } else if (msg.type === 'demo-scene' && typeof msg.scene === 'string') {
             applyDemoScene(msg.scene);
+          } else if (msg.type === 'demo-sync' && msg.payload) {
+            isApplyingDemoSync = true;
+            try {
+              if (Array.isArray(msg.payload.items)) {
+                state.items = msg.payload.items;
+              }
+              if (msg.payload.prefs && typeof msg.payload.prefs === 'object') {
+                Object.assign(state.prefs, msg.payload.prefs);
+              }
+              applyAppearance();
+              renderAll();
+              if (!document.getElementById('modal-list-quick-menu')?.classList.contains('hidden')) {
+                renderListQuickMenu();
+              }
+              if (!document.getElementById('modal-settings')?.classList.contains('hidden')) {
+                syncSettingsModalUI();
+              }
+            } finally {
+              isApplyingDemoSync = false;
+            }
           }
         });
       } else {

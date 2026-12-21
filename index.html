@@ -1171,6 +1171,29 @@
       line-height: 1.75;
       width: 100%;
     }
+    .desktop-demo-scroller {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--bg);
+    }
+    .desktop-demo-mobile-hint {
+      display: none;
+    }
+    @media (max-width: 767px) {
+      #lp-desktop-scale-wrap {
+        min-width: 780px;
+      }
+      .desktop-demo-mobile-hint {
+        display: block;
+        font-size: 11px;
+        color: var(--sub);
+        text-align: center;
+        padding: 5px 10px;
+        background: var(--surface-2);
+        border-bottom: 1px solid var(--border);
+      }
+    }
     .spot-chips {
       display: flex;
       flex-wrap: wrap;
@@ -2120,8 +2143,8 @@
         </div>
 
         <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 4px;">
-          <div style="width:min(100%, 306px);background:var(--surface);border:10px solid var(--phone-bezel);border-radius:44px;overflow:hidden;box-shadow:0 22px 54px rgba(0,0,0,0.20);display:flex;flex-direction:column;position:relative;">
-            <div class="ios-status" style="background:var(--surface);flex-shrink:0;">
+          <div id="lp-iphone-bezel" style="width:min(100%, 306px);background:var(--surface);border:10px solid var(--phone-bezel);border-radius:44px;overflow:hidden;box-shadow:0 22px 54px rgba(0,0,0,0.20);display:flex;flex-direction:column;position:relative;">
+            <div id="lp-iphone-status-bar" class="ios-status" style="background:var(--surface);flex-shrink:0;transition:background-color 0.15s ease, color 0.15s ease;">
               <span>9:41</span>
               <span class="ios-island"></span>
               <span class="ios-status-icons">
@@ -2163,8 +2186,11 @@
               <i data-lucide="rotate-ccw" style="width:11px;height:11px;"></i><span>リセット</span>
             </button>
           </div>
-          <div id="lp-desktop-scale-wrap" style="position:relative;width:100%;aspect-ratio:1440/860;overflow:hidden;background:var(--bg);">
-            <iframe id="lp-desktop-demo" width="1440" height="860" title="TaskChord Web版ライブ体験" style="position:absolute;top:0;left:0;width:1440px;min-width:1440px;max-width:none;height:860px;transform-origin:top left;border:none;display:block;background:var(--bg);" loading="lazy"></iframe>
+          <div class="desktop-demo-mobile-hint">← 左右にスワイプしてPC画面全体を確認できます →</div>
+          <div class="desktop-demo-scroller">
+            <div id="lp-desktop-scale-wrap" style="position:relative;width:100%;aspect-ratio:1440/860;overflow:hidden;background:var(--bg);">
+              <iframe id="lp-desktop-demo" width="1440" height="860" title="TaskChord Web版ライブ体験" style="position:absolute;top:0;left:0;width:1440px;min-width:1440px;max-width:none;height:860px;transform-origin:top left;border:none;display:block;background:var(--bg);" loading="lazy"></iframe>
+            </div>
           </div>
         </div>
         <p style="font-size:11.5px;color:var(--sub);text-align:center;line-height:1.6;">※体験デモのため、クラウド同期・ログインなど一部機能は省略しています（デモ内の操作はサーバーへ保存されません）。</p>
@@ -3181,7 +3207,20 @@
         : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
       btn.title = isDark ? 'ライトモードに切替' : 'ダークモードに切替';
     }
+    function setIphoneDemoStatusTheme(theme) {
+      const isDark = theme === "dark";
+      const bar = document.getElementById("lp-iphone-status-bar");
+      const bezel = document.getElementById("lp-iphone-bezel");
+      if (bar) {
+        bar.style.background = isDark ? "#000000" : "#ffffff";
+        bar.style.color = isDark ? "#f5f5f7" : "#111111";
+      }
+      if (bezel) {
+        bezel.style.background = isDark ? "#000000" : "#ffffff";
+      }
+    }
     function syncDemoIframesTheme(theme) {
+      setIphoneDemoStatusTheme(theme);
       ["lp-iphone-demo", "lp-desktop-demo"].forEach(id => {
         const fr = document.getElementById(id);
         if (fr && fr.contentWindow) {
@@ -3201,10 +3240,31 @@
 
     (function initLiveDemoIframes() {
       const theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      setIphoneDemoStatusTheme(theme);
       const iphone = document.getElementById("lp-iphone-demo");
       const desktop = document.getElementById("lp-desktop-demo");
       if (iphone) iphone.src = `/app?demo=1&device=iphone&scene=work&theme=${theme}`;
       if (desktop) desktop.src = `/app?demo=1&device=desktop&scene=desktop&theme=${theme}`;
+
+      window.addEventListener("message", (ev) => {
+        const msg = ev.data;
+        if (!msg || typeof msg !== "object") return;
+        if (msg.type === "demo-theme-changed" && (msg.theme === "dark" || msg.theme === "light")) {
+          if (msg.source === "iphone") {
+            setIphoneDemoStatusTheme(msg.theme);
+          }
+        } else if (msg.type === "demo-sync" && msg.payload) {
+          const targetId = msg.source === "iphone" ? "lp-desktop-demo" : "lp-iphone-demo";
+          const targetFr = document.getElementById(targetId);
+          if (targetFr && targetFr.contentWindow) {
+            targetFr.contentWindow.postMessage(msg, "*");
+          }
+          const appTheme = msg.payload?.prefs?.appearance;
+          if (appTheme === "dark" || appTheme === "light") {
+            setIphoneDemoStatusTheme(appTheme);
+          }
+        }
+      });
 
       function bindScaledIframe(wrapId, iframeId, baseW) {
         const wrap = document.getElementById(wrapId);
