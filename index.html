@@ -2094,7 +2094,7 @@
           </span>
           <h3>スマホ操作しやすい、片手操作ファーストのUI設計</h3>
           <p>
-            よく使う操作をすべて親指の届く範囲に集約しました。4つのアプリ画面を横スクロールしてご覧ください（画面内でタスクの追加・完了・削除・ドラッグ移動などを実際に操作できます）。
+            よく使う操作をすべて親指の届く範囲に集約しました。実際の画面をそのまま操作して、追加・完了・削除・ドラッグ移動・日時設定・「⋯」メニューまで体感してみてください。
           </p>
           <div class="spot-chips">
             <span class="spot-chip"><i data-lucide="smartphone" style="width:13px;height:13px;"></i>片手操作ファースト</span>
@@ -2107,473 +2107,60 @@
 
         <div class="carousel-nav">
           <div class="carousel-pills" id="spotlight-pills">
-            <button type="button" class="c-pill active" onclick="scrollSpotlightPhone(0)">1. 仕事（画面下入力）</button>
-            <button type="button" class="c-pill" onclick="scrollSpotlightPhone(1)">2. プライベート（＋ボタン）</button>
-            <button type="button" class="c-pill" onclick="scrollSpotlightPhone(2)">3. 「⋯」メニュー</button>
-            <button type="button" class="c-pill" onclick="scrollSpotlightPhone(3)">4. 日時・時間設定</button>
+            <button type="button" class="c-pill active" onclick="switchIphoneDemoScene('work', 0)">1. 仕事（画面下入力）</button>
+            <button type="button" class="c-pill" onclick="switchIphoneDemoScene('private', 1)">2. プライベート（＋ボタン）</button>
+            <button type="button" class="c-pill" onclick="switchIphoneDemoScene('menu', 2)">3. 「⋯」メニュー</button>
+            <button type="button" class="c-pill" onclick="switchIphoneDemoScene('schedule', 3)">4. 日時・時間設定</button>
           </div>
           <div class="carousel-arrows">
-            <button type="button" class="c-arrow" onclick="stepSpotlightPhone(-1)" aria-label="前の画面">
-              <i data-lucide="chevron-down" style="width:16px;height:16px;transform:rotate(90deg);"></i>
-            </button>
-            <button type="button" class="c-arrow" onclick="stepSpotlightPhone(1)" aria-label="次の画面">
-              <i data-lucide="chevron-down" style="width:16px;height:16px;transform:rotate(-90deg);"></i>
+            <button type="button" class="c-pill" onclick="switchIphoneDemoScene('reset', 0)" title="デモを初期状態に戻す" style="display:inline-flex;align-items:center;gap:4px;">
+              <i data-lucide="rotate-ccw" style="width:12px;height:12px;"></i><span>リセット</span>
             </button>
           </div>
         </div>
 
-        <div id="spotlight-carousel" class="phones-carousel" aria-label="TaskChord iPhoneアプリ画面カルーセル">
-          <!-- Phone 1: 仕事（画面下入力バー表示） -->
-          <div class="phone-unit">
-            <div class="iphone-frame">
-              <div class="ios-status">
-                <span>9:41</span>
-                <span class="ios-island"></span>
-                <span class="ios-status-icons">
-                  <i data-lucide="wifi" style="width:12px;height:12px;"></i>
-                  <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
-                </span>
-              </div>
-              <div class="ios-topbar">
-                <span class="ios-sync"><span class="m-dot" style="background:var(--text);width:5.5px;height:5.5px;"></span>同期:12/20(日) 09:30</span>
-                <span class="ios-search"><i data-lucide="search" style="width:10px;height:10px;"></i>検索...</span>
-                <span class="ios-top-icon"><i data-lucide="list-checks" style="width:12px;height:12px;"></i></span>
-                <span class="ios-top-icon"><i data-lucide="user" style="width:12px;height:12px;"></i></span>
-                <span class="ios-top-icon"><i data-lucide="settings" style="width:12px;height:12px;"></i></span>
-              </div>
-              <div class="ios-list-head">
-                <span class="m-dot" style="background:#3b82f6;width:9px;height:9px;"></span>
-                <span class="ios-list-title" style="color:#3b82f6;">仕事</span>
-                <span class="m-count">0/2</span>
-              </div>
-              <div class="ios-list-body" style="position:relative;">
-                <div class="m-row" draggable="true">
-                  <div class="m-left"><span class="m-check"></span><span class="txt" contenteditable="true">企画書の最終レビュー</span></div>
-                  <div class="m-right">
-                    <div class="m-date-stack">
-                      <span class="m-badge red">12/19(土) 17:00</span>
-                      <span class="m-sub-pill open">1/2</span>
-                    </div>
-                    <span class="demo-act-btn" data-demo-addsub title="子タスク追加"><i data-lucide="corner-down-right" style="width:11px;height:11px;"></i></span>
-                    <span class="demo-act-btn" data-demo-del title="削除"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
-                  </div>
-                </div>
-                <div class="m-row sub">
-                  <div class="m-left">
-                    <i data-lucide="corner-down-right" style="width:10px;height:10px;color:var(--tert);"></i>
-                    <span class="m-check sub done"><i data-lucide="check" style="width:8.5px;height:8.5px;stroke-width:3;"></i></span>
-                    <span class="txt" contenteditable="true" style="text-decoration:line-through;color:var(--tert);">数値グラフを更新</span>
-                  </div>
-                  <div class="m-right">
-                    <i data-lucide="calendar" style="width:11px;height:11px;"></i>
-                    <span class="demo-act-btn" data-demo-del title="削除"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
-                  </div>
-                </div>
-                <div class="m-row sub">
-                  <div class="m-left">
-                    <i data-lucide="corner-down-right" style="width:10px;height:10px;color:var(--tert);"></i>
-                    <span class="m-check sub"></span>
-                    <span class="txt" contenteditable="true">スケジュール表の確認</span>
-                  </div>
-                  <div class="m-right">
-                    <span class="m-badge">12/19(土) 15:00</span>
-                    <span class="demo-act-btn" data-demo-del title="削除"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
-                  </div>
-                </div>
-                <div class="m-row" draggable="true">
-                  <div class="m-left"><span class="m-check"></span><span class="txt" contenteditable="true">週次定例ミーティング</span></div>
-                  <div class="m-right">
-                    <span class="m-badge"><i data-lucide="repeat" style="width:9px;height:9px;"></i><span>12/21(月) 10:00</span></span>
-                    <span class="demo-act-btn" data-demo-addsub title="子タスク追加"><i data-lucide="corner-down-right" style="width:11px;height:11px;"></i></span>
-                    <span class="demo-act-btn" data-demo-del title="削除"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
-                  </div>
-                </div>
-              </div>
-              <div class="ios-inline-add">
-                <div class="ios-add-row1">
-                  <input type="text" class="ios-add-input" placeholder="新しいタスクを入力..." aria-label="新しいタスクを入力" />
-                  <span class="ios-add-subbtn" title="子タスクを追加"><i data-lucide="corner-down-right" style="width:10px;height:10px;"></i>+</span>
-                  <span class="ios-add-submit">追加</span>
-                  <span class="ios-add-close" title="入力をクリア"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
-                </div>
-                <div class="ios-add-row2">
-                  <span class="ios-date-slot" style="color:var(--sub);"><i data-lucide="calendar" style="width:10px;height:10px;opacity:0.7;"></i>開始: 未設定</span>
-                  <span class="ios-date-slot" style="color:var(--sub);"><i data-lucide="calendar" style="width:10px;height:10px;opacity:0.7;"></i>終了: 未設定</span>
-                  <span class="ios-mini-sq" style="color:var(--sub);"><i data-lucide="calendar-plus" style="width:10px;height:10px;opacity:0.75;"></i></span>
-                  <span class="ios-mini-sq" style="color:var(--sub);"><i data-lucide="file-text" style="width:10px;height:10px;opacity:0.75;"></i></span>
-                  <span class="ios-mini-sq" style="color:var(--sub);"><i data-lucide="paperclip" style="width:10px;height:10px;opacity:0.75;"></i></span>
-                </div>
-              </div>
-              <div class="ios-bottombar">
-                <span class="ios-ur-pill"><i data-lucide="undo-2" style="width:11px;height:11px;"></i><i data-lucide="redo-2" style="width:11px;height:11px;"></i></span>
-                <span class="ios-btab active"><span class="m-dot" style="background:#3b82f6;width:6px;height:6px;"></span>仕事</span>
-                <span class="ios-btab"><span class="m-dot" style="background:#22c55e;width:6px;height:6px;"></span>プライベート</span>
-                <span class="ios-more-btn"><i data-lucide="ellipsis" style="width:13px;height:13px;"></i></span>
-              </div>
-              <span class="ios-home-ind"></span>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 4px;">
+          <div style="width:min(100%, 375px);height:690px;background:var(--surface);border:10px solid var(--phone-bezel);border-radius:46px;overflow:hidden;box-shadow:0 22px 54px rgba(0,0,0,0.20);display:flex;flex-direction:column;position:relative;">
+            <div class="ios-status" style="background:var(--surface);flex-shrink:0;">
+              <span>9:41</span>
+              <span class="ios-island"></span>
+              <span class="ios-status-icons">
+                <i data-lucide="wifi" style="width:12px;height:12px;"></i>
+                <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
+              </span>
             </div>
-            <span class="phone-caption"><i data-lucide="panel-bottom" style="width:12px;height:12px;"></i>仕事：画面下入力バー常時表示</span>
+            <iframe id="lp-iphone-demo" title="TaskChord スマホ操作ライブ体験" style="width:100%;flex:1;border:none;display:block;background:var(--bg);" loading="lazy"></iframe>
           </div>
-
-          <!-- Phone 2: プライベート（フロート＋ボタン表示） -->
-          <div class="phone-unit">
-            <div class="iphone-frame">
-              <div class="ios-status">
-                <span>9:41</span>
-                <span class="ios-island"></span>
-                <span class="ios-status-icons">
-                  <i data-lucide="wifi" style="width:12px;height:12px;"></i>
-                  <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
-                </span>
-              </div>
-              <div class="ios-topbar">
-                <span class="ios-sync"><span class="m-dot" style="background:var(--text);width:5.5px;height:5.5px;"></span>同期:12/20(日) 09:30</span>
-                <span class="ios-search"><i data-lucide="search" style="width:10px;height:10px;"></i>検索...</span>
-                <span class="ios-top-icon"><i data-lucide="list-checks" style="width:12px;height:12px;"></i></span>
-                <span class="ios-top-icon"><i data-lucide="user" style="width:12px;height:12px;"></i></span>
-                <span class="ios-top-icon"><i data-lucide="settings" style="width:12px;height:12px;"></i></span>
-              </div>
-              <div class="ios-list-head">
-                <span class="m-dot" style="background:#22c55e;width:9px;height:9px;"></span>
-                <span class="ios-list-title" style="color:#22c55e;">プライベート</span>
-                <span class="m-count">0/2</span>
-              </div>
-              <div class="ios-list-body" style="position:relative;">
-                <div class="m-row" draggable="true">
-                  <div class="m-left"><span class="m-check"></span><span class="txt" contenteditable="true">旅行の持ち物リスト整理</span></div>
-                  <div class="m-right">
-                    <span class="m-meta-icon" style="color:#22c55e;"><i data-lucide="file-text" style="width:11px;height:11px;"></i></span>
-                    <span class="m-meta-icon" style="background:rgba(34,197,94,0.14);color:#22c55e;"><i data-lucide="paperclip" style="width:10px;height:10px;"></i></span>
-                    <div class="m-date-stack">
-                      <span class="m-badge">'27/1/8(金)〜1/15(金)</span>
-                      <span class="m-sub-pill closed">0/3</span>
-                    </div>
-                    <span class="demo-act-btn" data-demo-addsub title="子タスク追加"><i data-lucide="corner-down-right" style="width:11px;height:11px;"></i></span>
-                    <span class="demo-act-btn" data-demo-del title="削除"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
-                  </div>
-                </div>
-                <div class="m-row" draggable="true">
-                  <div class="m-left"><span class="m-check"></span><span class="txt" contenteditable="true">美容室の予約をする</span></div>
-                  <div class="m-right">
-                    <span class="m-badge">12/20(日)</span>
-                    <span class="demo-act-btn" data-demo-addsub title="子タスク追加"><i data-lucide="corner-down-right" style="width:11px;height:11px;"></i></span>
-                    <span class="demo-act-btn" data-demo-del title="削除"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
-                  </div>
-                </div>
-                <span class="ios-fab" title="タップしてタスクを追加"><i data-lucide="plus" style="width:21px;height:21px;stroke-width:2.5;"></i></span>
-              </div>
-              <div class="ios-inline-add demo-fab-addbar" style="display:none;">
-                <div class="ios-add-row1">
-                  <input type="text" class="ios-add-input" placeholder="新しいタスクを入力..." aria-label="新しいタスクを入力" />
-                  <span class="ios-add-submit">追加</span>
-                  <span class="ios-add-close" title="閉じる"><i data-lucide="x" style="width:11px;height:11px;"></i></span>
-                </div>
-              </div>
-              <div class="ios-bottombar">
-                <span class="ios-ur-pill"><i data-lucide="undo-2" style="width:11px;height:11px;"></i><i data-lucide="redo-2" style="width:11px;height:11px;"></i></span>
-                <span class="ios-btab"><span class="m-dot" style="background:#3b82f6;width:6px;height:6px;"></span>仕事</span>
-                <span class="ios-btab active"><span class="m-dot" style="background:#22c55e;width:6px;height:6px;"></span>プライベート</span>
-                <span class="ios-more-btn"><i data-lucide="ellipsis" style="width:13px;height:13px;"></i></span>
-              </div>
-              <span class="ios-home-ind"></span>
-            </div>
-            <span class="phone-caption"><i data-lucide="circle-plus" style="width:12px;height:12px;"></i>プライベート：＋ボタン表示モード</span>
-          </div>
-
-          <!-- Phone 3: 「・・・」メニュー（iPhoneフレーム内・全項目省略なし） -->
-          <div class="phone-unit">
-            <div class="iphone-frame" style="background:color-mix(in srgb, var(--text) 16%, var(--bg));">
-              <div class="ios-status" style="background:transparent;">
-                <span>9:41</span>
-                <span class="ios-island"></span>
-                <span class="ios-status-icons">
-                  <i data-lucide="wifi" style="width:12px;height:12px;"></i>
-                  <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
-                </span>
-              </div>
-              <!-- 下部からスライド表示されるボトムドロワー（最新：外観モード＋画面下に閉じる＆歯車設定） -->
-              <div style="margin-top:auto;background:var(--surface);border-radius:20px 20px 0 0;padding:8px 11px 14px;display:flex;flex-direction:column;gap:4.5px;box-shadow:0 -8px 24px rgba(0,0,0,0.16);font-size:9.5px;">
-                <div class="mini-handle"></div>
-                <div style="font-weight:800;font-size:12px;">仕事</div>
-                <div class="full-sheet-subhead" style="font-size:8.5px;">
-                  <span>並べ替え</span>
-                  <span class="mini-seg"><span class="on" style="font-size:8px;padding:1.5px 6px;">このタブ</span><span style="font-size:8px;padding:1.5px 6px;">全タブ</span></span>
-                </div>
-                <div class="mini-2col" style="gap:4px;">
-                  <span class="mini-btn" style="padding:3.5px 6px;font-size:8.5px;">手動</span>
-                  <span class="mini-btn" style="padding:3.5px 6px;font-size:8.5px;">終了日順</span>
-                  <span class="mini-btn" style="padding:3.5px 6px;font-size:8.5px;">開始日順</span>
-                  <span class="mini-btn on" style="padding:3.5px 6px;font-size:8.5px;"><span>開始日→終了日</span><i data-lucide="check" style="width:9px;height:9px;"></i></span>
-                  <span class="mini-btn" style="padding:3.5px 6px;font-size:8.5px;">終了日→開始日</span>
-                  <span class="mini-btn" style="padding:3.5px 6px;font-size:8.5px;">名前順</span>
-                </div>
-                <span class="mini-btn on" style="padding:3.5px 7px;font-size:8.5px;">
-                  <span style="display:inline-flex;align-items:center;gap:3px;"><i data-lucide="arrow-up-down" style="width:9px;height:9px;"></i>未完了を上・完了を下に</span>
-                  <i data-lucide="check" style="width:9px;height:9px;"></i>
-                </span>
-                <div class="mini-hr"></div>
-                <div class="full-sheet-subhead" style="font-size:8.5px;"><span>表示設定</span></div>
-                <div class="mini-box" style="padding:4.5px 7px;gap:3px;">
-                  <div style="font-size:8px;font-weight:700;">外観モード</div>
-                  <div class="mini-3col" style="gap:3px;">
-                    <span class="mini-btn on" style="justify-content:center;font-size:7.5px;padding:3px 1px;">端末設定</span>
-                    <span class="mini-btn white" style="justify-content:center;font-size:7.5px;padding:3px 1px;">ライト</span>
-                    <span class="mini-btn white" style="justify-content:center;font-size:7.5px;padding:3px 1px;">ダーク</span>
-                  </div>
-                </div>
-                <div class="mini-box" style="padding:4.5px 7px;gap:3px;">
-                  <div style="display:flex;justify-content:space-between;font-size:8px;font-weight:700;"><span>文字・間隔設定（全タブ）</span><span style="color:var(--sub);">65%</span></div>
-                  <div class="mini-slider-track"><div class="mini-slider-fill"></div><div class="mini-slider-thumb" style="width:10px;height:10px;"></div></div>
-                </div>
-                <div class="mini-box" style="padding:4.5px 7px;gap:3px;">
-                  <div style="font-size:8px;font-weight:700;">新規タスクの追加方式</div>
-                  <div class="mini-3col" style="gap:3px;">
-                    <span class="mini-btn on" style="justify-content:center;font-size:7.5px;padding:3px 1px;">常時表示</span>
-                    <span class="mini-btn white" style="justify-content:center;font-size:7.5px;padding:3px 1px;">+で画面下</span>
-                    <span class="mini-btn white" style="justify-content:center;font-size:7.5px;padding:3px 1px;">+で詳細画面</span>
-                  </div>
-                </div>
-                <span class="mini-btn" style="padding:3.5px 7px;font-size:8.5px;">
-                  <span style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="calendar-plus" style="width:9px;height:9px;"></i>日付ボタンの設定</span>
-                  <i data-lucide="chevron-down" style="width:9px;height:9px;transform:rotate(-90deg);color:var(--sub);"></i>
-                </span>
-                <div class="mini-hr"></div>
-                <div class="full-sheet-subhead" style="font-size:8.5px;"><span>タブ操作</span></div>
-                <div class="mini-2col" style="gap:4px;">
-                  <span class="mini-btn" style="padding:3.5px 6px;font-size:8px;"><span style="display:inline-flex;align-items:center;gap:3px;"><i data-lucide="arrow-left-right" style="width:9px;height:9px;"></i>切替・並べ替え</span></span>
-                  <span class="mini-btn" style="padding:3.5px 6px;font-size:8px;"><span style="display:inline-flex;align-items:center;gap:3px;"><i data-lucide="pencil" style="width:9px;height:9px;"></i>タブ名・色変更</span></span>
-                  <span class="mini-btn" style="padding:3.5px 6px;font-size:8px;"><span style="display:inline-flex;align-items:center;gap:3px;"><i data-lucide="pin" style="width:9px;height:9px;"></i>初期タブ設定</span></span>
-                  <span class="mini-btn" style="padding:3.5px 6px;font-size:8px;"><span style="display:inline-flex;align-items:center;gap:3px;"><i data-lucide="plus" style="width:9px;height:9px;"></i>新しいタブ作成</span></span>
-                </div>
-                <span class="mini-btn danger" style="padding:3.5px 6px;font-size:8.5px;"><i data-lucide="trash-2" style="width:9px;height:9px;"></i>このタブの完了タスクを一括削除</span>
-                <div style="display:flex;align-items:center;gap:5px;margin-top:2px;">
-                  <span class="mini-btn" style="flex:1;justify-content:center;padding:4px;font-size:8.5px;">閉じる</span>
-                  <span class="mini-btn" style="padding:4px 8px;font-size:8.5px;" title="メニュー設定"><i data-lucide="settings" style="width:10.5px;height:10.5px;"></i></span>
-                </div>
-              </div>
-              <span class="ios-home-ind"></span>
-            </div>
-            <span class="phone-caption"><i data-lucide="ellipsis" style="width:12px;height:12px;"></i>自由カスタム対応「⋯」メニュー</span>
-          </div>
-
-          <!-- Phone 4: 日時・時間設定画面（iPhoneフレーム内・実アプリ ScheduleEditorContentView + ErgonomicTimePickerView 忠実再現） -->
-          <div class="phone-unit">
-            <div class="iphone-frame" style="background:var(--bg);">
-              <div class="ios-status" style="background:var(--surface);">
-                <span>9:41</span>
-                <span class="ios-island"></span>
-                <span class="ios-status-icons">
-                  <i data-lucide="wifi" style="width:12px;height:12px;"></i>
-                  <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
-                </span>
-              </div>
-              <div style="padding:7px 12px;text-align:center;font-weight:800;font-size:12px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;">
-                企画書の最終レビュー
-              </div>
-              <!-- 上部スクロール領域：本番比率でカレンダー＋ErgonomicTimePickerView＋時間リマインダー＋繰り返し -->
-              <div style="flex:1;overflow-y:auto;padding:8px 9px;display:flex;flex-direction:column;gap:8px;font-size:10px;scrollbar-width:none;">
-                <!-- 1. 常時表示の日本語カレンダー入力 -->
-                <div style="background:var(--surface);border-radius:11px;padding:8px 9px;border:1px solid var(--border);">
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-weight:700;font-size:9.5px;">
-                    <span style="color:#3b82f6;display:inline-flex;align-items:center;gap:3.5px;"><i data-lucide="calendar" style="width:11px;height:11px;"></i>終了日をカレンダーから選択</span>
-                    <span style="font-variant-numeric:tabular-nums;">2026/12/19(土)</span>
-                  </div>
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-weight:800;font-size:10.5px;">
-                    <span>2026年12月 ›</span>
-                    <span style="color:#3b82f6;letter-spacing:5px;font-size:12px;">‹ ›</span>
-                  </div>
-                  <div class="mini-cal-grid" style="font-size:9.5px;gap:2px;">
-                    <span class="mini-cal-dow" style="padding-bottom:2px;">日</span><span class="mini-cal-dow" style="padding-bottom:2px;">月</span><span class="mini-cal-dow" style="padding-bottom:2px;">火</span><span class="mini-cal-dow" style="padding-bottom:2px;">水</span><span class="mini-cal-dow" style="padding-bottom:2px;">木</span><span class="mini-cal-dow" style="padding-bottom:2px;">金</span><span class="mini-cal-dow" style="padding-bottom:2px;">土</span>
-                    <span class="mini-cal-day muted" style="padding:3.5px 0;">29</span><span class="mini-cal-day muted" style="padding:3.5px 0;">30</span><span class="mini-cal-day" style="padding:3.5px 0;">1</span><span class="mini-cal-day" style="padding:3.5px 0;">2</span><span class="mini-cal-day" style="padding:3.5px 0;">3</span><span class="mini-cal-day" style="padding:3.5px 0;">4</span><span class="mini-cal-day" style="padding:3.5px 0;">5</span>
-                    <span class="mini-cal-day" style="padding:3.5px 0;">6</span><span class="mini-cal-day" style="padding:3.5px 0;">7</span><span class="mini-cal-day" style="padding:3.5px 0;">8</span><span class="mini-cal-day" style="padding:3.5px 0;">9</span><span class="mini-cal-day" style="padding:3.5px 0;">10</span><span class="mini-cal-day" style="padding:3.5px 0;">11</span><span class="mini-cal-day" style="padding:3.5px 0;">12</span>
-                    <span class="mini-cal-day" style="padding:3.5px 0;">13</span><span class="mini-cal-day" style="padding:3.5px 0;">14</span><span class="mini-cal-day" style="padding:3.5px 0;">15</span><span class="mini-cal-day" style="padding:3.5px 0;">16</span><span class="mini-cal-day" style="padding:3.5px 0;">17</span><span class="mini-cal-day" style="padding:3.5px 0;">18</span><span class="mini-cal-day sel" style="padding:3.5px 0;background:#3b82f6;color:#fff;">19</span>
-                    <span class="mini-cal-day" style="padding:3.5px 0;">20</span><span class="mini-cal-day" style="padding:3.5px 0;">21</span><span class="mini-cal-day" style="padding:3.5px 0;">22</span><span class="mini-cal-day" style="padding:3.5px 0;">23</span><span class="mini-cal-day" style="padding:3.5px 0;">24</span><span class="mini-cal-day" style="padding:3.5px 0;">25</span><span class="mini-cal-day" style="padding:3.5px 0;">26</span>
-                  </div>
-                </div>
-
-                <!-- 2. 独自の時間入力UI（実アプリ準拠：カード外に「終了時間の設定」ラベル＋カード内1行目に時刻と+区分/+時刻/編集） -->
-                <div style="display:flex;flex-direction:column;gap:4px;">
-                  <div style="font-size:9px;font-weight:700;color:var(--sub);padding:0 3px;">終了時間の設定</div>
-                  <div style="background:var(--surface);border-radius:11px;padding:8px 9px;border:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
-                    <!-- 1. 現在時刻プレビュー＆+区分/+時刻/編集バー（上下中央揃え・バツボタンなし） -->
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
-                      <span style="display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:12px;font-variant-numeric:tabular-nums;"><i data-lucide="clock" style="width:11px;height:11px;color:#3b82f6;"></i>17:00</span>
-                      <span style="display:inline-flex;align-items:center;gap:3px;font-size:8px;font-weight:700;">
-                        <span style="padding:2.5px 6px;border-radius:999px;background:var(--surface-2);">+区分</span>
-                        <span style="padding:2.5px 6px;border-radius:999px;background:var(--surface-2);">+時刻</span>
-                        <span style="padding:2.5px 6px;border-radius:999px;background:var(--surface-2);">編集</span>
-                      </span>
-                    </div>
-                    <!-- 2. 増減区分バー（60分単位は±1時間表記） -->
-                    <div style="display:flex;align-items:center;gap:3px;overflow:hidden;font-size:8.2px;font-weight:700;">
-                      <span style="padding:2.5px 5.5px;border-radius:6px;background:var(--surface-2);white-space:nowrap;">-1時間</span>
-                      <span style="padding:2.5px 5.5px;border-radius:6px;background:var(--surface-2);white-space:nowrap;">-15分</span>
-                      <span style="padding:2.5px 5.5px;border-radius:6px;background:var(--surface-2);white-space:nowrap;">-5分</span>
-                      <span style="padding:2.5px 5.5px;border-radius:6px;background:var(--surface-2);white-space:nowrap;">+5分</span>
-                      <span style="padding:2.5px 5.5px;border-radius:6px;background:var(--surface-2);white-space:nowrap;">+15分</span>
-                      <span style="padding:2.5px 5.5px;border-radius:6px;background:var(--surface-2);white-space:nowrap;">+1時間</span>
-                    </div>
-                    <!-- 3. よく使う定型時刻チップ（既定08:00〜18:00・自由に追加削除可） -->
-                    <div style="display:flex;gap:3.5px;overflow:hidden;font-size:9px;font-weight:700;font-variant-numeric:tabular-nums;">
-                      <span style="padding:3px 6.5px;border-radius:999px;background:var(--surface-2);white-space:nowrap;">08:00</span>
-                      <span style="padding:3px 6.5px;border-radius:999px;background:var(--surface-2);white-space:nowrap;">09:00</span>
-                      <span style="padding:3px 6.5px;border-radius:999px;background:var(--surface-2);white-space:nowrap;">12:00</span>
-                      <span style="padding:3px 6.5px;border-radius:999px;background:var(--surface-2);white-space:nowrap;">15:00</span>
-                      <span style="padding:3px 6.5px;border-radius:999px;background:#3b82f6;color:#fff;white-space:nowrap;">17:00</span>
-                    </div>
-                  <!-- 3. 「時」ダイレクトマトリクス（0〜23時 4行） -->
-                  <div style="display:flex;flex-direction:column;gap:3px;">
-                    <span style="font-size:8.5px;font-weight:700;color:var(--sub);">時</span>
-                    <div style="display:flex;align-items:center;gap:4px;">
-                      <span style="width:22px;font-size:8.5px;color:var(--sub);font-weight:700;">午前</span>
-                      <div class="mini-time-grid" style="flex:1;gap:3px;">
-                        <span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">0</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">1</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">2</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">3</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">4</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">5</span>
-                      </div>
-                    </div>
-                    <div style="display:flex;align-items:center;gap:4px;">
-                      <span style="width:22px;font-size:8.5px;"></span>
-                      <div class="mini-time-grid" style="flex:1;gap:3px;">
-                        <span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">6</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">7</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">8</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">9</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">10</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">11</span>
-                      </div>
-                    </div>
-                    <div style="display:flex;align-items:center;gap:4px;">
-                      <span style="width:22px;font-size:8.5px;color:var(--sub);font-weight:700;">午後</span>
-                      <div class="mini-time-grid" style="flex:1;gap:3px;">
-                        <span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">12</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">13</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">14</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">15</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">16</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;background:#3b82f6;color:#fff;border-color:transparent;">17</span>
-                      </div>
-                    </div>
-                    <div style="display:flex;align-items:center;gap:4px;">
-                      <span style="width:22px;font-size:8.5px;"></span>
-                      <div class="mini-time-grid" style="flex:1;gap:3px;">
-                        <span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">18</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">19</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">20</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">21</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">22</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">23</span>
-                      </div>
-                    </div>
-                  </div>
-                  <!-- 4. 「分」ダイレクトグリッド（:00〜:55 2行＋−1分/+1分） -->
-                  <div style="display:flex;flex-direction:column;gap:3px;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;">
-                      <span style="font-size:8.5px;font-weight:700;color:var(--sub);">分</span>
-                      <span style="display:inline-flex;gap:4px;font-size:8px;font-weight:700;">
-                        <span style="padding:2px 6px;border-radius:999px;background:var(--surface-2);">−1分</span>
-                        <span style="padding:2px 6px;border-radius:999px;background:var(--surface-2);">+1分</span>
-                      </span>
-                    </div>
-                    <div class="mini-time-grid" style="gap:3px;">
-                      <span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;background:#3b82f6;color:#fff;border-color:transparent;">:00</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:05</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:10</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:15</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:20</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:25</span>
-                      <span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:30</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:35</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:40</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:45</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:50</span><span class="mini-time-cell" style="padding:4px 0;font-size:9.5px;">:55</span>
-                    </div>
-                  </div>
-                  </div>
-                </div>
-
-                <!-- 3. 時間リマインダー -->
-                <div style="background:var(--surface);border-radius:11px;padding:8px 9px;border:1px solid var(--border);display:flex;flex-direction:column;gap:5px;">
-                  <div style="display:flex;align-items:center;justify-content:space-between;">
-                    <span style="display:inline-flex;align-items:center;gap:3.5px;font-size:9px;font-weight:700;color:var(--sub);"><i data-lucide="bell" style="width:10.5px;height:10.5px;"></i>時間リマインダー</span>
-                    <span style="display:inline-flex;gap:3px;font-size:8.5px;font-weight:700;">
-                      <span style="padding:2px 6px;border-radius:5px;background:var(--surface-2);color:var(--sub);">開始</span>
-                      <span style="padding:2px 6px;border-radius:5px;background:var(--mono-bg);color:var(--mono-fg);">終了</span>
-                    </span>
-                  </div>
-                  <div style="display:flex;flex-wrap:wrap;gap:4px;font-size:8.8px;font-weight:700;">
-                    <span style="padding:3px 7px;border-radius:999px;background:var(--surface-2);color:var(--sub);">通知なし</span>
-                    <span style="padding:3px 7px;border-radius:999px;background:var(--surface-2);">時間通り</span>
-                    <span style="padding:3px 7px;border-radius:999px;background:#3b82f6;color:#fff;">10分前</span>
-                    <span style="padding:3px 7px;border-radius:999px;background:var(--surface-2);">30分前</span>
-                    <span style="padding:3px 7px;border-radius:999px;background:var(--surface-2);">1時間前</span>
-                    <span style="padding:3px 7px;border-radius:999px;border:1px dashed var(--border);color:var(--sub);">+カスタム</span>
-                  </div>
-                </div>
-
-                <!-- 4. 繰り返し設定 -->
-                <div style="background:var(--surface);border-radius:11px;padding:8px 9px;border:1px solid var(--border);display:flex;flex-direction:column;gap:5px;">
-                  <div style="display:flex;align-items:center;justify-content:space-between;">
-                    <span style="display:inline-flex;align-items:center;gap:3.5px;font-size:9px;font-weight:700;color:var(--sub);"><i data-lucide="repeat" style="width:10.5px;height:10.5px;"></i>繰り返し</span>
-                    <span style="font-size:8.5px;color:var(--sub);">基準: 終了日</span>
-                  </div>
-                  <div style="display:flex;gap:3.5px;font-size:8.8px;font-weight:700;">
-                    <span style="flex:1;text-align:center;padding:4px 0;border-radius:6px;background:var(--surface-2);">なし</span>
-                    <span style="flex:1;text-align:center;padding:4px 0;border-radius:6px;background:var(--surface-2);">毎日</span>
-                    <span style="flex:1;text-align:center;padding:4px 0;border-radius:6px;background:#3b82f6;color:#fff;">毎週</span>
-                    <span style="flex:1;text-align:center;padding:4px 0;border-radius:6px;background:var(--surface-2);">毎月</span>
-                    <span style="flex:1;text-align:center;padding:4px 0;border-radius:6px;background:var(--surface-2);">毎年</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 下部固定ドック：開始日時・終了日時カード ＋ クイック日付7列 -->
-              <div style="background:var(--surface);border-top:1px solid var(--border);padding:7px 9px;display:flex;flex-direction:column;gap:5.5px;flex-shrink:0;">
-                <div class="mini-2col" style="gap:6px;">
-                  <div class="mini-btn" style="flex-direction:column;align-items:flex-start;gap:1px;padding:5px 7px;">
-                    <span style="font-size:8px;color:var(--sub);">開始日時</span>
-                    <span style="font-size:9.5px;font-variant-numeric:tabular-nums;">12/19(土) 15:30</span>
-                  </div>
-                  <div class="mini-btn" style="flex-direction:column;align-items:flex-start;gap:1px;padding:5px 7px;background:rgba(59,130,246,0.12);border:1.5px solid #3b82f6;">
-                    <span style="font-size:8px;color:#3b82f6;font-weight:800;">終了日時</span>
-                    <span style="font-size:9.5px;font-variant-numeric:tabular-nums;font-weight:800;">12/19(土) 17:00</span>
-                  </div>
-                </div>
-                <div class="mini-qd7" style="font-size:8px;gap:2.5px;">
-                  <span style="background:#3b82f6;color:#fff;padding:4px 1px;">今日</span><span style="padding:4px 1px;">明日</span><span style="padding:4px 1px;">明後日</span><span style="padding:4px 1px;">+1日</span><span style="padding:4px 1px;">来週月</span><span style="padding:4px 1px;">月末</span><span style="padding:4px 1px;">同日</span>
-                </div>
-              </div>
-              <!-- 画面下アクションバー -->
-              <div style="background:var(--surface);border-top:1px solid var(--border);padding:6px 9px 15px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
-                <span class="mini-btn danger" style="padding:4.5px 8px;font-size:9px;">すべてクリア</span>
-                <span style="display:inline-flex;gap:5px;">
-                  <span class="mini-btn" style="padding:4.5px 9px;font-size:9px;">キャンセル</span>
-                  <span class="mini-btn" style="padding:4.5px 12px;font-size:9px;background:#3b82f6;color:#fff;">完了</span>
-                </span>
-              </div>
-              <span class="ios-home-ind"></span>
-            </div>
-            <span class="phone-caption"><i data-lucide="calendar" style="width:12px;height:12px;"></i>日時・ダイレクト時間設定画面</span>
-          </div>
+          <span class="phone-caption"><i data-lucide="smartphone" style="width:12px;height:12px;"></i>実際のアプリと同じ画面で、追加・完了・削除・日時設定・メニュー操作までそのまま試せます</span>
         </div>
       </div>
 
-      <!-- Web版（PCブラウザ）インタラクティブ体験ボード -->
+      <!-- Web版（PCブラウザ）ライブ体験デモ -->
       <div class="spotlight-card" style="margin-top:20px;">
         <div class="spot-head" style="margin-bottom:16px;">
           <span class="spot-label">
             <i data-lucide="monitor" style="width:13px;height:13px;"></i>
-            <span>PC・タブレット対応（Web版体験デモ）</span>
+            <span>PC・タブレット対応（Web版ライブ体験）</span>
           </span>
           <h3>デスクではPCの広い画面で、複数タブを横並び管理</h3>
           <p>
-            iPhoneアプリで作成したアカウントでログインするだけで、複数タブを並列表示できるWeb版をそのまま利用できます。Webでのタスクの操作や設定変更などは、iPhoneアプリとすぐに同期されます（下のボードで検索・タブ切替・タスク追加・完了・削除・カラム間ドラッグ移動・元に戻すを実際に試せます）。
+            iPhoneアプリで作成したアカウントでログインするだけで、複数タブを並列表示できるWeb版をそのまま利用できます。Webでのタスクの操作や設定変更などは、iPhoneアプリとすぐに同期されます（実際のWeb版をそのまま埋め込んでいるため、複数カラム操作・検索・ドラッグ移動・日時設定・メニューカスタマイズ・CSV出力まで自由に試せます）。
           </p>
         </div>
 
-        <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;">
-          <div id="web-demo-board">
-            <!-- Web版 本番ヘッダーバー -->
-            <div style="background:var(--surface);border-bottom:1px solid var(--border);height:42px;padding:0 12px;display:flex;align-items:center;gap:8px;">
-              <span style="display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:999px;background:var(--surface-2);font-size:10.5px;font-weight:700;color:var(--text);white-space:nowrap;flex-shrink:0;">
-                <span style="width:6px;height:6px;border-radius:999px;background:#34c759;"></span>同期:12/20(日) 09:30
-              </span>
-              <div style="flex:1;max-width:190px;min-width:96px;height:26px;padding:0 9px;border-radius:8px;background:var(--surface-2);display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--sub);">
-                <i data-lucide="search" style="width:12px;height:12px;flex-shrink:0;"></i>
-                <input id="wd-search" type="text" placeholder="検索" style="width:100%;min-width:0;border:none;outline:none;background:transparent;color:var(--text);font-size:11px;font-family:inherit;" />
-              </div>
-              <span style="flex:1;"></span>
-              <span style="display:inline-flex;align-items:center;height:26px;border-radius:7px;background:var(--surface-2);overflow:hidden;color:var(--text);flex-shrink:0;">
-                <button id="wd-undo" type="button" class="wd-btn" style="padding:0 7px;height:100%;background:transparent;color:inherit;display:inline-flex;align-items:center;" title="元に戻す" disabled><i data-lucide="undo-2" style="width:12px;height:12px;"></i></button>
-                <span style="width:1px;height:12px;background:var(--border);"></span>
-                <button id="wd-redo" type="button" class="wd-btn" style="padding:0 7px;height:100%;background:transparent;color:inherit;display:inline-flex;align-items:center;" title="やり直す" disabled><i data-lucide="redo-2" style="width:12px;height:12px;"></i></button>
-              </span>
-              <button id="wd-add-list" type="button" class="wd-btn" style="display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 10px;border-radius:7px;background:var(--mono-bg);color:var(--mono-fg);font-size:10.5px;font-weight:700;white-space:nowrap;flex-shrink:0;">＋ リスト追加</button>
-              <button id="wd-toggle-done" type="button" class="wd-btn" style="display:inline-flex;align-items:center;height:26px;padding:0 8px;border-radius:7px;background:var(--surface-2);font-size:10.5px;font-weight:600;color:var(--text);white-space:nowrap;flex-shrink:0;">すべて</button>
-              <button id="wd-density" type="button" class="wd-btn" style="display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 8px;border-radius:7px;background:var(--surface-2);font-size:10.5px;font-weight:700;color:var(--text);white-space:nowrap;flex-shrink:0;">Aa <span id="wd-density-val" style="color:var(--sub);font-weight:500;">65%</span></button>
-              <button id="wd-add-mode" type="button" class="wd-btn" style="display:inline-flex;align-items:center;height:26px;padding:0 8px;border-radius:7px;background:var(--surface-2);font-size:10px;font-weight:600;color:var(--text);white-space:nowrap;flex-shrink:0;">入力: 常時表示</button>
+        <div style="border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,0.10);background:var(--surface);">
+          <div style="height:36px;padding:0 12px;background:var(--surface-2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="width:10px;height:10px;border-radius:999px;background:#ff5f56;"></span>
+              <span style="width:10px;height:10px;border-radius:999px;background:#ffbd2e;"></span>
+              <span style="width:10px;height:10px;border-radius:999px;background:#27c93f;"></span>
+              <span style="margin-left:8px;font-size:11px;font-weight:700;color:var(--sub);">TaskChord Web版（ライブ体験デモ）</span>
             </div>
-
-            <!-- Web版 タブ切替バー -->
-            <div id="wd-tab-bar" style="background:var(--surface);border-bottom:1px solid var(--border);padding:6px 12px;display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;flex-wrap:wrap;"></div>
-
-            <!-- Web版 複数カラム並列ボード -->
-            <div id="wd-columns" style="padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;"></div>
+            <button type="button" class="c-pill" onclick="resetDesktopDemo()" style="padding:3px 9px;font-size:11px;display:inline-flex;align-items:center;gap:4px;">
+              <i data-lucide="rotate-ccw" style="width:11px;height:11px;"></i><span>リセット</span>
+            </button>
           </div>
+          <iframe id="lp-desktop-demo" title="TaskChord Web版ライブ体験" style="width:100%;height:560px;border:none;display:block;background:var(--bg);" loading="lazy"></iframe>
         </div>
       </div>
 
@@ -3588,360 +3175,63 @@
         : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
       btn.title = isDark ? 'ライトモードに切替' : 'ダークモードに切替';
     }
+    function syncDemoIframesTheme(theme) {
+      ["lp-iphone-demo", "lp-desktop-demo"].forEach(id => {
+        const fr = document.getElementById(id);
+        if (fr && fr.contentWindow) {
+          fr.contentWindow.postMessage({ type: "lp-theme", theme }, "*");
+        }
+      });
+    }
     function toggleLpTheme() {
-      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-      const next = cur === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      try { localStorage.setItem('taskchord_lp_theme', next); } catch (e) {}
+      const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      const next = cur === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("taskchord_lp_theme", next); } catch (e) {}
       syncLpThemeIcon();
+      syncDemoIframesTheme(next);
     }
     syncLpThemeIcon();
 
-    // こだわりのWeb版インタラクティブ体験ボード
-    (function initWebDemoBoard() {
-      const tabBar = document.getElementById('wd-tab-bar');
-      const colsEl = document.getElementById('wd-columns');
-      if (!tabBar || !colsEl) return;
-
-      const palette = ['#007aff', '#34c759', '#af52de', '#f59e0b', '#ec4899', '#06b6d4'];
-      let state = {
-        activeFilter: 'all',
-        hideDone: false,
-        density: 65,
-        alwaysAdd: true,
-        query: '',
-        lists: [
-          {
-            id: 'w1', title: '仕事', color: '#007aff',
-            tasks: [
-              { id: 't1', text: '企画書の最終レビュー', done: false, badge: '12/20 17:00', overdue: true, subs: [{ id: 's1', text: '数値グラフを更新', done: true }] },
-              { id: 't2', text: '週次定例ミーティング', done: false, badge: '↻ 12/21 10:00', subs: [] },
-              { id: 't3', text: '提案資料の送付', done: false, badge: '12/22(火)', subs: [] }
-            ]
-          },
-          {
-            id: 'w2', title: 'プライベート', color: '#34c759',
-            tasks: [
-              { id: 't4', text: '美容室の予約', done: false, badge: '12/23(水)', subs: [] },
-              { id: 't5', text: '旅行の持ち物リスト', done: false, badge: '0/2', subs: [{ id: 's2', text: 'パスポート確認', done: false }, { id: 's3', text: '充電器', done: false }] },
-              { id: 't6', text: '日用品の注文', done: true, badge: '', subs: [] }
-            ]
-          },
-          {
-            id: 'w3', title: '開発', color: '#af52de',
-            tasks: [
-              { id: 't7', text: 'App Store申請準備', done: false, badge: '12/24(木)', subs: [] },
-              { id: 't8', text: '動作テストの確認', done: false, badge: '', subs: [] },
-              { id: 't9', text: 'CSV出力の実装', done: true, badge: '', subs: [] }
-            ]
-          }
-        ]
-      };
-      let undoStack = [];
-      let redoStack = [];
-      let dragCtx = null;
-
-      const cloneLists = () => JSON.parse(JSON.stringify(state.lists));
-      function pushUndo() {
-        undoStack.push(cloneLists());
-        if (undoStack.length > 25) undoStack.shift();
-        redoStack = [];
-        syncUndoBtns();
-      }
-      function syncUndoBtns() {
-        const u = document.getElementById('wd-undo');
-        const r = document.getElementById('wd-redo');
-        if (u) u.disabled = undoStack.length === 0;
-        if (r) r.disabled = redoStack.length === 0;
-      }
-      function esc(s) {
-        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-      }
-
-      function render() {
-        syncUndoBtns();
-        const f = state.activeFilter;
-        const tabBtn = (id, label, dotColor) => {
-          const on = f === id;
-          return `<button type="button" class="wd-btn" data-wd-filter="${id}" style="padding:4px 10px;border-radius:8px;background:${on ? 'var(--mono-bg)' : 'var(--surface-2)'};color:${on ? 'var(--mono-fg)' : 'var(--text)'};display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;">${dotColor ? `<span style="width:6px;height:6px;border-radius:999px;background:${dotColor};"></span>` : ''}${esc(label)}</button>`;
-        };
-        tabBar.innerHTML =
-          tabBtn('all', '全タブ', null) +
-          state.lists.map(l => tabBtn(l.id, l.title, l.color)).join('') +
-          '<span style="width:1px;height:14px;background:var(--border);margin:0 2px;"></span>' +
-          tabBtn('__overdue__', '期限切れ', '#ff3b30');
-
-        const visibleLists = f === 'all' || f === '__overdue__'
-          ? state.lists
-          : state.lists.filter(l => l.id === f);
-
-        colsEl.style.gridTemplateColumns = visibleLists.length === 1 ? '1fr' : `repeat(${Math.min(3, visibleLists.length)}, 1fr)`;
-        const fs = state.density === 50 ? '10.5px' : (state.density === 85 ? '12.5px' : '11.5px');
-        const py = state.density === 50 ? '5px' : (state.density === 85 ? '9px' : '7px');
-        const q = state.query.trim().toLowerCase();
-
-        colsEl.innerHTML = visibleLists.map(list => {
-          const doneCnt = list.tasks.filter(t => t.done).length;
-          const filtered = list.tasks.filter(t => {
-            if (state.hideDone && t.done) return false;
-            if (f === '__overdue__' && !t.overdue) return false;
-            if (q) {
-              const hitParent = t.text.toLowerCase().includes(q);
-              const hitSub = (t.subs || []).some(s => s.text.toLowerCase().includes(q));
-              if (!hitParent && !hitSub) return false;
-            }
-            return true;
-          });
-          const rowsHtml = filtered.map(t => {
-            const subsHtml = (t.subs || []).map(s => `
-              <div style="padding:4px 10px 4px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:5px;color:${s.done ? 'var(--tert)' : 'var(--sub)'};font-size:10.5px;">
-                <span style="display:inline-flex;align-items:center;gap:5px;min-width:0;">
-                  <span>↳</span>
-                  <button type="button" class="wd-btn" data-wd-subchk="${list.id}|${t.id}|${s.id}" style="width:12px;height:12px;border-radius:3px;${s.done ? `background:${list.color};color:#fff;` : 'border:1.5px solid var(--tert);background:transparent;'}display:inline-flex;align-items:center;justify-content:center;font-size:8px;flex-shrink:0;">${s.done ? '✓' : ''}</button>
-                  <span style="${s.done ? 'text-decoration:line-through;' : ''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.text)}</span>
-                </span>
-                <button type="button" class="wd-btn" data-wd-subdel="${list.id}|${t.id}|${s.id}" style="background:transparent;color:var(--tert);font-size:11px;padding:0 2px;">×</button>
-              </div>
-            `).join('');
-            return `
-              <div draggable="true" data-wd-task="${list.id}|${t.id}" style="padding:${py} 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:grab;color:${t.done ? 'var(--tert)' : 'var(--text)'};">
-                <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1;">
-                  <button type="button" class="wd-btn" data-wd-chk="${list.id}|${t.id}" style="width:14px;height:14px;border-radius:4px;${t.done ? `background:${list.color};color:#fff;` : 'border:1.5px solid var(--tert);background:transparent;'}display:inline-flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0;">${t.done ? '✓' : ''}</button>
-                  <span contenteditable="true" data-wd-edit="${list.id}|${t.id}" style="outline:none;${t.done ? 'text-decoration:line-through;' : ''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.text)}</span>
-                </span>
-                <span style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">
-                  ${t.badge ? `<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:5px;${t.overdue ? 'background:rgba(255,59,48,0.14);color:#ff3b30;' : 'background:var(--surface-2);color:var(--sub);'}white-space:nowrap;">${esc(t.badge)}</span>` : ''}
-                  <button type="button" class="wd-btn" data-wd-addsub="${list.id}|${t.id}" style="background:transparent;color:var(--tert);font-size:10px;padding:0 2px;" title="子タスク追加">↳</button>
-                  <button type="button" class="wd-btn" data-wd-del="${list.id}|${t.id}" style="background:transparent;color:var(--tert);font-size:11px;padding:0 2px;" title="削除">×</button>
-                </span>
-              </div>
-              ${subsHtml}
-            `;
-          }).join('') || `<div style="padding:14px 10px;text-align:center;font-size:10.5px;color:var(--tert);">該当するタスクはありません</div>`;
-
-          const addFooter = state.alwaysAdd ? `
-            <div style="padding:6px 8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:4px;background:var(--surface);">
-              <div style="display:flex;gap:4px;align-items:center;">
-                <input type="text" data-wd-input="${list.id}" placeholder="新しいタスクを入力..." style="flex:1;min-width:0;height:23px;border-radius:6px;background:var(--surface-2);padding:0 7px;border:none;outline:none;font-size:10px;color:var(--text);font-family:inherit;" />
-                <button type="button" class="wd-btn" data-wd-submit="${list.id}" style="height:23px;padding:0 8px;border-radius:6px;background:var(--mono-bg);color:var(--mono-fg);font-size:9.5px;font-weight:700;">追加</button>
-              </div>
-              <div style="display:flex;gap:4px;align-items:center;font-size:8.5px;color:var(--tert);">
-                <span style="flex:1;height:19px;border-radius:5px;background:var(--surface-2);padding:0 5px;display:inline-flex;align-items:center;white-space:nowrap;">開始: 未設定</span>
-                <span style="flex:1;height:19px;border-radius:5px;background:var(--surface-2);padding:0 5px;display:inline-flex;align-items:center;white-space:nowrap;">終了: 未設定</span>
-              </div>
-            </div>
-          ` : `
-            <div style="padding:6px 8px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;background:var(--surface);">
-              <button type="button" class="wd-btn" data-wd-quickfab="${list.id}" style="width:26px;height:26px;border-radius:999px;background:var(--mono-bg);color:var(--mono-fg);font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;">＋</button>
-            </div>
-          `;
-
-          return `
-            <div data-wd-col="${list.id}" style="background:var(--surface);border-radius:14px;border:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;">
-              <div style="padding:9px 11px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
-                <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:${list.color};">
-                  <span style="width:8px;height:8px;border-radius:999px;background:${list.color};"></span>${esc(list.title)}
-                  <span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--mono-bg);color:var(--mono-fg);">${doneCnt}/${list.tasks.length}</span>
-                </span>
-                <span style="color:var(--tert);font-size:12px;font-weight:700;">⋯</span>
-              </div>
-              <div style="padding:2px 0;font-size:${fs};flex:1;">${rowsHtml}</div>
-              ${addFooter}
-            </div>
-          `;
-        }).join('');
-      }
-
-      function addTaskToList(listId, text) {
-        const v = (text || '').trim();
-        if (!v) return;
-        const l = state.lists.find(x => x.id === listId);
-        if (!l) return;
-        pushUndo();
-        l.tasks.push({ id: 't' + Date.now() + Math.random(), text: v, done: false, badge: '', subs: [] });
-        render();
-      }
-
-      document.getElementById('wd-search')?.addEventListener('input', (e) => { state.query = e.target.value; render(); });
-      document.getElementById('wd-undo')?.addEventListener('click', () => {
-        if (!undoStack.length) return;
-        redoStack.push(cloneLists());
-        state.lists = undoStack.pop();
-        render();
-      });
-      document.getElementById('wd-redo')?.addEventListener('click', () => {
-        if (!redoStack.length) return;
-        undoStack.push(cloneLists());
-        state.lists = redoStack.pop();
-        render();
-      });
-      document.getElementById('wd-toggle-done')?.addEventListener('click', (e) => {
-        state.hideDone = !state.hideDone;
-        e.currentTarget.textContent = state.hideDone ? '未完了のみ' : 'すべて';
-        render();
-      });
-      document.getElementById('wd-density')?.addEventListener('click', () => {
-        state.density = state.density === 65 ? 85 : (state.density === 85 ? 50 : 65);
-        const el = document.getElementById('wd-density-val');
-        if (el) el.textContent = `${state.density}%`;
-        render();
-      });
-      document.getElementById('wd-add-mode')?.addEventListener('click', (e) => {
-        state.alwaysAdd = !state.alwaysAdd;
-        e.currentTarget.textContent = state.alwaysAdd ? '入力: 常時表示' : '+で追加表示';
-        render();
-      });
-      document.getElementById('wd-add-list')?.addEventListener('click', () => {
-        const name = prompt('新しいタブ名を入力してください', `プロジェクト${state.lists.length + 1}`);
-        if (!name || !name.trim()) return;
-        pushUndo();
-        state.lists.push({ id: 'w' + Date.now(), title: name.trim(), color: palette[state.lists.length % palette.length], tasks: [] });
-        render();
-      });
-
-      tabBar.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-wd-filter]');
-        if (!btn) return;
-        state.activeFilter = btn.getAttribute('data-wd-filter');
-        render();
-      });
-
-      colsEl.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && e.target.matches('[data-wd-input]')) {
-          e.preventDefault();
-          addTaskToList(e.target.getAttribute('data-wd-input'), e.target.value);
-        }
-      });
-      colsEl.addEventListener('blur', (e) => {
-        if (e.target.matches('[data-wd-edit]')) {
-          const [lid, tid] = e.target.getAttribute('data-wd-edit').split('|');
-          const t = state.lists.find(x => x.id === lid)?.tasks.find(y => y.id === tid);
-          if (t && e.target.textContent.trim()) t.text = e.target.textContent.trim();
-        }
-      }, true);
-
-      colsEl.addEventListener('click', (e) => {
-        const subBtn = e.target.closest('[data-wd-submit]');
-        if (subBtn) {
-          const lid = subBtn.getAttribute('data-wd-submit');
-          const inp = colsEl.querySelector(`[data-wd-input="${lid}"]`);
-          addTaskToList(lid, inp?.value);
-          return;
-        }
-        const fab = e.target.closest('[data-wd-quickfab]');
-        if (fab) {
-          const lid = fab.getAttribute('data-wd-quickfab');
-          const txt = prompt('新しいタスクを入力してください');
-          if (txt) addTaskToList(lid, txt);
-          return;
-        }
-        const chk = e.target.closest('[data-wd-chk]');
-        if (chk) {
-          const [lid, tid] = chk.getAttribute('data-wd-chk').split('|');
-          const t = state.lists.find(x => x.id === lid)?.tasks.find(y => y.id === tid);
-          if (t) { pushUndo(); t.done = !t.done; render(); }
-          return;
-        }
-        const del = e.target.closest('[data-wd-del]');
-        if (del) {
-          const [lid, tid] = del.getAttribute('data-wd-del').split('|');
-          const l = state.lists.find(x => x.id === lid);
-          if (l) { pushUndo(); l.tasks = l.tasks.filter(y => y.id !== tid); render(); }
-          return;
-        }
-        const addSub = e.target.closest('[data-wd-addsub]');
-        if (addSub) {
-          const [lid, tid] = addSub.getAttribute('data-wd-addsub').split('|');
-          const t = state.lists.find(x => x.id === lid)?.tasks.find(y => y.id === tid);
-          if (t) { pushUndo(); t.subs = t.subs || []; t.subs.push({ id: 's' + Date.now(), text: '新しい子タスク', done: false }); render(); }
-          return;
-        }
-        const sChk = e.target.closest('[data-wd-subchk]');
-        if (sChk) {
-          const [lid, tid, sid] = sChk.getAttribute('data-wd-subchk').split('|');
-          const s = state.lists.find(x => x.id === lid)?.tasks.find(y => y.id === tid)?.subs?.find(z => z.id === sid);
-          if (s) { pushUndo(); s.done = !s.done; render(); }
-          return;
-        }
-        const sDel = e.target.closest('[data-wd-subdel]');
-        if (sDel) {
-          const [lid, tid, sid] = sDel.getAttribute('data-wd-subdel').split('|');
-          const t = state.lists.find(x => x.id === lid)?.tasks.find(y => y.id === tid);
-          if (t) { pushUndo(); t.subs = (t.subs || []).filter(z => z.id !== sid); render(); }
-        }
-      });
-
-      colsEl.addEventListener('dragstart', (e) => {
-        const row = e.target.closest('[data-wd-task]');
-        if (!row) return;
-        const [lid, tid] = row.getAttribute('data-wd-task').split('|');
-        dragCtx = { lid, tid };
-        e.dataTransfer.effectAllowed = 'move';
-        e.dataTransfer.setData('text/plain', tid);
-      });
-      colsEl.addEventListener('dragover', (e) => {
-        if (!dragCtx) return;
-        const row = e.target.closest('[data-wd-task]');
-        const col = e.target.closest('[data-wd-col]');
-        if (!row && !col) return;
-        e.preventDefault();
-        colsEl.querySelectorAll('.wd-row-dragover,.wd-col-dragover').forEach(el => el.classList.remove('wd-row-dragover', 'wd-col-dragover'));
-        if (row) row.classList.add('wd-row-dragover');
-        else if (col) col.classList.add('wd-col-dragover');
-      });
-      colsEl.addEventListener('drop', (e) => {
-        if (!dragCtx) return;
-        e.preventDefault();
-        const row = e.target.closest('[data-wd-task]');
-        const col = e.target.closest('[data-wd-col]');
-        const srcList = state.lists.find(x => x.id === dragCtx.lid);
-        if (!srcList) return;
-        const srcIdx = srcList.tasks.findIndex(y => y.id === dragCtx.tid);
-        if (srcIdx < 0) return;
-
-        if (row) {
-          const [dstLid, dstTid] = row.getAttribute('data-wd-task').split('|');
-          if (dstLid === dragCtx.lid && dstTid === dragCtx.tid) return;
-          const dstList = state.lists.find(x => x.id === dstLid);
-          if (!dstList) return;
-          pushUndo();
-          const [moved] = srcList.tasks.splice(srcIdx, 1);
-          const dstIdx = dstList.tasks.findIndex(y => y.id === dstTid);
-          dstList.tasks.splice(dstIdx >= 0 ? dstIdx : dstList.tasks.length, 0, moved);
-          render();
-        } else if (col) {
-          const dstLid = col.getAttribute('data-wd-col');
-          const dstList = state.lists.find(x => x.id === dstLid);
-          if (!dstList) return;
-          pushUndo();
-          const [moved] = srcList.tasks.splice(srcIdx, 1);
-          dstList.tasks.push(moved);
-          render();
-        }
-        dragCtx = null;
-      });
-      colsEl.addEventListener('dragend', () => {
-        dragCtx = null;
-        colsEl.querySelectorAll('.wd-row-dragover,.wd-col-dragover').forEach(el => el.classList.remove('wd-row-dragover', 'wd-col-dragover'));
-      });
-
-      render();
+    (function initLiveDemoIframes() {
+      const theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      const iphone = document.getElementById("lp-iphone-demo");
+      const desktop = document.getElementById("lp-desktop-demo");
+      if (iphone) iphone.src = `/app?demo=1&scene=work&theme=${theme}`;
+      if (desktop) desktop.src = `/app?demo=1&scene=desktop&theme=${theme}`;
     })();
-    function toggleTocPopover(force) {
-      const pop = document.getElementById('mobile-toc-popover');
-      if (!pop) return;
-      const open = typeof force === 'boolean' ? force : !pop.classList.contains('open');
-      pop.classList.toggle('open', open);
-      const btn = document.querySelector('.mbar-btn.toc');
-      if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+
+    function switchIphoneDemoScene(scene, idx) {
+      document.querySelectorAll("#spotlight-pills .c-pill").forEach((btn, i) => {
+        btn.classList.toggle("active", i === idx);
+      });
+      const fr = document.getElementById("lp-iphone-demo");
+      if (fr && fr.contentWindow) {
+        fr.contentWindow.postMessage({ type: "demo-scene", scene }, "*");
+      }
     }
-    document.addEventListener('click', () => toggleTocPopover(false));
+    function resetDesktopDemo() {
+      const fr = document.getElementById("lp-desktop-demo");
+      if (fr && fr.contentWindow) {
+        fr.contentWindow.postMessage({ type: "demo-scene", scene: "reset" }, "*");
+      }
+    }
+
+    function toggleTocPopover(force) {
+      const pop = document.getElementById("mobile-toc-popover");
+      if (!pop) return;
+      const open = typeof force === "boolean" ? force : !pop.classList.contains("open");
+      pop.classList.toggle("open", open);
+      const btn = document.querySelector(".mbar-btn.toc");
+      if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    document.addEventListener("click", () => toggleTocPopover(false));
 
     // Scroll spy for Desktop & Mobile TOC active highlight
     (function bindTocScrollSpy() {
-      const ids = ['top', 'features', 'all-features', 'pricing', 'workflow', 'download'];
+      const ids = ["top", "features", "all-features", "pricing", "workflow", "download"];
       const sections = ids.map(id => document.getElementById(id)).filter(Boolean);
-      const links = Array.from(document.querySelectorAll('[data-toc-target]'));
+      const links = Array.from(document.querySelectorAll("[data-toc-target]"));
       if (!sections.length || !links.length) return;
       let ticking = false;
       function updateActive() {
@@ -3954,360 +3244,15 @@
         if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40) {
           current = sections[sections.length - 1].id;
         }
-        links.forEach(a => a.classList.toggle('active', a.getAttribute('data-toc-target') === current));
+        links.forEach(a => a.classList.toggle("active", a.getAttribute("data-toc-target") === current));
       }
-      window.addEventListener('scroll', () => {
+      window.addEventListener("scroll", () => {
         if (!ticking) {
           ticking = true;
           requestAnimationFrame(updateActive);
         }
       }, { passive: true });
       updateActive();
-    })();
-    let currentSpotIdx = 0;
-    function updateSpotPills(idx) {
-      currentSpotIdx = Math.max(0, Math.min(3, idx));
-      document.querySelectorAll('#spotlight-pills .c-pill').forEach((btn, i) => {
-        btn.classList.toggle('active', i === currentSpotIdx);
-      });
-    }
-    function scrollSpotlightPhone(idx) {
-      const wrap = document.getElementById('spotlight-carousel');
-      if (!wrap) return;
-      const units = wrap.querySelectorAll('.phone-unit');
-      const target = units[idx];
-      if (!target) return;
-      updateSpotPills(idx);
-      const left = target.offsetLeft - Math.max(0, (wrap.clientWidth - target.clientWidth) / 2);
-      wrap.scrollTo({ left, behavior: 'smooth' });
-    }
-    function stepSpotlightPhone(delta) {
-      scrollSpotlightPhone(Math.max(0, Math.min(3, currentSpotIdx + delta)));
-    }
-    (function bindSpotlightScroll() {
-      const wrap = document.getElementById('spotlight-carousel');
-      if (!wrap) return;
-      let timer = null;
-      wrap.addEventListener('scroll', () => {
-        clearTimeout(timer);
-        timer = setTimeout(() => {
-          const units = Array.from(wrap.querySelectorAll('.phone-unit'));
-          const center = wrap.scrollLeft + wrap.clientWidth / 2;
-          let bestIdx = 0, bestDist = Infinity;
-          units.forEach((u, i) => {
-            const dist = Math.abs((u.offsetLeft + u.clientWidth / 2) - center);
-            if (dist < bestDist) { bestDist = dist; bestIdx = i; }
-          });
-          updateSpotPills(bestIdx);
-        }, 80);
-      });
-    })();
-
-    // スポットライトiPhoneモックアップを実際に触って体感できるインタラクティブデモ（追加・完了・削除・元に戻す・ドラッグ移動対応）
-    (function bindInteractivePhoneDemos() {
-      const wrap = document.getElementById('spotlight-carousel');
-      if (!wrap) return;
-
-      const svgCheck = '<svg width="8.5" height="8.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-      const svgSub = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></svg>';
-      const svgX = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
-      const svgCal = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
-
-      function updatePhoneCounts(phone) {
-        if (!phone) return;
-        const body = phone.querySelector('.ios-list-body');
-        if (!body) return;
-        const parents = Array.from(body.querySelectorAll(':scope > .m-row:not(.sub)'));
-        const doneCount = parents.filter(r => r.querySelector('.m-check')?.classList.contains('done')).length;
-        const cntEl = phone.querySelector('.ios-list-head .m-count');
-        if (cntEl) cntEl.textContent = `${doneCount}/${parents.length}`;
-      }
-
-      function getSubRowsOf(parentRow) {
-        const subs = [];
-        let next = parentRow?.nextElementSibling;
-        while (next && next.classList.contains('sub')) {
-          subs.push(next);
-          next = next.nextElementSibling;
-        }
-        return subs;
-      }
-
-      function showDemoToast(body, msg, onUndo) {
-        if (!body) return;
-        body.querySelectorAll('.ios-demo-toast').forEach(t => t.remove());
-        const toast = document.createElement('div');
-        toast.className = 'ios-demo-toast';
-        const span = document.createElement('span');
-        span.textContent = msg;
-        toast.appendChild(span);
-        if (onUndo) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.textContent = '元に戻す';
-          btn.onclick = (ev) => {
-            ev.stopPropagation();
-            onUndo();
-            toast.remove();
-          };
-          toast.appendChild(btn);
-        }
-        body.appendChild(toast);
-        setTimeout(() => toast.remove(), 3500);
-      }
-
-      function createParentRow(text) {
-        const row = document.createElement('div');
-        row.className = 'm-row';
-        row.setAttribute('draggable', 'true');
-        row.innerHTML = `<div class="m-left"><span class="m-check"></span><span class="txt" contenteditable="true"></span></div>
-          <div class="m-right">
-            <span class="demo-act-btn" data-demo-addsub title="子タスク追加">${svgSub}</span>
-            <span class="demo-act-btn" data-demo-del title="削除">${svgX}</span>
-          </div>`;
-        row.querySelector('.txt').textContent = text;
-        return row;
-      }
-
-      function createSubRow(text) {
-        const row = document.createElement('div');
-        row.className = 'm-row sub';
-        row.innerHTML = `<div class="m-left"><span style="color:var(--tert);display:inline-flex;">${svgSub}</span><span class="m-check sub"></span><span class="txt" contenteditable="true"></span></div>
-          <div class="m-right">
-            <span style="opacity:0.6;display:inline-flex;">${svgCal}</span>
-            <span class="demo-act-btn" data-demo-del title="削除">${svgX}</span>
-          </div>`;
-        row.querySelector('.txt').textContent = text;
-        return row;
-      }
-
-      function submitPhoneInput(phone, addBar) {
-        const inp = addBar?.querySelector('input.ios-add-input');
-        const body = phone?.querySelector('.ios-list-body');
-        if (!inp || !body) return;
-        const val = inp.value.trim();
-        if (!val) { inp.focus(); return; }
-        const newRow = createParentRow(val);
-        const fab = body.querySelector('.ios-fab');
-        if (fab) body.insertBefore(newRow, fab);
-        else body.appendChild(newRow);
-        inp.value = '';
-        updatePhoneCounts(phone);
-        showDemoToast(body, 'タスクを追加しました', () => {
-          newRow.remove();
-          updatePhoneCounts(phone);
-        });
-      }
-
-      // Enterキーでタスク追加
-      wrap.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && e.target.matches('input.ios-add-input')) {
-          e.preventDefault();
-          const phone = e.target.closest('.iphone-frame');
-          const addBar = e.target.closest('.ios-inline-add');
-          submitPhoneInput(phone, addBar);
-        }
-      });
-
-      // HTML5 ドラッグ＆ドロップで親タスク（子タスク同伴）を並べ替え
-      let draggedRow = null;
-      wrap.addEventListener('dragstart', (e) => {
-        const row = e.target.closest('.m-row[draggable="true"]');
-        if (!row) return;
-        draggedRow = row;
-        row.classList.add('demo-dragging');
-        e.dataTransfer.effectAllowed = 'move';
-        e.dataTransfer.setData('text/plain', 'demo-row');
-      });
-      wrap.addEventListener('dragover', (e) => {
-        if (!draggedRow) return;
-        const target = e.target.closest('.m-row:not(.sub)');
-        if (!target || target === draggedRow || target.parentElement !== draggedRow.parentElement) return;
-        e.preventDefault();
-        target.parentElement.querySelectorAll('.demo-drop-above').forEach(el => el.classList.remove('demo-drop-above'));
-        target.classList.add('demo-drop-above');
-      });
-      wrap.addEventListener('drop', (e) => {
-        if (!draggedRow) return;
-        const target = e.target.closest('.m-row:not(.sub)');
-        if (!target || target === draggedRow || target.parentElement !== draggedRow.parentElement) return;
-        e.preventDefault();
-        const body = draggedRow.parentElement;
-        const subs = getSubRowsOf(draggedRow);
-        body.insertBefore(draggedRow, target);
-        let anchor = draggedRow;
-        subs.forEach(s => {
-          anchor.after(s);
-          anchor = s;
-        });
-        body.querySelectorAll('.demo-drop-above').forEach(el => el.classList.remove('demo-drop-above'));
-        showDemoToast(body, 'タスクを移動しました');
-      });
-      wrap.addEventListener('dragend', () => {
-        if (draggedRow) draggedRow.classList.remove('demo-dragging');
-        wrap.querySelectorAll('.demo-drop-above').forEach(el => el.classList.remove('demo-drop-above'));
-        draggedRow = null;
-      });
-
-      wrap.addEventListener('click', (e) => {
-        const phone = e.target.closest('.iphone-frame');
-
-        // 0a. 「追加」ボタン
-        const addBtn = e.target.closest('.ios-add-submit');
-        if (addBtn) {
-          submitPhoneInput(phone, addBtn.closest('.ios-inline-add'));
-          return;
-        }
-        // 0b. 「↳+」ボタン（最後の親タスクに子タスク追加）
-        const addSubTop = e.target.closest('.ios-add-subbtn');
-        if (addSubTop && phone) {
-          const body = phone.querySelector('.ios-list-body');
-          const parents = body?.querySelectorAll(':scope > .m-row:not(.sub)');
-          const lastParent = parents && parents[parents.length - 1];
-          if (lastParent) {
-            const subs = getSubRowsOf(lastParent);
-            const subRow = createSubRow('新しい子タスク');
-            (subs.length ? subs[subs.length - 1] : lastParent).after(subRow);
-            subRow.querySelector('.txt')?.focus();
-          }
-          return;
-        }
-        // 0c. 入力欄「×」ボタン
-        const closeAdd = e.target.closest('.ios-add-close');
-        if (closeAdd) {
-          const bar = closeAdd.closest('.ios-inline-add');
-          const inp = bar?.querySelector('input.ios-add-input');
-          if (inp) inp.value = '';
-          if (bar?.classList.contains('demo-fab-addbar')) {
-            bar.style.display = 'none';
-            const fab = phone?.querySelector('.ios-fab');
-            if (fab) fab.style.display = '';
-          }
-          return;
-        }
-        // 0d. Phone 2 のフローティング「＋」ボタン
-        const fabBtn = e.target.closest('.ios-fab');
-        if (fabBtn && phone) {
-          const bar = phone.querySelector('.demo-fab-addbar');
-          if (bar) {
-            bar.style.display = '';
-            fabBtn.style.display = 'none';
-            bar.querySelector('input.ios-add-input')?.focus();
-          }
-          return;
-        }
-        // 0e. 行の子タスク追加ボタン
-        const rowAddSub = e.target.closest('[data-demo-addsub]');
-        if (rowAddSub) {
-          const parentRow = rowAddSub.closest('.m-row');
-          const subs = getSubRowsOf(parentRow);
-          const subRow = createSubRow('新しい子タスク');
-          (subs.length ? subs[subs.length - 1] : parentRow).after(subRow);
-          subRow.querySelector('.txt')?.focus();
-          return;
-        }
-        // 0f. 行の削除ボタン（元に戻す対応）
-        const rowDel = e.target.closest('[data-demo-del]');
-        if (rowDel && phone) {
-          const row = rowDel.closest('.m-row');
-          const body = row?.parentElement;
-          if (!row || !body) return;
-          const isSub = row.classList.contains('sub');
-          const subs = isSub ? [] : getSubRowsOf(row);
-          const nextSibling = (subs.length ? subs[subs.length - 1] : row).nextElementSibling;
-          row.remove();
-          subs.forEach(s => s.remove());
-          updatePhoneCounts(phone);
-          showDemoToast(body, 'タスクを削除しました', () => {
-            if (nextSibling && nextSibling.parentElement === body) {
-              body.insertBefore(row, nextSibling);
-            } else {
-              const fab = body.querySelector('.ios-fab');
-              if (fab) body.insertBefore(row, fab);
-              else body.appendChild(row);
-            }
-            let anchor = row;
-            subs.forEach(s => { anchor.after(s); anchor = s; });
-            updatePhoneCounts(phone);
-          });
-          return;
-        }
-
-        // 1. タスクのチェックボックス切替
-        const chk = e.target.closest('.m-check');
-        if (chk) {
-          const isDone = chk.classList.toggle('done');
-          chk.innerHTML = isDone ? svgCheck : '';
-          const txt = chk.parentElement?.querySelector('.txt');
-          if (txt) {
-            txt.style.textDecoration = isDone ? 'line-through' : '';
-            txt.style.color = isDone ? 'var(--tert)' : '';
-          }
-          updatePhoneCounts(phone);
-          return;
-        }
-        // 2. 子タスク開閉ピル
-        const subPill = e.target.closest('.m-sub-pill');
-        if (subPill) {
-          const isClosed = subPill.classList.toggle('closed');
-          subPill.classList.toggle('open', !isClosed);
-          const row = subPill.closest('.m-row');
-          getSubRowsOf(row).forEach(s => { s.style.display = isClosed ? 'none' : ''; });
-          return;
-        }
-        // 3. 「⋯」メニュー内の2列/3列選択ボタン
-        const miniBtn = e.target.closest('.mini-2col > .mini-btn, .mini-3col > .mini-btn');
-        if (miniBtn && !miniBtn.classList.contains('danger')) {
-          const group = miniBtn.parentElement;
-          group.querySelectorAll(':scope > .mini-btn').forEach(b => {
-            b.classList.remove('on');
-            if (group.classList.contains('mini-3col')) b.classList.add('white');
-          });
-          miniBtn.classList.add('on');
-          miniBtn.classList.remove('white');
-          return;
-        }
-        // 4. カレンダー日付の選択
-        const calDay = e.target.closest('.mini-cal-day:not(.muted)');
-        if (calDay) {
-          const grid = calDay.parentElement;
-          grid.querySelectorAll('.mini-cal-day.sel').forEach(d => {
-            d.classList.remove('sel');
-            d.style.background = '';
-            d.style.color = '';
-          });
-          calDay.classList.add('sel');
-          calDay.style.background = '#3b82f6';
-          calDay.style.color = '#fff';
-          return;
-        }
-        // 5. 時間マトリクス（時・分）の選択
-        const tCell = e.target.closest('.mini-time-cell');
-        if (tCell) {
-          const section = tCell.closest('.mini-time-grid')?.parentElement?.parentElement;
-          if (section) {
-            section.querySelectorAll('.mini-time-cell').forEach(c => {
-              c.style.background = '';
-              c.style.color = '';
-              c.style.borderColor = '';
-            });
-          }
-          tCell.style.background = '#3b82f6';
-          tCell.style.color = '#fff';
-          tCell.style.borderColor = 'transparent';
-          return;
-        }
-        // 6. クイック日付7列
-        const qd = e.target.closest('.mini-qd7 > span');
-        if (qd) {
-          qd.parentElement.querySelectorAll(':scope > span').forEach(s => {
-            s.style.background = '';
-            s.style.color = '';
-          });
-          qd.style.background = '#3b82f6';
-          qd.style.color = '#fff';
-        }
-      });
     })();
   </script>
 </body>

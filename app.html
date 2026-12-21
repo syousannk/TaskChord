@@ -1525,6 +1525,8 @@
   <script>
     const LOCAL_STORAGE_KEY = 'bookmarks_canvas_data_v2';
     const PREFS_KEY = 'taskchord_web_prefs_v2';
+    const DEMO_PARAMS = new URLSearchParams(location.search);
+    const IS_DEMO_MODE = DEMO_PARAMS.get('demo') === '1';
 
     const PALETTE = [
       { id: 'indigo', name: 'インディゴ', hex: '#6366f1' }, { id: 'blue', name: 'ブルー', hex: '#3b82f6' },
@@ -2068,9 +2070,14 @@
       showToast(`「${summary}」をやり直しました`, 'info');
     }
 
-    function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch (e) {} }
+    function savePrefs() {
+      if (IS_DEMO_MODE) return;
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch (e) {}
+    }
     function loadPrefs() {
-      try { const raw = localStorage.getItem(PREFS_KEY); if (raw) state.prefs = { ...state.prefs, ...JSON.parse(raw) }; } catch (e) {}
+      if (!IS_DEMO_MODE) {
+        try { const raw = localStorage.getItem(PREFS_KEY); if (raw) state.prefs = { ...state.prefs, ...JSON.parse(raw) }; } catch (e) {}
+      }
       applyAppearance();
     }
     function applyAppearance() {
@@ -2177,6 +2184,7 @@
       };
     }
     function persistData() {
+      if (IS_DEMO_MODE) return;
       const payload = buildPayload();
       try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload)); } catch (e) {}
       if (window.TodoFirebase && window.TodoFirebase.isSignedIn()) window.TodoFirebase.pushPayload(payload);
@@ -8342,16 +8350,139 @@
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function buildDemoSeedItems() {
+      const fmtIso = (offsetDays) => {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      };
+      return [
+        {
+          id: 'demo-work', type: 'todo', title: '仕事', color: 'blue', hideCompleted: false, taskDensity: 65,
+          tasks: [
+            {
+              id: 'dt-1', text: '企画書の最終レビュー', done: false,
+              startDate: fmtIso(-1), startTime: '15:30', dueDate: fmtIso(-1), dueTime: '17:00',
+              memo: '<strong>確認ポイント</strong><br>・表紙デザインと数値グラフの最終確認',
+              subtasksCollapsed: false,
+              subtasks: [
+                { id: 'ds-1', text: '数値グラフを更新', done: true },
+                { id: 'ds-2', text: 'スケジュール表の確認', done: false, dueDate: fmtIso(0), dueTime: '15:00' }
+              ]
+            },
+            {
+              id: 'dt-2', text: '週次定例ミーティング', done: false,
+              dueDate: fmtIso(1), dueTime: '10:00',
+              recurrence: { frequency: 'weekly', interval: 1, weekdays: [2], baseDateType: 'due' },
+              subtasks: []
+            },
+            {
+              id: 'dt-3', text: 'クライアント提案資料の送付', done: false,
+              dueDate: fmtIso(2), subtasks: []
+            }
+          ]
+        },
+        {
+          id: 'demo-private', type: 'todo', title: 'プライベート', color: 'green', hideCompleted: false, taskDensity: 65,
+          tasks: [
+            {
+              id: 'dt-4', text: '旅行の持ち物リスト整理', done: false,
+              startDate: fmtIso(7), dueDate: fmtIso(14),
+              memo: 'パスポートと充電ケーブルを忘れずに',
+              subtasksCollapsed: true,
+              subtasks: [
+                { id: 'ds-3', text: 'パスポート確認', done: false },
+                { id: 'ds-4', text: 'モバイルバッテリー', done: false },
+                { id: 'ds-5', text: '常備薬の用意', done: false }
+              ]
+            },
+            {
+              id: 'dt-5', text: '美容室の予約をする', done: false,
+              dueDate: fmtIso(0), subtasks: []
+            },
+            {
+              id: 'dt-6', text: '日用品の注文', done: true, subtasks: []
+            }
+          ]
+        },
+        {
+          id: 'demo-dev', type: 'todo', title: '開発', color: 'purple', hideCompleted: false, taskDensity: 65,
+          tasks: [
+            { id: 'dt-7', text: 'App Store申請準備', done: false, dueDate: fmtIso(3), subtasks: [] },
+            { id: 'dt-8', text: '動作テストの確認', done: false, subtasks: [] },
+            { id: 'dt-9', text: 'CSV出力の実装', done: true, subtasks: [] }
+          ]
+        }
+      ];
+    }
+
+    function applyDemoScene(scene) {
+      ['modal-list-quick-menu', 'modal-schedule', 'modal-settings', 'modal-tab-reorder', 'modal-quick-menu-config'].forEach(id => {
+        document.getElementById(id)?.classList.add('hidden');
+      });
+      if (scene === 'work') {
+        state.prefs.showInlineAddTaskBar = true;
+        state.activeTodoId = 'demo-work';
+        renderAll();
+      } else if (scene === 'private') {
+        state.prefs.showInlineAddTaskBar = false;
+        state.activeTodoId = 'demo-private';
+        renderAll();
+      } else if (scene === 'menu') {
+        state.activeTodoId = 'demo-work';
+        renderAll();
+        openListQuickMenu('demo-work');
+      } else if (scene === 'schedule') {
+        state.activeTodoId = 'demo-work';
+        renderAll();
+        openScheduleModalForTask('demo-work', 'dt-1', '');
+      } else if (scene === 'reset') {
+        state.items = buildDemoSeedItems();
+        state.undoStack = [];
+        state.redoStack = [];
+        state.searchQuery = '';
+        const searchEl = document.getElementById('search-input');
+        if (searchEl) searchEl.value = '';
+        state.prefs.showInlineAddTaskBar = true;
+        state.activeTodoId = 'demo-work';
+        renderAll();
+      }
+    }
+
     function initApp() {
       loadPrefs();
-      try {
-        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-        if (raw) {
-          const p = JSON.parse(raw);
-          if (Array.isArray(p.items)) state.items = p.items;
-          if (Array.isArray(p.customTags)) state.customTags = p.customTags;
+      if (IS_DEMO_MODE) {
+        const initTheme = DEMO_PARAMS.get('theme');
+        if (initTheme === 'light' || initTheme === 'dark') {
+          state.prefs.appearance = initTheme;
+          applyAppearance();
         }
-      } catch (e) {}
+        state.prefs.showSubtaskCount = true;
+        state.items = buildDemoSeedItems();
+        document.body.classList.remove('auth-gate-active');
+        window.addEventListener('message', (ev) => {
+          const msg = ev.data;
+          if (!msg || typeof msg !== 'object') return;
+          if (msg.type === 'lp-theme' && (msg.theme === 'light' || msg.theme === 'dark')) {
+            state.prefs.appearance = msg.theme;
+            applyAppearance();
+          } else if (msg.type === 'demo-scene' && typeof msg.scene === 'string') {
+            applyDemoScene(msg.scene);
+          }
+        });
+      } else {
+        try {
+          const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (Array.isArray(p.items)) state.items = p.items;
+            if (Array.isArray(p.customTags)) state.customTags = p.customTags;
+          }
+        } catch (e) {}
+      }
       if (!todoLists().length) {
         state.items.push({ id: 'todo-1', type: 'todo', title: 'タスク', color: 'amber', hideCompleted: false, taskDensity: 65, tasks: [] });
       }
@@ -8370,10 +8501,19 @@
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
         if (state.prefs.appearance === 'system') applyAppearance();
       });
-      applyInitialTabSetting();
-      renderAll();
-      if (state.activeTodoId) {
-        requestAnimationFrame(() => scrollTabIntoCenter(state.activeTodoId, false));
+      if (IS_DEMO_MODE) {
+        state.activeTodoId = 'demo-work';
+        renderAll();
+        const initScene = DEMO_PARAMS.get('scene');
+        if (initScene && initScene !== 'desktop') {
+          setTimeout(() => applyDemoScene(initScene), 60);
+        }
+      } else {
+        applyInitialTabSetting();
+        renderAll();
+        if (state.activeTodoId) {
+          requestAnimationFrame(() => scrollTabIntoCenter(state.activeTodoId, false));
+        }
       }
     }
     initApp();

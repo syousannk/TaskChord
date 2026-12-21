@@ -711,6 +711,17 @@ window.TodoFirebase = {
 };
 
 async function initFirebaseBridge() {
+  if (new URLSearchParams(location.search).get('demo') === '1') {
+    document.body.classList.remove('auth-gate-active');
+    document.getElementById('modal-account')?.classList.add('hidden');
+    const label = document.getElementById('sync-status-label');
+    const dot = document.getElementById('sync-dot');
+    if (label) label.textContent = '体験デモ';
+    if (dot) dot.style.background = '#34c759';
+    const acctLabel = document.getElementById('header-account-label');
+    if (acctLabel) acctLabel.textContent = 'デモ';
+    return;
+  }
   const cfg = await resolveFirebaseConfig();
   if (!cfg || !cfg.apiKey || !cfg.projectId) {
     document.body.classList.remove('auth-gate-active');
