@@ -12,6 +12,21 @@
   <link rel="icon" type="image/png" href="/icon-192.png" />
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <style>
+    .sp-only { display: none; }
+    @media (max-width: 640px) { .sp-only { display: inline; } }
+    .acc-ctrl-btn { white-space: nowrap; }
+    .shot-tb-btn { width: 22px; height: 22px; padding: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; line-height: 1; }
+    .shot-tb-sep { width: 1px; height: 14px; background: var(--border); margin: 0 2px; }
+    #spotlight-carousel .m-check,
+    #spotlight-carousel .m-sub-pill,
+    #spotlight-carousel .mini-btn,
+    #spotlight-carousel .mini-time-cell,
+    #spotlight-carousel .mini-cal-day:not(.muted),
+    #spotlight-carousel .mini-qd7 > span,
+    #spotlight-carousel .spot-demo-chip { cursor: pointer; user-select: none; transition: transform .1s ease, opacity .12s ease; }
+    #spotlight-carousel .m-check:active,
+    #spotlight-carousel .mini-btn:active,
+    #spotlight-carousel .mini-time-cell:active { transform: scale(0.94); }
     :root {
       color-scheme: light dark;
       --bg: #f5f5f7;
@@ -1931,7 +1946,7 @@
       </div>
       <h1>タスク整理の快適さが、<br />そのまま毎日の余裕になる。</h1>
       <p class="hero-lead">
-        タスクの階層整理から開始・終了日時、カスタム通知、リッチメモ、ファイル添付まで。iPhoneでのスマホ操作の心地よさとPCでの一覧性を両立したタスク管理アプリです。
+        タスクの階層整理から開始・終了日時、カスタム通知、リッチメモ、ファイル添付、メニューなどのカスタマイズまで。iPhoneでのスマホ操作の心地よさとPCでの操作感や一覧性を両立したタスク管理アプリです。
       </p>
 
       <!-- Name Origin Story -->
@@ -1945,7 +1960,7 @@
             <span class="tag">Task × Chord（和音・調和）</span>
           </p>
           <p class="story-body">
-            仕事、プライベート、日々の細かな予定——バラバラになりがちな<strong>タスク（Task）</strong>を、タブ・階層・日時・通知によってひとつの美しい<strong>和音（Chord）</strong>のように調和させたい。そんな思いから <strong>TaskChord</strong> と名付けました。思考のスピードを止めない操作感で、iPhoneでもPCでも毎日を心地よく整えます。
+            仕事やプライベートなどの日々バラバラになりがちな<strong>タスク（Task）</strong>を、快適なタスク管理によってひとつの美しい<strong>和音（Chord）</strong>のように調和させたい。そんな思いから <strong>TaskChord</strong> と名付けました。思考のスピードを止めない操作感で、iPhoneでもPCでも毎日を心地よく整えます。
           </p>
         </div>
       </div>
@@ -1957,17 +1972,17 @@
           <span>App Store からダウンロード</span>
         </a>
       </div>
-      <div class="cta-note">iOS 対応・初回7日間無料トライアルあり（新規登録はiPhoneアプリから行ってください）</div>
+      <div class="cta-note">iOS 対応・初回7日間無料トライアルあり<br />（新規登録はiPhoneアプリから行ってください）</div>
 
       <div class="web-sync-callout">
         <span class="web-sync-callout-ic"><i data-lucide="refresh-cw" style="width:19px;height:19px;"></i></span>
         <div>
           <p class="web-sync-callout-title">
-            <span>PC・タブレットの Web版ともリアルタイム同期対応</span>
+            <span>Web版ともリアルタイム同期</span>
             <span class="p-badge" style="background:var(--surface-2);color:var(--text);border:1px solid var(--border);">iPhone × Web</span>
           </p>
           <p class="web-sync-callout-desc">
-            iPhoneアプリで登録したタスク・タブ・設定は、PCやタブレットのブラウザ（Web版）とすぐに同期されます。<strong>Web版へのアクセスURLは、iPhoneアプリ内の「設定」画面からいつでも確認・コピー・ブラウザで開くことができます。</strong>
+            iPhoneアプリやWebで登録したタスク・タブ・設定は、すぐに双方向に同期されます。<strong>Web版へのアクセスURLは、iPhoneアプリ内の「設定」画面のURLから開くことができます。</strong>
           </p>
         </div>
       </div>
@@ -1977,7 +1992,7 @@
     <section id="features" class="block">
       <div class="sec-head">
         <h2>毎日のタスク管理を快適にするための特長</h2>
-        <p>スマホでの使いやすさを最優先に、機能やUIにこだわって仕上げました。</p>
+        <p>スマホでの使いやすさを最優先に、機能やUIにこだわって仕上げました。今後も操作のしやすさを重視しながら、アップデートし続けます。</p>
       </div>
 
       <!-- Spotlight #1: Mobile-First UI with 4-Screen Horizontal Scroll iPhone Carousel -->
@@ -1987,12 +2002,12 @@
             <i data-lucide="hand" style="width:13px;height:13px;"></i>
             <span>いちばんのこだわり</span>
           </span>
-          <h3>スマホ操作しやすい、親指ファーストのUI設計</h3>
+          <h3>スマホ操作しやすい、片手操作ファーストのUI設計</h3>
           <p>
-            よく使う操作をすべて親指の届く範囲に集約しました。4つのアプリ画面を横スクロールしてご覧ください。
+            よく使う操作をすべて親指の届く範囲に集約しました。4つのアプリ画面を横スクロールしてご覧ください（画面内のチェックやボタンをタップして操作感を体験できます）。
           </p>
           <div class="spot-chips">
-            <span class="spot-chip"><i data-lucide="smartphone" style="width:13px;height:13px;"></i>スマホ操作ファースト</span>
+            <span class="spot-chip"><i data-lucide="smartphone" style="width:13px;height:13px;"></i>片手操作ファースト</span>
             <span class="spot-chip"><i data-lucide="ellipsis" style="width:13px;height:13px;"></i>自在に組める「⋯」メニュー</span>
             <span class="spot-chip"><i data-lucide="clock" style="width:13px;height:13px;"></i>カスタム時間入力＆専用テンキー</span>
             <span class="spot-chip"><i data-lucide="move" style="width:13px;height:13px;"></i>キーボード十字キー＆項目移動</span>
@@ -2429,7 +2444,7 @@
           </span>
           <h3>デスクではPCの広い画面で、複数タブを横並び管理</h3>
           <p>
-            iPhoneアプリで作成したアカウントでログインするだけで、複数タブを並列表示できるWeb版をそのまま利用できます。ドラッグ＆ドロップでのタブ間移動やキーボード操作、完了・期限変更もiPhoneとすぐに同期されます。
+            iPhoneアプリで作成したアカウントでログインするだけで、複数タブを並列表示できるWeb版をそのまま利用できます。Webでのタスクの操作や設定変更などは、iPhoneアプリとすぐに同期されます。
           </p>
         </div>
 
@@ -2437,25 +2452,25 @@
           <div style="min-width:680px;background:#f2f2f7;border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,0.08);color:#111;font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans',sans-serif;">
             <!-- Web版 本番ヘッダーバー -->
             <div style="background:rgba(255,255,255,0.92);border-bottom:1px solid rgba(60,60,67,0.12);height:42px;padding:0 12px;display:flex;align-items:center;gap:8px;">
-              <span style="display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:999px;background:#f2f2f7;font-size:10.5px;font-weight:700;color:#111;white-space:nowrap;">
+              <span style="display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:999px;background:#f2f2f7;font-size:10.5px;font-weight:700;color:#111;white-space:nowrap;flex-shrink:0;">
                 <span style="width:6px;height:6px;border-radius:999px;background:#34c759;"></span>同期:12/20(日) 09:30
               </span>
-              <span style="flex:1;max-width:190px;height:26px;padding:0 9px;border-radius:8px;background:#f2f2f7;display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#8e8e93;">
-                <i data-lucide="search" style="width:12px;height:12px;"></i>検索
+              <span style="flex:1;max-width:190px;min-width:86px;height:26px;padding:0 9px;border-radius:8px;background:#f2f2f7;display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#8e8e93;white-space:nowrap;">
+                <i data-lucide="search" style="width:12px;height:12px;flex-shrink:0;"></i><span>検索</span>
               </span>
               <span style="flex:1;"></span>
-              <span style="display:inline-flex;align-items:center;height:26px;border-radius:7px;background:#f2f2f7;overflow:hidden;color:#555;">
+              <span style="display:inline-flex;align-items:center;height:26px;border-radius:7px;background:#f2f2f7;overflow:hidden;color:#555;flex-shrink:0;">
                 <span style="padding:0 7px;display:inline-flex;align-items:center;"><i data-lucide="undo-2" style="width:12px;height:12px;"></i></span>
                 <span style="width:1px;height:12px;background:rgba(60,60,67,0.16);"></span>
                 <span style="padding:0 7px;display:inline-flex;align-items:center;"><i data-lucide="redo-2" style="width:12px;height:12px;"></i></span>
               </span>
-              <span style="display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 10px;border-radius:7px;background:#111;color:#fff;font-size:10.5px;font-weight:700;white-space:nowrap;">＋ リスト追加</span>
-              <span style="display:inline-flex;align-items:center;height:26px;padding:0 8px;border-radius:7px;background:#f2f2f7;font-size:10.5px;font-weight:600;color:#111;">すべて</span>
-              <span style="display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 8px;border-radius:7px;background:#f2f2f7;font-size:10.5px;font-weight:700;color:#111;">Aa <span style="color:#6c707e;font-weight:500;">65%</span></span>
-              <span style="display:inline-flex;align-items:center;height:26px;padding:0 8px;border-radius:7px;background:#f2f2f7;font-size:10px;font-weight:600;color:#111;white-space:nowrap;">入力: 常時表示</span>
-              <span style="width:26px;height:26px;border-radius:7px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#333;"><i data-lucide="list-checks" style="width:13px;height:13px;"></i></span>
-              <span style="width:26px;height:26px;border-radius:7px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#333;"><i data-lucide="user" style="width:13px;height:13px;"></i></span>
-              <span style="width:26px;height:26px;border-radius:7px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#333;"><i data-lucide="settings" style="width:13px;height:13px;"></i></span>
+              <span style="display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 10px;border-radius:7px;background:#111;color:#fff;font-size:10.5px;font-weight:700;white-space:nowrap;flex-shrink:0;">＋ リスト追加</span>
+              <span style="display:inline-flex;align-items:center;height:26px;padding:0 8px;border-radius:7px;background:#f2f2f7;font-size:10.5px;font-weight:600;color:#111;white-space:nowrap;flex-shrink:0;">すべて</span>
+              <span style="display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 8px;border-radius:7px;background:#f2f2f7;font-size:10.5px;font-weight:700;color:#111;white-space:nowrap;flex-shrink:0;">Aa <span style="color:#6c707e;font-weight:500;">65%</span></span>
+              <span style="display:inline-flex;align-items:center;height:26px;padding:0 8px;border-radius:7px;background:#f2f2f7;font-size:10px;font-weight:600;color:#111;white-space:nowrap;flex-shrink:0;">入力: 常時表示</span>
+              <span style="width:26px;height:26px;border-radius:7px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#333;flex-shrink:0;"><i data-lucide="list-checks" style="width:13px;height:13px;"></i></span>
+              <span style="width:26px;height:26px;border-radius:7px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#333;flex-shrink:0;"><i data-lucide="user" style="width:13px;height:13px;"></i></span>
+              <span style="width:26px;height:26px;border-radius:7px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#333;flex-shrink:0;"><i data-lucide="settings" style="width:13px;height:13px;"></i></span>
             </div>
 
             <!-- Web版 タブ切替バー -->
@@ -2498,9 +2513,20 @@
                     <span style="font-size:9.5px;font-weight:600;padding:2px 6px;border-radius:5px;background:#f2f2f7;color:#555;white-space:nowrap;">12/22(火)</span>
                   </div>
                 </div>
-                <div style="padding:7px 8px;border-top:1px solid rgba(60,60,67,0.08);display:flex;gap:5px;background:#fafafa;">
-                  <span style="flex:1;height:24px;border-radius:7px;background:#f2f2f7;padding:0 8px;display:inline-flex;align-items:center;font-size:10px;color:#8e8e93;">新しいタスクを入力...</span>
-                  <span style="height:24px;padding:0 9px;border-radius:7px;background:#111;color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;">追加</span>
+                <div style="padding:6px 8px;border-top:1px solid rgba(60,60,67,0.08);display:flex;flex-direction:column;gap:4px;background:#fff;">
+                  <div style="display:flex;gap:4px;align-items:center;">
+                    <span style="flex:1;height:22px;border-radius:6px;background:#f2f2f7;padding:0 7px;display:inline-flex;align-items:center;font-size:9.5px;color:#8e8e93;">新しいタスクを入力...</span>
+                    <span style="height:22px;padding:0 5px;border-radius:6px;background:#f2f2f7;color:#555;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;">↳+</span>
+                    <span style="height:22px;padding:0 8px;border-radius:6px;background:#111;color:#fff;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;">追加</span>
+                    <span style="width:20px;height:20px;border-radius:999px;background:#111;color:#fff;font-size:9px;display:inline-flex;align-items:center;justify-content:center;">×</span>
+                  </div>
+                  <div style="display:flex;gap:4px;align-items:center;font-size:8.5px;color:#8e8e93;">
+                    <span style="flex:1;height:20px;border-radius:5px;background:#f2f2f7;padding:0 5px;display:inline-flex;align-items:center;white-space:nowrap;">開始: 未設定</span>
+                    <span style="flex:1;height:20px;border-radius:5px;background:#f2f2f7;padding:0 5px;display:inline-flex;align-items:center;white-space:nowrap;">終了: 未設定</span>
+                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="calendar" style="width:10px;height:10px;"></i></span>
+                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="file-text" style="width:10px;height:10px;"></i></span>
+                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="paperclip" style="width:10px;height:10px;"></i></span>
+                  </div>
                 </div>
               </div>
 
@@ -2527,9 +2553,20 @@
                     <span style="text-decoration:line-through;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">日用品の注文</span>
                   </div>
                 </div>
-                <div style="padding:7px 8px;border-top:1px solid rgba(60,60,67,0.08);display:flex;gap:5px;background:#fafafa;">
-                  <span style="flex:1;height:24px;border-radius:7px;background:#f2f2f7;padding:0 8px;display:inline-flex;align-items:center;font-size:10px;color:#8e8e93;">新しいタスクを入力...</span>
-                  <span style="height:24px;padding:0 9px;border-radius:7px;background:#111;color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;">追加</span>
+                <div style="padding:6px 8px;border-top:1px solid rgba(60,60,67,0.08);display:flex;flex-direction:column;gap:4px;background:#fff;">
+                  <div style="display:flex;gap:4px;align-items:center;">
+                    <span style="flex:1;height:22px;border-radius:6px;background:#f2f2f7;padding:0 7px;display:inline-flex;align-items:center;font-size:9.5px;color:#8e8e93;">新しいタスクを入力...</span>
+                    <span style="height:22px;padding:0 5px;border-radius:6px;background:#f2f2f7;color:#555;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;">↳+</span>
+                    <span style="height:22px;padding:0 8px;border-radius:6px;background:#111;color:#fff;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;">追加</span>
+                    <span style="width:20px;height:20px;border-radius:999px;background:#111;color:#fff;font-size:9px;display:inline-flex;align-items:center;justify-content:center;">×</span>
+                  </div>
+                  <div style="display:flex;gap:4px;align-items:center;font-size:8.5px;color:#8e8e93;">
+                    <span style="flex:1;height:20px;border-radius:5px;background:#f2f2f7;padding:0 5px;display:inline-flex;align-items:center;white-space:nowrap;">開始: 未設定</span>
+                    <span style="flex:1;height:20px;border-radius:5px;background:#f2f2f7;padding:0 5px;display:inline-flex;align-items:center;white-space:nowrap;">終了: 未設定</span>
+                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="calendar" style="width:10px;height:10px;"></i></span>
+                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="file-text" style="width:10px;height:10px;"></i></span>
+                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="paperclip" style="width:10px;height:10px;"></i></span>
+                  </div>
                 </div>
               </div>
 
@@ -2556,9 +2593,20 @@
                     <span style="text-decoration:line-through;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">CSV出力の実装</span>
                   </div>
                 </div>
-                <div style="padding:7px 8px;border-top:1px solid rgba(60,60,67,0.08);display:flex;gap:5px;background:#fafafa;">
-                  <span style="flex:1;height:24px;border-radius:7px;background:#f2f2f7;padding:0 8px;display:inline-flex;align-items:center;font-size:10px;color:#8e8e93;">新しいタスクを入力...</span>
-                  <span style="height:24px;padding:0 9px;border-radius:7px;background:#111;color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;">追加</span>
+                <div style="padding:6px 8px;border-top:1px solid rgba(60,60,67,0.08);display:flex;flex-direction:column;gap:4px;background:#fff;">
+                  <div style="display:flex;gap:4px;align-items:center;">
+                    <span style="flex:1;height:22px;border-radius:6px;background:#f2f2f7;padding:0 7px;display:inline-flex;align-items:center;font-size:9.5px;color:#8e8e93;">新しいタスクを入力...</span>
+                    <span style="height:22px;padding:0 5px;border-radius:6px;background:#f2f2f7;color:#555;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;">↳+</span>
+                    <span style="height:22px;padding:0 8px;border-radius:6px;background:#111;color:#fff;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;">追加</span>
+                    <span style="width:20px;height:20px;border-radius:999px;background:#111;color:#fff;font-size:9px;display:inline-flex;align-items:center;justify-content:center;">×</span>
+                  </div>
+                  <div style="display:flex;gap:4px;align-items:center;font-size:8.5px;color:#8e8e93;">
+                    <span style="flex:1;height:20px;border-radius:5px;background:#f2f2f7;padding:0 5px;display:inline-flex;align-items:center;white-space:nowrap;">開始: 未設定</span>
+                    <span style="flex:1;height:20px;border-radius:5px;background:#f2f2f7;padding:0 5px;display:inline-flex;align-items:center;white-space:nowrap;">終了: 未設定</span>
+                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="calendar" style="width:10px;height:10px;"></i></span>
+                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="file-text" style="width:10px;height:10px;"></i></span>
+                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="paperclip" style="width:10px;height:10px;"></i></span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2573,7 +2621,7 @@
             <div class="f-icon"><i data-lucide="refresh-cw"></i></div>
             <div>
               <h3>iPhone × Web リアルタイム同期</h3>
-              <p>PCの広い画面（Web版）で複数タブを並べて整理し、移動中はiPhoneで快適にスマホ操作。完了や期限変更はすぐに同期され、アプリアイコンのバッジ数も自動更新されます。※Web版へのアクセスURLはiPhoneアプリ内の「設定」から確認・コピーできます。</p>
+              <p>PCの広い画面（Web版）で複数タブを並べて整理し、移動中はiPhoneで快適にスマホ操作。完了や期限変更はすぐに同期され、アプリアイコンのバッジ数も自動更新されます。<br />※Web版へのアクセスURLはiPhoneアプリ内の「設定」から確認・コピーできます。</p>
             </div>
           </div>
           <div class="shot-box">
@@ -2581,13 +2629,11 @@
               <div class="shot-card" style="flex:1;text-align:center;">
                 <i data-lucide="smartphone" style="width:18px;height:18px;margin-bottom:4px;"></i>
                 <div style="font-weight:700;font-size:11px;">iPhoneアプリ</div>
-                <div style="font-size:10px;color:var(--sub);">バッジ自動更新</div>
               </div>
               <i data-lucide="arrow-left-right" style="width:16px;height:16px;color:var(--accent);"></i>
               <div class="shot-card" style="flex:1;text-align:center;">
                 <i data-lucide="monitor" style="width:18px;height:18px;margin-bottom:4px;"></i>
                 <div style="font-weight:700;font-size:11px;">Webボード</div>
-                <div style="font-size:10px;color:var(--sub);">複数タブ並列表示</div>
               </div>
             </div>
           </div>
@@ -2677,19 +2723,28 @@
               <p>タスクごとに太字・リスト書式対応のメモと、画像やドキュメントのファイル添付を保存可能。関連資料をタスクとセットで管理できます。</p>
             </div>
           </div>
-          <div class="shot-box">
+          <div class="shot-box" style="display:flex;flex-direction:column;gap:8px;">
             <div class="shot-card">
-              <div class="shot-toolbar">
-                <span class="shot-tb-btn on">B</span>
-                <span class="shot-tb-btn">I</span>
-                <span class="shot-tb-btn">U</span>
-                <span class="shot-tb-btn"><i data-lucide="list" style="width:10px;height:10px;"></i></span>
-                <span class="shot-tb-btn"><i data-lucide="paperclip" style="width:10px;height:10px;"></i> 2</span>
+              <div class="shot-toolbar" style="align-items:center;">
+                <span class="shot-tb-btn on" style="font-weight:800;">B</span>
+                <span class="shot-tb-btn" style="font-style:italic;font-family:Georgia,serif;">I</span>
+                <span class="shot-tb-btn" style="text-decoration:underline;">U</span>
+                <span class="shot-tb-btn" style="text-decoration:line-through;">S</span>
+                <span class="shot-tb-sep"></span>
+                <span class="shot-tb-btn"><i data-lucide="list" style="width:11px;height:11px;"></i></span>
+                <span class="shot-tb-btn"><i data-lucide="list-ordered" style="width:11px;height:11px;"></i></span>
               </div>
               <div style="font-size:11px;line-height:1.5;">
                 <strong>確認ポイント</strong><br />
-                <span style="color:var(--sub);">・表紙デザイン案を添付済み</span>
+                <span style="color:var(--sub);">・表紙デザインの最終確認</span>
               </div>
+            </div>
+            <div class="shot-card" style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 9px;">
+              <span style="display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;"><i data-lucide="paperclip" style="width:12px;height:12px;"></i>添付ファイル（2件）</span>
+              <span style="display:inline-flex;gap:4px;">
+                <span class="m-badge" style="padding:2px 6px;"><i data-lucide="image" style="width:10px;height:10px;"></i>案.png</span>
+                <span class="m-badge" style="padding:2px 6px;"><i data-lucide="file-text" style="width:10px;height:10px;"></i>仕様.pdf</span>
+              </span>
             </div>
           </div>
         </div>
@@ -2699,7 +2754,7 @@
           <div class="f-top">
             <div class="f-icon"><i data-lucide="palette"></i></div>
             <div>
-              <h3>見やすく整う配色とメニュー・表示カスタマイズ</h3>
+              <h3>見やすい配色とメニュー・表示カスタマイズ</h3>
               <p>似た色が隣り合わない自動配色、ライト／ダーク／端末設定モード、文字サイズ・行間調整、自由に組み替えられる「⋯」メニューで自分好みに最適化できます。</p>
             </div>
           </div>
@@ -2720,7 +2775,7 @@
     <section id="all-features" class="block">
       <div class="sec-head">
         <h2>機能一覧</h2>
-        <p>すべての機能とショートカット操作を、項目ごとの画面イメージ付きで整理しました。</p>
+        <p>すべての機能と操作を、項目ごとの画面イメージ付きで整理しました。</p>
       </div>
 
       <div class="acc-search-wrap">
@@ -2763,7 +2818,7 @@
           <div class="acc-body">
             <div class="acc-grid">
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="git-branch"></i></span><div><strong>親タスク・子タスクの2階層管理</strong><span class="desc">折りたたみ／展開や、親完了時の子タスク連動モード（3パターン）を切り替えできます。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="git-branch"></i></span><div><strong>親タスク・子タスクの2階層管理</strong><span class="desc">折りたたみ／展開ができます。</span></div></div>
                 <div class="acc-feat-shot" style="padding:0;overflow:hidden;">
                   <div class="m-row" style="min-height:32px;padding:6px 8px;"><div class="m-left"><span class="m-check"></span><span>資料作成</span></div><div class="m-right"><span class="m-sub-pill open">1/2</span><i data-lucide="calendar" style="width:11px;height:11px;"></i></div></div>
                   <div class="m-row sub" style="min-height:28px;padding:5px 8px 5px 20px;border-bottom:none;"><div class="m-left"><i data-lucide="corner-down-right" style="width:9px;height:9px;"></i><span class="m-check sub done"><i data-lucide="check" style="width:8px;height:8px;stroke-width:3;"></i></span><span style="text-decoration:line-through;color:var(--tert);">グラフ作成</span></div></div>
@@ -2789,7 +2844,7 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="move"></i></span><div><strong><span>キーボード十字キー＆項目移動</span><span class="platform-badge" title="アプリ版限定"><i data-lucide="smartphone" style="width:12px;height:12px;"></i></span></strong><span class="desc">キーボード上の←↑↓→で1文字左右・1行上下に移動し、タスク間も同じ列位置を保って移動。∧∨で前後項目へ素早く移れます（設定でオン／オフ可）。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="move"></i></span><div><strong><span>キーボード十字キー＆項目移動</span><span class="platform-badge" title="アプリ版限定"><i data-lucide="smartphone" style="width:12px;height:12px;"></i></span></strong><span class="desc">キーボード上の←↑↓→で1文字左右・1行上下に移動し、タスク間も同じ列位置を保って移動。∧∨で前後項目へ素早く移れます（十字キーは設定でオン／オフ可）。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;gap:5px;">
                   <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:var(--surface-2);font-size:10px;font-weight:700;">← ↑ ↓ →</span>
                   <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:var(--surface-2);font-size:10px;font-weight:700;">∧ ∨</span>
@@ -2807,7 +2862,7 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="circle-plus"></i></span><div><strong><span>3種類のタスク追加方式</span><span class="platform-badge" title="アプリ版限定"><i data-lucide="smartphone" style="width:12px;height:12px;"></i></span></strong><span class="desc">画面下常時入力／＋ボタンで画面下入力／＋ボタンで詳細画面入力から選べます。タスクの連続追加にも対応しています。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="circle-plus"></i></span><div><strong>3種類のタスク追加方式</strong><span class="desc">画面下常時入力／＋ボタンで画面下入力／＋ボタンで詳細画面入力から選べます。タスクの連続追加にも対応しています。</span></div></div>
                 <div class="acc-feat-shot">
                   <div class="mini-3col">
                     <span class="mini-btn on" style="justify-content:center;font-size:8.5px;padding:4px 2px;">常時表示</span>
@@ -2826,7 +2881,7 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="undo-2"></i></span><div><strong>元に戻す・やり直す（Undo / Redo）</strong><span class="desc">追加・完了・移動・削除などの操作後にトーストからすぐに元へ戻せます。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="undo-2"></i></span><div><strong>元に戻す・やり直す（Undo / Redo）</strong><span class="desc">追加・完了・移動・削除などの操作後にトーストからすぐに元へ戻せます。画面の元に戻す・やり直すボタンからも可能です。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;justify-content:center;background:var(--bg);">
                   <div class="shot-toast" style="box-shadow:none;">
                     <span style="display:flex;align-items:center;gap:4px;"><i data-lucide="circle-check" style="width:12px;height:12px;color:#22c55e;"></i>タスクを完了しました</span>
@@ -2865,7 +2920,7 @@
               <span>ダブルタップ・長押しで使えるショートカット操作</span>
             </span>
             <span class="acc-sum-right">
-              <span class="acc-count">7操作</span>
+              <span class="acc-count">8操作</span>
               <i data-lucide="chevron-down" class="acc-chevron" style="width:18px;height:18px;"></i>
             </span>
           </summary>
@@ -2889,9 +2944,9 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="paperclip"></i></span><div><strong>カレンダー／日付を長押し → 添付ファイル</strong><span class="desc">カレンダーアイコンや日付バッジを長押し（Web版は右クリック）すると、添付ファイル一覧へ直接アクセスできます。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="paperclip"></i></span><div><strong>カレンダー／日付を長押し → 添付ファイル</strong><span class="desc">カレンダーアイコンや日付バッジを長押しすると、添付ファイル一覧へ直接アクセスできます。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;">
-                  <span class="m-badge" style="border:1.5px dashed var(--text);">長押し / 右クリック</span>
+                  <span class="m-badge" style="border:1.5px dashed var(--text);">長押し</span>
                   <i data-lucide="arrow-right" style="width:12px;height:12px;color:var(--sub);"></i>
                   <span style="display:inline-flex;align-items:center;gap:4px;font-weight:700;"><i data-lucide="paperclip" style="width:12px;height:12px;"></i>添付ファイル</span>
                 </div>
@@ -2907,7 +2962,16 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="trash-2"></i></span><div><strong><span>「追加」ボタンをダブルタップ → 入力クリア</span><span class="platform-badge" title="アプリ版限定"><i data-lucide="smartphone" style="width:12px;height:12px;"></i></span></strong><span class="desc">画面下入力欄で入力中のタスク名・子タスク・日時・メモを一括クリアできます（元に戻す対応）。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="grip-horizontal"></i></span><div><strong>タブを長押し＆ドラッグ → タブの並べ替え</strong><span class="desc">下部タブを長押ししてそのまま左右にドラッグ＆ドロップするだけで、タブの表示順を直接入れ替えられます。</span></div></div>
+                <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;gap:5px;">
+                  <span class="ios-btab active" style="flex:0 0 auto;height:24px;padding:0 10px;border-style:dashed;"><span class="m-dot" style="background:#3b82f6;width:6px;height:6px;"></span>仕事</span>
+                  <i data-lucide="arrow-left-right" style="width:12px;height:12px;color:var(--accent);"></i>
+                  <span class="ios-btab" style="flex:0 0 auto;height:24px;padding:0 10px;"><span class="m-dot" style="background:#22c55e;width:6px;height:6px;"></span>生活</span>
+                </div>
+              </div>
+
+              <div class="acc-feat">
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="trash-2"></i></span><div><strong><span>「追加」ボタンをダブルタップ → 入力クリア</span><span class="platform-badge" title="アプリ版限定"><i data-lucide="smartphone" style="width:12px;height:12px;"></i></span></strong><span class="desc">画面下入力欄で入力中のタスク名・子タスク・日時・メモを一括クリアできます。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;">
                   <span class="ios-add-submit" style="height:23px;font-size:9.5px;outline:1.5px dashed var(--text);outline-offset:2px;">追加</span>
                   <i data-lucide="arrow-right" style="width:12px;height:12px;color:var(--sub);"></i>
@@ -2916,16 +2980,16 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="chevrons-up-down"></i></span><div><strong>チェックボックスを長押し → 子タスク開閉</strong><span class="desc">子タスクを持つ親タスクのチェックボックスを長押し（Web版は右クリック）すると、子タスクを開閉できます。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="chevrons-up-down"></i></span><div><strong>「∨ / ∧」をタップ → 子タスク開閉</strong><span class="desc">子タスクを持つ親タスクの「∨ / ∧」をタップすると、子タスクを開閉できます。件数の表示・非表示を設定できます。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;">
-                  <span style="display:inline-flex;align-items:center;gap:5px;"><span class="m-check" style="border-color:var(--accent);"></span><span>長押し</span></span>
-                  <i data-lucide="arrow-right" style="width:12px;height:12px;color:var(--sub);"></i>
-                  <span style="display:inline-flex;gap:4px;"><span class="m-sub-pill open">1/2</span><span>⇄</span><span class="m-sub-pill closed">1/2</span></span>
+                  <span style="display:inline-flex;align-items:center;gap:5px;"><span class="m-sub-pill closed" style="padding:1px 7px;">∨</span><span style="font-size:10px;color:var(--sub);">タップ</span></span>
+                  <i data-lucide="arrow-left-right" style="width:12px;height:12px;color:var(--sub);"></i>
+                  <span style="display:inline-flex;align-items:center;gap:4px;"><span class="m-sub-pill open" style="padding:1px 7px;">∧</span><span style="font-size:9.5px;color:var(--sub);">/</span><span class="m-sub-pill open">1/2</span></span>
                 </div>
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="circle-plus"></i></span><div><strong>「＋」ボタンをドラッグ → 任意の位置に追加（キャンセル対応）</strong><span class="desc">右下の＋ボタンを好きな行間や親タスク上へドロップして直接追加。途中でやめたいときは下部のキャンセル領域へドロップできます。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="circle-plus"></i></span><div><strong>「＋」ボタンをドラッグ → 任意の位置に追加（キャンセル対応）</strong><span class="desc">右下の＋ボタンを好きな行間や親タスク上へドロップして直接追加。下部のキャンセル領域にドロップしてキャンセルできます。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;gap:6px;">
                   <span style="width:24px;height:24px;border-radius:999px;background:var(--mono-bg);color:var(--mono-fg);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="plus" style="width:13px;height:13px;"></i></span>
                   <div style="flex:1;"><div class="drop-line"></div></div>
@@ -2952,7 +3016,7 @@
           <div class="acc-body">
             <div class="acc-grid">
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="calendar-range"></i></span><div><strong>開始日時・終了日時の両対応</strong><span class="desc">親タスクだけでなく子タスクにも開始・終了日時を設定可能。片側設定時は相手側へ日付を自動補完します。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="calendar-range"></i></span><div><strong>開始日時・終了日時の両対応</strong><span class="desc">全タスクに開始・終了日時を設定できます。</span></div></div>
                 <div class="acc-feat-shot">
                   <div class="mini-2col">
                     <span class="mini-btn" style="padding:4px 6px;font-size:9px;">開始: 12/19 10:00</span>
@@ -2962,7 +3026,7 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="clock"></i></span><div><strong>カスタム対応ダイレクト時間入力UI</strong><span class="desc">ドラム不要で「時」「分」を素早く入力。定型時刻（既定08:00〜18:00）や増減区分（+15分・+1時間など）を専用テンキーで自由に追加・削除できます。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="clock"></i></span><div><strong>カスタム対応ダイレクト時間入力UI</strong><span class="desc">独自UIで「時」「分」を素早く入力。定型時刻（既定08:00〜18:00）や増減区分（+15分・+1時間など）を専用テンキーで自由に追加・削除できます。</span></div></div>
                 <div class="acc-feat-shot">
                   <div class="mini-time-grid">
                     <span class="mini-time-cell">08:00</span><span class="mini-time-cell on">15:00</span><span class="mini-time-cell">17:00</span><span class="mini-time-cell">+15分</span><span class="mini-time-cell">+1時間</span><span class="mini-time-cell">編集</span>
@@ -3092,15 +3156,21 @@
               <div class="acc-feat">
                 <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="file-text"></i></span><div><strong>リッチテキストメモ</strong><span class="desc">太字・斜体・下線・取り消し線・記号リスト・番号リストに対応し、親タスク・子タスクの両方へ記録できます。</span></div></div>
                 <div class="acc-feat-shot">
-                  <div class="shot-toolbar" style="margin-bottom:4px;padding-bottom:4px;">
-                    <span class="shot-tb-btn on">B</span><span class="shot-tb-btn">I</span><span class="shot-tb-btn">U</span><span class="shot-tb-btn">S</span><span class="shot-tb-btn"><i data-lucide="list" style="width:9px;height:9px;"></i></span>
+                  <div class="shot-toolbar" style="margin-bottom:4px;padding-bottom:4px;align-items:center;">
+                    <span class="shot-tb-btn on" style="font-weight:800;">B</span>
+                    <span class="shot-tb-btn" style="font-style:italic;font-family:Georgia,serif;">I</span>
+                    <span class="shot-tb-btn" style="text-decoration:underline;">U</span>
+                    <span class="shot-tb-btn" style="text-decoration:line-through;">S</span>
+                    <span class="shot-tb-sep"></span>
+                    <span class="shot-tb-btn"><i data-lucide="list" style="width:11px;height:11px;"></i></span>
+                    <span class="shot-tb-btn"><i data-lucide="list-ordered" style="width:11px;height:11px;"></i></span>
                   </div>
                   <div style="font-size:10px;"><strong>重要ポイント</strong>・箇条書き対応</div>
                 </div>
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="image"></i></span><div><strong>ファイル・画像添付</strong><span class="desc">画像やPDF・各種ファイルをタスクに添付でき、画像はサムネイルプレビューで内容を確認できます。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="image"></i></span><div><strong>ファイル・画像添付</strong><span class="desc">画像（PNG / JPG / HEIC 等）やPDF、Office文書（.docx / .xlsx / .pptx）、テキスト（.txt / .csv）等の各種ファイルをタスクに添付でき、画像はサムネイルプレビューで内容を確認できます。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;gap:6px;">
                   <span class="m-badge" style="padding:4px 7px;"><i data-lucide="image" style="width:10px;height:10px;"></i>デザイン案.png</span>
                   <span class="m-badge" style="padding:4px 7px;"><i data-lucide="paperclip" style="width:10px;height:10px;"></i>仕様書.pdf</span>
@@ -3134,7 +3204,7 @@
           <div class="acc-body">
             <div class="acc-grid">
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="inbox"></i></span><div><strong>3種類の集約タブ</strong><span class="desc">「全タスク」「期限切れ」「今日のタスク」を自動集計し、表示／非表示や「今日」への期限切れ含有を設定できます。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="inbox"></i></span><div><strong>3種類の集約タブ</strong><span class="desc">「全タスク」「期限切れ」「今日のタスク」を自動集計し、タブの表示／非表示や「今日のタスク」への期限切れの表示／非表示を設定できます。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;gap:5px;flex-wrap:wrap;">
                   <span class="shot-chip" style="font-size:10px;"><i data-lucide="inbox" style="width:10px;height:10px;color:#007aff;"></i>全タスク</span>
                   <span class="shot-chip" style="font-size:10px;"><i data-lucide="clock" style="width:10px;height:10px;color:#ff3b30;"></i>期限切れ</span>
@@ -3143,7 +3213,7 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="archive"></i></span><div><strong>タブの並べ替え・表示切替・アーカイブ</strong><span class="desc">ドラッグでの順序変更、一時的な非表示、完了プロジェクトのアーカイブと元に戻す／完全削除に対応します。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="archive"></i></span><div><strong>タブの並べ替え・表示切替・アーカイブ</strong><span class="desc">ドラッグでの順序変更、一時的な非表示、完了プロジェクトのアーカイブと元に戻す／完全削除ができます。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;gap:5px;">
                   <span style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="grip-vertical" style="width:11px;height:11px;color:var(--tert);"></i><span class="m-dot" style="background:#3b82f6;"></span><strong>仕事</strong></span>
                   <span style="display:inline-flex;align-items:center;gap:6px;color:var(--sub);"><i data-lucide="pencil" style="width:11px;height:11px;"></i><i data-lucide="archive" style="width:11px;height:11px;"></i><span class="mini-switch"><i-dot></i-dot></span></span>
@@ -3162,7 +3232,7 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="list"></i></span><div><strong>6パターンの並べ替え</strong><span class="desc">手動・終了日順・開始日順・開始日→終了日・終了日→開始日・名前順をタブ個別または全タブ共通で設定できます。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="list"></i></span><div><strong>6パターンの並べ替え</strong><span class="desc">手動・終了日順・開始日順・開始日→終了日・終了日→開始日・名前順をタブ個別又は全タブ共通で設定できます。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;">
                   <span class="mini-btn on" style="padding:3px 7px;font-size:9px;">開始日→終了日</span>
                   <span class="mini-btn" style="padding:3px 7px;font-size:9px;">終了日→開始日</span>
@@ -3170,7 +3240,7 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="pin"></i></span><div><strong>起動時の初期タブ設定</strong><span class="desc">前回開いていたタブ、または任意の指定タブを起動時に自動で開けます。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="pin"></i></span><div><strong>起動時の初期タブ設定</strong><span class="desc">前回開いていたタブ、又は任意の指定タブを起動時に自動で開けます。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;">
                   <span style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="pin" style="width:11px;height:11px;"></i>初期タブ</span>
                   <span class="m-badge">今日のタスク</span>
@@ -3179,10 +3249,19 @@
 
               <div class="acc-feat">
                 <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="monitor"></i></span><div><strong><span>PCボード表示＆カラム幅調整</span><span class="platform-badge" title="Web版限定"><i data-lucide="monitor" style="width:12px;height:12px;"></i></span></strong><span class="desc">PC幅では複数タブを横並び表示し、絞り込み表示やカラム横幅の自由調整に対応しています。</span></div></div>
-                <div class="acc-feat-shot" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;">
-                  <span class="m-badge" style="justify-content:center;">仕事</span>
-                  <span class="m-badge" style="justify-content:center;">開発</span>
-                  <span class="m-badge" style="justify-content:center;">生活</span>
+                <div class="acc-feat-shot" style="display:flex;flex-direction:column;gap:5px;">
+                  <div style="display:flex;gap:4px;font-size:8.5px;font-weight:700;">
+                    <span style="padding:2px 6px;border-radius:5px;background:var(--mono-bg);color:var(--mono-fg);">全タブ</span>
+                    <span style="padding:2px 6px;border-radius:5px;background:var(--surface-2);color:var(--sub);">仕事のみ</span>
+                    <span style="margin-left:auto;color:var(--sub);display:inline-flex;align-items:center;gap:2px;"><i data-lucide="move-horizontal" style="width:10px;height:10px;"></i>幅調整</span>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1.25fr auto 1fr auto 0.9fr;gap:3px;align-items:stretch;">
+                    <div style="background:var(--surface-2);border-radius:6px;padding:4px 5px;font-size:8.5px;"><strong style="color:#007aff;">● 仕事</strong><div style="color:var(--sub);font-size:7.5px;margin-top:2px;">☐ 企画書</div></div>
+                    <span style="width:2px;background:var(--accent);border-radius:999px;opacity:0.7;"></span>
+                    <div style="background:var(--surface-2);border-radius:6px;padding:4px 5px;font-size:8.5px;"><strong style="color:#af52de;">● 開発</strong><div style="color:var(--sub);font-size:7.5px;margin-top:2px;">☐ テスト</div></div>
+                    <span style="width:2px;background:var(--border);border-radius:999px;"></span>
+                    <div style="background:var(--surface-2);border-radius:6px;padding:4px 5px;font-size:8.5px;"><strong style="color:#22c55e;">● 生活</strong><div style="color:var(--sub);font-size:7.5px;margin-top:2px;">☐ 買い物</div></div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -3231,7 +3310,7 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="moon"></i></span><div><strong>外観モード＆表示密度カスタマイズ</strong><span class="desc">ライト／ダーク／端末設定の即時切替、文字サイズ・行間スライダー、子タスク件数表示のオン／オフに対応。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="moon"></i></span><div><strong>外観モード＆表示密度カスタマイズ</strong><span class="desc">ライト／ダーク／端末設定への切替、文字サイズ・行間スライダー、子タスク件数表示のオン／オフに対応。</span></div></div>
                 <div class="acc-feat-shot">
                   <div class="mini-3col">
                     <span class="mini-btn" style="justify-content:center;padding:3px;font-size:9px;">ライト</span>
@@ -3266,9 +3345,9 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="shield-check"></i></span><div><strong>アカウント管理と完全削除</strong><span class="desc">Googleアカウント・メールアドレス（およびApple ID対応）でログインでき、いつでもクラウドデータを完全削除できます。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="shield-check"></i></span><div><strong>アカウント管理と完全削除</strong><span class="desc">Appleアカウント、Googleアカウント、メールアドレスでログインでき、いつでもアカウントを削除できます（一度削除するとデータは元に戻せません）。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;gap:5px;">
-                  <span class="m-badge">Google / メール</span>
+                  <span class="m-badge">Apple / Google / メール</span>
                   <span class="mini-btn danger" style="padding:2.5px 7px;font-size:8.5px;">アカウント削除</span>
                 </div>
               </div>
@@ -3288,10 +3367,10 @@
 
       <div class="p-trial-banner">
         <div class="p-trial-left">
-          <span class="p-badge" style="background:var(--mono-bg);color:var(--mono-fg);"><i data-lucide="clock" style="width:12px;height:12px;"></i>7日間無料トライアル</span>
+          <span class="p-badge" style="background:var(--mono-bg);color:var(--mono-fg);text-align:center;"><i data-lucide="clock" style="width:12px;height:12px;"></i><span>7日間無料<br class="sp-only" />トライアル</span></span>
           <span>初回登録から7日間無料・8日目から自動更新開始</span>
         </div>
-        <span class="p-trial-right">決済は App Store 内課金限定・期間中のキャンセルで課金なし</span>
+        <span class="p-trial-right">アカウントの作成や決済はアプリ（App Store）内限定、トライアル期間中のキャンセルで課金なし</span>
       </div>
 
       <div class="pricing-grid">
@@ -3315,7 +3394,7 @@
           </div>
           <div class="p-price"><span id="price-annual">¥ —</span><small>/ 年（税込）</small></div>
           <div class="p-save-box">
-            <span class="p-save-title"><i data-lucide="trending-down" style="width:14px;height:14px;"></i><span id="price-annual-save-headline">月額プランより年間でお得（価格確定後に割引率を自動表示）</span></span>
+            <span class="p-save-title"><i data-lucide="trending-down" style="width:14px;height:14px;"></i><span id="price-annual-save-headline">月額プランより年間でお得<br class="sp-only" />（価格確定後に割引率を自動表示）</span></span>
             <span id="price-annual-equiv" class="p-save-sub">実質月額：¥ — / 月（12か月利用時の月額合計と比較）</span>
           </div>
           <p style="margin:0;font-size:13px;color:var(--sub);">毎日使うタスク管理を最もお得に続けられる1年更新プランです。</p>
@@ -3323,7 +3402,7 @@
             <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>初回7日間無料トライアル（8日目から課金開始）</li>
             <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>iPhoneアプリ版 × Web版 全機能・クラウド同期対応</li>
             <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>月額プランと同じ全機能を割安価格で利用可能</li>
-            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>機種変更時も「購入を復元」で引き継ぎ・いつでも解約可</li>
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i><span>機種変更時も「購入を復元」で引き継ぎ<br />Apple ID設定からいつでもキャンセル可能</span></li>
           </ul>
         </div>
       </div>
@@ -3342,7 +3421,7 @@
     <section id="workflow" class="block">
       <div class="sec-head">
         <h2>使い始めはかんたん3ステップ</h2>
-        <p>アカウントを作成すれば、どの端末からでも同じワークスペースが開きます。</p>
+        <p>アカウントを作成すれば、どの端末からでも同じタスク管理環境にアクセスできます。</p>
       </div>
       <div class="workflow">
         <div class="wf-step">
@@ -3607,6 +3686,91 @@
           });
           updateSpotPills(bestIdx);
         }, 80);
+      });
+    })();
+
+    // スポットライトiPhoneモックアップを実際に触って体感できるインタラクティブデモ
+    (function bindInteractivePhoneDemos() {
+      const wrap = document.getElementById('spotlight-carousel');
+      if (!wrap) return;
+      wrap.addEventListener('click', (e) => {
+        // 1. タスクのチェックボックス切替
+        const chk = e.target.closest('.m-check');
+        if (chk) {
+          const isDone = chk.classList.toggle('done');
+          chk.innerHTML = isDone ? '<svg width="8.5" height="8.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : '';
+          const txt = chk.parentElement?.querySelector('.txt');
+          if (txt) {
+            txt.style.textDecoration = isDone ? 'line-through' : '';
+            txt.style.color = isDone ? 'var(--tert)' : '';
+          }
+          return;
+        }
+        // 2. 子タスク開閉ピル
+        const subPill = e.target.closest('.m-sub-pill');
+        if (subPill) {
+          const isClosed = subPill.classList.toggle('closed');
+          subPill.classList.toggle('open', !isClosed);
+          const row = subPill.closest('.m-row');
+          let next = row?.nextElementSibling;
+          while (next && next.classList.contains('sub')) {
+            next.style.display = isClosed ? 'none' : '';
+            next = next.nextElementSibling;
+          }
+          return;
+        }
+        // 3. 「⋯」メニュー内の2列/3列選択ボタン
+        const miniBtn = e.target.closest('.mini-2col > .mini-btn, .mini-3col > .mini-btn');
+        if (miniBtn && !miniBtn.classList.contains('danger')) {
+          const group = miniBtn.parentElement;
+          group.querySelectorAll(':scope > .mini-btn').forEach(b => {
+            b.classList.remove('on');
+            if (group.classList.contains('mini-3col')) b.classList.add('white');
+          });
+          miniBtn.classList.add('on');
+          miniBtn.classList.remove('white');
+          return;
+        }
+        // 4. カレンダー日付の選択
+        const calDay = e.target.closest('.mini-cal-day:not(.muted)');
+        if (calDay) {
+          const grid = calDay.parentElement;
+          grid.querySelectorAll('.mini-cal-day.sel').forEach(d => {
+            d.classList.remove('sel');
+            d.style.background = '';
+            d.style.color = '';
+          });
+          calDay.classList.add('sel');
+          calDay.style.background = '#3b82f6';
+          calDay.style.color = '#fff';
+          return;
+        }
+        // 5. 時間マトリクス（時・分）の選択
+        const tCell = e.target.closest('.mini-time-cell');
+        if (tCell) {
+          const section = tCell.closest('.mini-time-grid')?.parentElement?.parentElement;
+          if (section) {
+            section.querySelectorAll('.mini-time-cell').forEach(c => {
+              c.style.background = '';
+              c.style.color = '';
+              c.style.borderColor = '';
+            });
+          }
+          tCell.style.background = '#3b82f6';
+          tCell.style.color = '#fff';
+          tCell.style.borderColor = 'transparent';
+          return;
+        }
+        // 6. クイック日付7列
+        const qd = e.target.closest('.mini-qd7 > span');
+        if (qd) {
+          qd.parentElement.querySelectorAll(':scope > span').forEach(s => {
+            s.style.background = '';
+            s.style.color = '';
+          });
+          qd.style.background = '#3b82f6';
+          qd.style.color = '#fff';
+        }
       });
     })();
   </script>
