@@ -1169,7 +1169,7 @@
       font-size: 13.5px;
       color: var(--sub);
       line-height: 1.75;
-      max-width: 780px;
+      width: 100%;
     }
     .spot-chips {
       display: flex;
@@ -2120,7 +2120,7 @@
         </div>
 
         <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 4px;">
-          <div style="width:min(100%, 326px);background:var(--surface);border:10px solid var(--phone-bezel);border-radius:46px;overflow:hidden;box-shadow:0 22px 54px rgba(0,0,0,0.20);display:flex;flex-direction:column;position:relative;">
+          <div style="width:min(100%, 306px);background:var(--surface);border:10px solid var(--phone-bezel);border-radius:44px;overflow:hidden;box-shadow:0 22px 54px rgba(0,0,0,0.20);display:flex;flex-direction:column;position:relative;">
             <div class="ios-status" style="background:var(--surface);flex-shrink:0;">
               <span>9:41</span>
               <span class="ios-island"></span>
@@ -2129,11 +2129,12 @@
                 <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
               </span>
             </div>
-            <div id="lp-iphone-scale-wrap" style="position:relative;width:100%;aspect-ratio:393/775;overflow:hidden;background:var(--bg);">
-              <iframe id="lp-iphone-demo" title="TaskChord スマホ操作ライブ体験" style="position:absolute;top:0;left:0;width:393px;height:775px;transform-origin:top left;border:none;display:block;background:var(--bg);" loading="lazy"></iframe>
+            <div id="lp-iphone-scale-wrap" style="position:relative;width:100%;aspect-ratio:430/860;overflow:hidden;background:var(--bg);">
+              <iframe id="lp-iphone-demo" width="430" height="860" title="TaskChord スマホ操作ライブ体験" style="position:absolute;top:0;left:0;width:430px;min-width:430px;max-width:none;height:860px;transform-origin:top left;border:none;display:block;background:var(--bg);" loading="lazy"></iframe>
             </div>
           </div>
-          <span class="phone-caption"><i data-lucide="smartphone" style="width:12px;height:12px;"></i>実際のアプリと同じ画面で、追加・完了・削除・日時設定・メニュー操作までそのまま試せます</span>
+          <span class="phone-caption"><i data-lucide="smartphone" style="width:12px;height:12px;"></i>実際のアプリ画面をもとに、追加・完了・削除・日時設定・メニュー操作まで試せます</span>
+          <p style="font-size:11.5px;color:var(--sub);text-align:center;line-height:1.6;">※体験デモのため、クラウド同期・ログイン・通知・一部iOS専用機能（キーボード十字キー等）は省略しています。</p>
         </div>
       </div>
 
@@ -2152,20 +2153,21 @@
 
         <div style="border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,0.10);background:var(--surface);">
           <div style="height:36px;padding:0 12px;background:var(--surface-2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="width:10px;height:10px;border-radius:999px;background:#ff5f56;"></span>
-              <span style="width:10px;height:10px;border-radius:999px;background:#ffbd2e;"></span>
-              <span style="width:10px;height:10px;border-radius:999px;background:#27c93f;"></span>
-              <span style="margin-left:8px;font-size:11px;font-weight:700;color:var(--sub);">TaskChord Web版（ライブ体験デモ）</span>
+            <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
+              <span style="width:10px;height:10px;border-radius:999px;background:#ff5f56;flex-shrink:0;"></span>
+              <span style="width:10px;height:10px;border-radius:999px;background:#ffbd2e;flex-shrink:0;"></span>
+              <span style="width:10px;height:10px;border-radius:999px;background:#27c93f;flex-shrink:0;"></span>
+              <span style="margin-left:6px;font-size:11px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">TaskChord Web版（ライブ体験デモ）</span>
             </div>
-            <button type="button" class="c-pill" onclick="resetDesktopDemo()" style="padding:3px 9px;font-size:11px;display:inline-flex;align-items:center;gap:4px;">
+            <button type="button" class="c-pill" onclick="resetDesktopDemo()" style="padding:3px 9px;font-size:11px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex-shrink:0;">
               <i data-lucide="rotate-ccw" style="width:11px;height:11px;"></i><span>リセット</span>
             </button>
           </div>
-          <div id="lp-desktop-scale-wrap" style="position:relative;width:100%;aspect-ratio:1200/720;overflow:hidden;background:var(--bg);">
-            <iframe id="lp-desktop-demo" title="TaskChord Web版ライブ体験" style="position:absolute;top:0;left:0;width:1200px;height:720px;transform-origin:top left;border:none;display:block;background:var(--bg);" loading="lazy"></iframe>
+          <div id="lp-desktop-scale-wrap" style="position:relative;width:100%;aspect-ratio:1440/860;overflow:hidden;background:var(--bg);">
+            <iframe id="lp-desktop-demo" width="1440" height="860" title="TaskChord Web版ライブ体験" style="position:absolute;top:0;left:0;width:1440px;min-width:1440px;max-width:none;height:860px;transform-origin:top left;border:none;display:block;background:var(--bg);" loading="lazy"></iframe>
           </div>
         </div>
+        <p style="font-size:11.5px;color:var(--sub);text-align:center;line-height:1.6;">※体験デモのため、クラウド同期・ログインなど一部機能は省略しています（デモ内の操作はサーバーへ保存されません）。</p>
       </div>
 
       <div id="features-grid" class="features-grid">
@@ -3202,7 +3204,7 @@
       const iphone = document.getElementById("lp-iphone-demo");
       const desktop = document.getElementById("lp-desktop-demo");
       if (iphone) iphone.src = `/app?demo=1&device=iphone&scene=work&theme=${theme}`;
-      if (desktop) desktop.src = `/app?demo=1&scene=desktop&theme=${theme}`;
+      if (desktop) desktop.src = `/app?demo=1&device=desktop&scene=desktop&theme=${theme}`;
 
       function bindScaledIframe(wrapId, iframeId, baseW) {
         const wrap = document.getElementById(wrapId);
@@ -3221,8 +3223,8 @@
           window.addEventListener("resize", applyScale);
         }
       }
-      bindScaledIframe("lp-iphone-scale-wrap", "lp-iphone-demo", 393);
-      bindScaledIframe("lp-desktop-scale-wrap", "lp-desktop-demo", 1200);
+      bindScaledIframe("lp-iphone-scale-wrap", "lp-iphone-demo", 430);
+      bindScaledIframe("lp-desktop-scale-wrap", "lp-desktop-demo", 1440);
     })();
 
     function switchIphoneDemoScene(scene, idx) {

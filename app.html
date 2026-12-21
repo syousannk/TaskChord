@@ -325,6 +325,37 @@
       pointer-events: none;
       cursor: not-allowed;
     }
+
+    /* LP埋め込み Web版デモ専用：スマホブラウザ上でも強制的にPCデスクトップ表示を維持 */
+    body.demo-desktop-mode #desktop-filter-bar {
+      display: flex !important;
+    }
+    body.demo-desktop-mode #mobile-bottom-bar {
+      display: none !important;
+    }
+    body.demo-desktop-mode #columns-container {
+      flex-direction: row !important;
+      gap: 12px !important;
+      padding: 12px !important;
+      overflow-x: auto !important;
+    }
+    body.demo-desktop-mode #columns-container > section {
+      flex-shrink: 0 !important;
+      border-radius: 14px !important;
+      border: 1px solid var(--separator) !important;
+    }
+    body.demo-desktop-mode header .hidden.md\:block {
+      display: block !important;
+    }
+    body.demo-desktop-mode header .hidden.md\:flex {
+      display: flex !important;
+    }
+    body.demo-desktop-mode header .hidden.md\:inline-flex {
+      display: inline-flex !important;
+    }
+    body.demo-desktop-mode header .hidden.sm\:inline {
+      display: inline !important;
+    }
   </style>
 </head>
 <body class="auth-gate-active flex flex-col h-full select-none">
@@ -1581,6 +1612,7 @@
     const DEMO_PARAMS = new URLSearchParams(location.search);
     const IS_DEMO_MODE = DEMO_PARAMS.get('demo') === '1';
     const IS_DEMO_IPHONE = IS_DEMO_MODE && DEMO_PARAMS.get('device') === 'iphone';
+    const IS_DEMO_DESKTOP = IS_DEMO_MODE && DEMO_PARAMS.get('device') === 'desktop';
 
     const PALETTE = [
       { id: 'indigo', name: 'インディゴ', hex: '#6366f1' }, { id: 'blue', name: 'ブルー', hex: '#3b82f6' },
@@ -2430,7 +2462,7 @@
     function scrollTabIntoCenter(tabId, smooth = false) {
       if (!tabId) return;
       const container = document.getElementById('columns-container');
-      if (container && window.innerWidth >= 768) {
+      if (container && (IS_DEMO_DESKTOP || window.innerWidth >= 768)) {
         const colEl = Array.from(container.querySelectorAll('section[data-col-id]')).find(el => el.getAttribute('data-col-id') === tabId);
         if (colEl) {
           const maxLeft = Math.max(0, container.scrollWidth - container.clientWidth);
@@ -3627,7 +3659,7 @@
       syncHeaderAddModeUI();
       renderDesktopFilterBar();
 
-      const isDesktop = window.innerWidth >= 768;
+      const isDesktop = IS_DEMO_DESKTOP || window.innerWidth >= 768;
       const colW = Math.max(240, Math.min(560, Number(state.prefs.columnWidth) || 345));
       const ratio = Math.max(0, Math.min(1, state.prefs.density / 100));
       const fontSize = (11 + ratio * 6.5).toFixed(1);
@@ -8519,6 +8551,12 @@
         document.body.classList.add('demo-mode');
         if (IS_DEMO_IPHONE) {
           document.body.classList.add('demo-iphone-mode');
+        } else if (IS_DEMO_DESKTOP) {
+          document.body.classList.add('demo-desktop-mode');
+        }
+        state.prefs.density = IS_DEMO_IPHONE ? 35 : 42;
+        if (IS_DEMO_DESKTOP) {
+          state.prefs.columnWidth = 355;
         }
         const initTheme = DEMO_PARAMS.get('theme');
         if (initTheme === 'light' || initTheme === 'dark') {
