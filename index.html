@@ -10,6 +10,16 @@
   <meta property="og:description" content="バラバラなタスクを和音（Chord）のように調和させる、スマホで操作しやすいクラウド同期タスク管理アプリ。" />
   <meta property="og:image" content="https://taskchord.jp/icon-512.png" />
   <link rel="icon" type="image/png" href="/icon-192.png" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('taskchord_lp_theme');
+        document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <style>
     .sp-only { display: none; }
@@ -53,7 +63,7 @@
       line-height: 1.3; padding: 6px 11px !important;
     }
     :root {
-      color-scheme: light dark;
+      color-scheme: light;
       --bg: #f5f5f7;
       --surface: #ffffff;
       --surface-2: #f2f2f7;
@@ -69,21 +79,70 @@
       --amber: #f59e0b;
       --phone-bezel: #1c1c1e;
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #000000;
-        --surface: #1c1c1e;
-        --surface-2: #2c2c2e;
-        --text: #f2f2f7;
-        --sub: #98989d;
-        --tert: #636366;
-        --border: rgba(255, 255, 255, 0.14);
-        --mono-bg: #f2f2f7;
-        --mono-fg: #1c1c1e;
-        --accent: #0a84ff;
-        --phone-bezel: #3a3a3c;
-      }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #000000;
+      --surface: #1c1c1e;
+      --surface-2: #2c2c2e;
+      --text: #f2f2f7;
+      --sub: #98989d;
+      --tert: #636366;
+      --border: rgba(255, 255, 255, 0.14);
+      --mono-bg: #f2f2f7;
+      --mono-fg: #1c1c1e;
+      --accent: #0a84ff;
+      --phone-bezel: #3a3a3c;
     }
+    .theme-toggle-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: opacity .15s, transform .15s;
+      flex-shrink: 0;
+    }
+    .theme-toggle-btn:hover { opacity: 0.8; }
+    .theme-toggle-btn:active { transform: scale(0.94); }
+    .hero-lead,
+    .story-body,
+    .web-sync-callout-desc,
+    .sec-head p,
+    .spot-head p,
+    .f-card p,
+    .acc-feat .desc,
+    .p-card > p,
+    .p-notes li,
+    .wf-step p,
+    .bottom-cta p {
+      text-align: justify;
+      text-justify: inter-ideograph;
+    }
+    #web-demo-board {
+      min-width: 680px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.08);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+    }
+    #web-demo-board .wd-btn {
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity .12s;
+    }
+    #web-demo-board .wd-btn:hover { opacity: 0.82; }
+    #web-demo-board .wd-btn:disabled { opacity: 0.35; cursor: default; }
+    #web-demo-board .wd-row-dragover { box-shadow: inset 0 2.5px 0 var(--accent); }
+    #web-demo-board .wd-col-dragover { outline: 2px solid var(--accent); outline-offset: -2px; }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     [id] { scroll-margin-top: 72px; }
@@ -229,11 +288,14 @@
       background: var(--surface-2);
       color: var(--text);
     }
-    .toc-link.active {
+    .toc-link.active,
+    .mobile-toc-popover .toc-link.active {
       background: var(--mono-bg);
-      color: var(--mono-fg);
+      color: var(--mono-fg) !important;
     }
-    .toc-link.active svg.lucide {
+    .toc-link.active span,
+    .toc-link.active svg,
+    .mobile-toc-popover .toc-link.active svg {
       color: var(--mono-fg) !important;
     }
 
@@ -1946,6 +2008,9 @@
           <a href="#workflow" class="nav-link">活用イメージ</a>
           <a href="/support" class="nav-link">サポート</a>
         </nav>
+        <button type="button" id="lp-theme-toggle" class="theme-toggle-btn" onclick="toggleLpTheme()" title="ライト／ダークモード切替" aria-label="ライト／ダークモード切替">
+          <i data-lucide="moon" style="width:16px;height:16px;"></i>
+        </button>
         <div class="nav-cta-group">
           <a href="#download" onclick="alert('App Store でまもなく公開予定です。公開後にアプリをダウンロードしてご利用ください。'); return false;" class="nav-cta">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z"/></svg>
@@ -2467,181 +2532,47 @@
         </div>
       </div>
 
-      <!-- Web版（PCブラウザ）プレビュー -->
+      <!-- Web版（PCブラウザ）インタラクティブ体験ボード -->
       <div class="spotlight-card" style="margin-top:20px;">
         <div class="spot-head" style="margin-bottom:16px;">
           <span class="spot-label">
             <i data-lucide="monitor" style="width:13px;height:13px;"></i>
-            <span>PC・タブレット対応（Web版）</span>
+            <span>PC・タブレット対応（Web版体験デモ）</span>
           </span>
           <h3>デスクではPCの広い画面で、複数タブを横並び管理</h3>
           <p>
-            iPhoneアプリで作成したアカウントでログインするだけで、複数タブを並列表示できるWeb版をそのまま利用できます。Webでのタスクの操作や設定変更などは、iPhoneアプリとすぐに同期されます。
+            iPhoneアプリで作成したアカウントでログインするだけで、複数タブを並列表示できるWeb版をそのまま利用できます。Webでのタスクの操作や設定変更などは、iPhoneアプリとすぐに同期されます（下のボードで検索・タブ切替・タスク追加・完了・削除・カラム間ドラッグ移動・元に戻すを実際に試せます）。
           </p>
         </div>
 
         <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;">
-          <div style="min-width:680px;background:#f2f2f7;border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,0.08);color:#111;font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans',sans-serif;">
+          <div id="web-demo-board">
             <!-- Web版 本番ヘッダーバー -->
-            <div style="background:rgba(255,255,255,0.92);border-bottom:1px solid rgba(60,60,67,0.12);height:42px;padding:0 12px;display:flex;align-items:center;gap:8px;">
-              <span style="display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:999px;background:#f2f2f7;font-size:10.5px;font-weight:700;color:#111;white-space:nowrap;flex-shrink:0;">
+            <div style="background:var(--surface);border-bottom:1px solid var(--border);height:42px;padding:0 12px;display:flex;align-items:center;gap:8px;">
+              <span style="display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:999px;background:var(--surface-2);font-size:10.5px;font-weight:700;color:var(--text);white-space:nowrap;flex-shrink:0;">
                 <span style="width:6px;height:6px;border-radius:999px;background:#34c759;"></span>同期:12/20(日) 09:30
               </span>
-              <span style="flex:1;max-width:190px;min-width:86px;height:26px;padding:0 9px;border-radius:8px;background:#f2f2f7;display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#8e8e93;white-space:nowrap;">
-                <i data-lucide="search" style="width:12px;height:12px;flex-shrink:0;"></i><span>検索</span>
-              </span>
+              <div style="flex:1;max-width:190px;min-width:96px;height:26px;padding:0 9px;border-radius:8px;background:var(--surface-2);display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--sub);">
+                <i data-lucide="search" style="width:12px;height:12px;flex-shrink:0;"></i>
+                <input id="wd-search" type="text" placeholder="検索" style="width:100%;min-width:0;border:none;outline:none;background:transparent;color:var(--text);font-size:11px;font-family:inherit;" />
+              </div>
               <span style="flex:1;"></span>
-              <span style="display:inline-flex;align-items:center;height:26px;border-radius:7px;background:#f2f2f7;overflow:hidden;color:#555;flex-shrink:0;">
-                <span style="padding:0 7px;display:inline-flex;align-items:center;"><i data-lucide="undo-2" style="width:12px;height:12px;"></i></span>
-                <span style="width:1px;height:12px;background:rgba(60,60,67,0.16);"></span>
-                <span style="padding:0 7px;display:inline-flex;align-items:center;"><i data-lucide="redo-2" style="width:12px;height:12px;"></i></span>
+              <span style="display:inline-flex;align-items:center;height:26px;border-radius:7px;background:var(--surface-2);overflow:hidden;color:var(--text);flex-shrink:0;">
+                <button id="wd-undo" type="button" class="wd-btn" style="padding:0 7px;height:100%;background:transparent;color:inherit;display:inline-flex;align-items:center;" title="元に戻す" disabled><i data-lucide="undo-2" style="width:12px;height:12px;"></i></button>
+                <span style="width:1px;height:12px;background:var(--border);"></span>
+                <button id="wd-redo" type="button" class="wd-btn" style="padding:0 7px;height:100%;background:transparent;color:inherit;display:inline-flex;align-items:center;" title="やり直す" disabled><i data-lucide="redo-2" style="width:12px;height:12px;"></i></button>
               </span>
-              <span style="display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 10px;border-radius:7px;background:#111;color:#fff;font-size:10.5px;font-weight:700;white-space:nowrap;flex-shrink:0;">＋ リスト追加</span>
-              <span style="display:inline-flex;align-items:center;height:26px;padding:0 8px;border-radius:7px;background:#f2f2f7;font-size:10.5px;font-weight:600;color:#111;white-space:nowrap;flex-shrink:0;">すべて</span>
-              <span style="display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 8px;border-radius:7px;background:#f2f2f7;font-size:10.5px;font-weight:700;color:#111;white-space:nowrap;flex-shrink:0;">Aa <span style="color:#6c707e;font-weight:500;">65%</span></span>
-              <span style="display:inline-flex;align-items:center;height:26px;padding:0 8px;border-radius:7px;background:#f2f2f7;font-size:10px;font-weight:600;color:#111;white-space:nowrap;flex-shrink:0;">入力: 常時表示</span>
-              <span style="width:26px;height:26px;border-radius:7px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#333;flex-shrink:0;"><i data-lucide="list-checks" style="width:13px;height:13px;"></i></span>
-              <span style="width:26px;height:26px;border-radius:7px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#333;flex-shrink:0;"><i data-lucide="user" style="width:13px;height:13px;"></i></span>
-              <span style="width:26px;height:26px;border-radius:7px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#333;flex-shrink:0;"><i data-lucide="settings" style="width:13px;height:13px;"></i></span>
+              <button id="wd-add-list" type="button" class="wd-btn" style="display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 10px;border-radius:7px;background:var(--mono-bg);color:var(--mono-fg);font-size:10.5px;font-weight:700;white-space:nowrap;flex-shrink:0;">＋ リスト追加</button>
+              <button id="wd-toggle-done" type="button" class="wd-btn" style="display:inline-flex;align-items:center;height:26px;padding:0 8px;border-radius:7px;background:var(--surface-2);font-size:10.5px;font-weight:600;color:var(--text);white-space:nowrap;flex-shrink:0;">すべて</button>
+              <button id="wd-density" type="button" class="wd-btn" style="display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 8px;border-radius:7px;background:var(--surface-2);font-size:10.5px;font-weight:700;color:var(--text);white-space:nowrap;flex-shrink:0;">Aa <span id="wd-density-val" style="color:var(--sub);font-weight:500;">65%</span></button>
+              <button id="wd-add-mode" type="button" class="wd-btn" style="display:inline-flex;align-items:center;height:26px;padding:0 8px;border-radius:7px;background:var(--surface-2);font-size:10px;font-weight:600;color:var(--text);white-space:nowrap;flex-shrink:0;">入力: 常時表示</button>
             </div>
 
             <!-- Web版 タブ切替バー -->
-            <div style="background:#fff;border-bottom:1px solid rgba(60,60,67,0.1);padding:6px 12px;display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;">
-              <span style="padding:4px 10px;border-radius:8px;background:#111;color:#fff;">全タブ</span>
-              <span style="padding:4px 10px;border-radius:8px;background:#f2f2f7;color:#111;display:inline-flex;align-items:center;gap:4px;"><span style="width:6px;height:6px;border-radius:999px;background:#007aff;"></span>仕事</span>
-              <span style="padding:4px 10px;border-radius:8px;background:#f2f2f7;color:#111;display:inline-flex;align-items:center;gap:4px;"><span style="width:6px;height:6px;border-radius:999px;background:#34c759;"></span>プライベート</span>
-              <span style="padding:4px 10px;border-radius:8px;background:#f2f2f7;color:#111;display:inline-flex;align-items:center;gap:4px;"><span style="width:6px;height:6px;border-radius:999px;background:#af52de;"></span>開発</span>
-              <span style="width:1px;height:14px;background:rgba(60,60,67,0.14);margin:0 2px;"></span>
-              <span style="padding:4px 9px;border-radius:8px;background:#f2f2f7;color:#6c707e;">すべて</span>
-              <span style="padding:4px 9px;border-radius:8px;background:#f2f2f7;color:#ff3b30;">期限切れ</span>
-              <span style="padding:4px 9px;border-radius:8px;background:#f2f2f7;color:#ff9500;">今日のタスク</span>
-            </div>
+            <div id="wd-tab-bar" style="background:var(--surface);border-bottom:1px solid var(--border);padding:6px 12px;display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;flex-wrap:wrap;"></div>
 
             <!-- Web版 複数カラム並列ボード -->
-            <div style="padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
-              <!-- カラム1: 仕事 -->
-              <div style="background:#fff;border-radius:14px;border:1px solid rgba(60,60,67,0.1);display:flex;flex-direction:column;overflow:hidden;">
-                <div style="padding:9px 11px;border-bottom:1px solid rgba(60,60,67,0.08);display:flex;align-items:center;justify-content:space-between;">
-                  <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:#007aff;">
-                    <span style="width:8px;height:8px;border-radius:999px;background:#007aff;"></span>仕事
-                    <span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:#111;color:#fff;">1/4</span>
-                  </span>
-                  <span style="color:#8e8e93;font-size:12px;font-weight:700;">⋯</span>
-                </div>
-                <div style="padding:2px 0;font-size:11.5px;flex:1;">
-                  <div style="padding:7px 10px;border-bottom:1px solid rgba(60,60,67,0.06);display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                    <span style="display:inline-flex;align-items:center;gap:6px;font-weight:600;min-width:0;"><span style="width:13px;height:13px;border-radius:4px;border:1.5px solid #c7c7cc;flex-shrink:0;"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">企画書の最終レビュー</span></span>
-                    <span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(255,59,48,0.12);color:#ff3b30;white-space:nowrap;">12/20 17:00</span>
-                  </div>
-                  <div style="padding:5px 10px 5px 24px;border-bottom:1px solid rgba(60,60,67,0.06);display:flex;align-items:center;gap:5px;color:#8e8e93;font-size:10.5px;">
-                    <span>↳</span><span style="width:11px;height:11px;border-radius:3px;background:#007aff;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:8px;">✓</span><span style="text-decoration:line-through;">数値グラフを更新</span>
-                  </div>
-                  <div style="padding:7px 10px;border-bottom:1px solid rgba(60,60,67,0.06);display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                    <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;"><span style="width:13px;height:13px;border-radius:4px;border:1.5px solid #c7c7cc;flex-shrink:0;"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">週次定例ミーティング</span></span>
-                    <span style="font-size:9.5px;font-weight:600;padding:2px 6px;border-radius:5px;background:#f2f2f7;color:#555;white-space:nowrap;">↻ 12/21 10:00</span>
-                  </div>
-                  <div style="padding:7px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                    <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;"><span style="width:13px;height:13px;border-radius:4px;border:1.5px solid #c7c7cc;flex-shrink:0;"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">提案資料の送付</span></span>
-                    <span style="font-size:9.5px;font-weight:600;padding:2px 6px;border-radius:5px;background:#f2f2f7;color:#555;white-space:nowrap;">12/22(火)</span>
-                  </div>
-                </div>
-                <div style="padding:6px 8px;border-top:1px solid rgba(60,60,67,0.08);display:flex;flex-direction:column;gap:4px;background:#fff;">
-                  <div style="display:flex;gap:4px;align-items:center;">
-                    <span style="flex:1;height:22px;border-radius:6px;background:#f2f2f7;padding:0 7px;display:inline-flex;align-items:center;font-size:9.5px;color:#8e8e93;">新しいタスクを入力...</span>
-                    <span style="height:22px;padding:0 5px;border-radius:6px;background:#f2f2f7;color:#555;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;">↳+</span>
-                    <span style="height:22px;padding:0 8px;border-radius:6px;background:#111;color:#fff;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;">追加</span>
-                    <span style="width:20px;height:20px;border-radius:999px;background:#111;color:#fff;font-size:9px;display:inline-flex;align-items:center;justify-content:center;">×</span>
-                  </div>
-                  <div style="display:flex;gap:4px;align-items:center;font-size:8.5px;color:#8e8e93;">
-                    <span style="flex:1;height:20px;border-radius:5px;background:#f2f2f7;padding:0 5px;display:inline-flex;align-items:center;white-space:nowrap;">開始: 未設定</span>
-                    <span style="flex:1;height:20px;border-radius:5px;background:#f2f2f7;padding:0 5px;display:inline-flex;align-items:center;white-space:nowrap;">終了: 未設定</span>
-                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="calendar" style="width:10px;height:10px;"></i></span>
-                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="file-text" style="width:10px;height:10px;"></i></span>
-                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="paperclip" style="width:10px;height:10px;"></i></span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- カラム2: プライベート -->
-              <div style="background:#fff;border-radius:14px;border:1px solid rgba(60,60,67,0.1);display:flex;flex-direction:column;overflow:hidden;">
-                <div style="padding:9px 11px;border-bottom:1px solid rgba(60,60,67,0.08);display:flex;align-items:center;justify-content:space-between;">
-                  <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:#34c759;">
-                    <span style="width:8px;height:8px;border-radius:999px;background:#34c759;"></span>プライベート
-                    <span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:#111;color:#fff;">1/3</span>
-                  </span>
-                  <span style="color:#8e8e93;font-size:12px;font-weight:700;">⋯</span>
-                </div>
-                <div style="padding:2px 0;font-size:11.5px;flex:1;">
-                  <div style="padding:7px 10px;border-bottom:1px solid rgba(60,60,67,0.06);display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                    <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;"><span style="width:13px;height:13px;border-radius:4px;border:1.5px solid #c7c7cc;flex-shrink:0;"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">美容室の予約</span></span>
-                    <span style="font-size:9.5px;font-weight:600;padding:2px 6px;border-radius:5px;background:#f2f2f7;color:#555;white-space:nowrap;">12/23(水)</span>
-                  </div>
-                  <div style="padding:7px 10px;border-bottom:1px solid rgba(60,60,67,0.06);display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                    <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;"><span style="width:13px;height:13px;border-radius:4px;border:1.5px solid #c7c7cc;flex-shrink:0;"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">旅行の持ち物リスト</span></span>
-                    <span style="font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:#111;color:#fff;">0/3</span>
-                  </div>
-                  <div style="padding:7px 10px;display:flex;align-items:center;gap:6px;color:#8e8e93;">
-                    <span style="width:13px;height:13px;border-radius:4px;background:#34c759;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0;">✓</span>
-                    <span style="text-decoration:line-through;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">日用品の注文</span>
-                  </div>
-                </div>
-                <div style="padding:6px 8px;border-top:1px solid rgba(60,60,67,0.08);display:flex;flex-direction:column;gap:4px;background:#fff;">
-                  <div style="display:flex;gap:4px;align-items:center;">
-                    <span style="flex:1;height:22px;border-radius:6px;background:#f2f2f7;padding:0 7px;display:inline-flex;align-items:center;font-size:9.5px;color:#8e8e93;">新しいタスクを入力...</span>
-                    <span style="height:22px;padding:0 5px;border-radius:6px;background:#f2f2f7;color:#555;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;">↳+</span>
-                    <span style="height:22px;padding:0 8px;border-radius:6px;background:#111;color:#fff;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;">追加</span>
-                    <span style="width:20px;height:20px;border-radius:999px;background:#111;color:#fff;font-size:9px;display:inline-flex;align-items:center;justify-content:center;">×</span>
-                  </div>
-                  <div style="display:flex;gap:4px;align-items:center;font-size:8.5px;color:#8e8e93;">
-                    <span style="flex:1;height:20px;border-radius:5px;background:#f2f2f7;padding:0 5px;display:inline-flex;align-items:center;white-space:nowrap;">開始: 未設定</span>
-                    <span style="flex:1;height:20px;border-radius:5px;background:#f2f2f7;padding:0 5px;display:inline-flex;align-items:center;white-space:nowrap;">終了: 未設定</span>
-                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="calendar" style="width:10px;height:10px;"></i></span>
-                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="file-text" style="width:10px;height:10px;"></i></span>
-                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="paperclip" style="width:10px;height:10px;"></i></span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- カラム3: 開発 -->
-              <div style="background:#fff;border-radius:14px;border:1px solid rgba(60,60,67,0.1);display:flex;flex-direction:column;overflow:hidden;">
-                <div style="padding:9px 11px;border-bottom:1px solid rgba(60,60,67,0.08);display:flex;align-items:center;justify-content:space-between;">
-                  <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:#af52de;">
-                    <span style="width:8px;height:8px;border-radius:999px;background:#af52de;"></span>開発
-                    <span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:#111;color:#fff;">1/3</span>
-                  </span>
-                  <span style="color:#8e8e93;font-size:12px;font-weight:700;">⋯</span>
-                </div>
-                <div style="padding:2px 0;font-size:11.5px;flex:1;">
-                  <div style="padding:7px 10px;border-bottom:1px solid rgba(60,60,67,0.06);display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                    <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;"><span style="width:13px;height:13px;border-radius:4px;border:1.5px solid #c7c7cc;flex-shrink:0;"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">App Store申請準備</span></span>
-                    <span style="font-size:9.5px;font-weight:600;padding:2px 6px;border-radius:5px;background:#f2f2f7;color:#555;white-space:nowrap;">12/24(木)</span>
-                  </div>
-                  <div style="padding:7px 10px;border-bottom:1px solid rgba(60,60,67,0.06);display:flex;align-items:center;gap:6px;">
-                    <span style="width:13px;height:13px;border-radius:4px;border:1.5px solid #c7c7cc;flex-shrink:0;"></span>
-                    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">動作テストの確認</span>
-                  </div>
-                  <div style="padding:7px 10px;display:flex;align-items:center;gap:6px;color:#8e8e93;">
-                    <span style="width:13px;height:13px;border-radius:4px;background:#af52de;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0;">✓</span>
-                    <span style="text-decoration:line-through;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">CSV出力の実装</span>
-                  </div>
-                </div>
-                <div style="padding:6px 8px;border-top:1px solid rgba(60,60,67,0.08);display:flex;flex-direction:column;gap:4px;background:#fff;">
-                  <div style="display:flex;gap:4px;align-items:center;">
-                    <span style="flex:1;height:22px;border-radius:6px;background:#f2f2f7;padding:0 7px;display:inline-flex;align-items:center;font-size:9.5px;color:#8e8e93;">新しいタスクを入力...</span>
-                    <span style="height:22px;padding:0 5px;border-radius:6px;background:#f2f2f7;color:#555;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;">↳+</span>
-                    <span style="height:22px;padding:0 8px;border-radius:6px;background:#111;color:#fff;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;">追加</span>
-                    <span style="width:20px;height:20px;border-radius:999px;background:#111;color:#fff;font-size:9px;display:inline-flex;align-items:center;justify-content:center;">×</span>
-                  </div>
-                  <div style="display:flex;gap:4px;align-items:center;font-size:8.5px;color:#8e8e93;">
-                    <span style="flex:1;height:20px;border-radius:5px;background:#f2f2f7;padding:0 5px;display:inline-flex;align-items:center;white-space:nowrap;">開始: 未設定</span>
-                    <span style="flex:1;height:20px;border-radius:5px;background:#f2f2f7;padding:0 5px;display:inline-flex;align-items:center;white-space:nowrap;">終了: 未設定</span>
-                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="calendar" style="width:10px;height:10px;"></i></span>
-                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="file-text" style="width:10px;height:10px;"></i></span>
-                    <span style="width:20px;height:20px;border-radius:5px;background:#f2f2f7;display:inline-flex;align-items:center;justify-content:center;color:#6c707e;"><i data-lucide="paperclip" style="width:10px;height:10px;"></i></span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <div id="wd-columns" style="padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;"></div>
           </div>
         </div>
       </div>
@@ -3434,7 +3365,8 @@
             <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>初回7日間無料トライアル（8日目から課金開始）</li>
             <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>iPhoneアプリ版 × Web版 全機能・クラウド同期対応</li>
             <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>月額プランと同じ全機能を割安価格で利用可能</li>
-            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i><span>機種変更時も「購入を復元」で引き継ぎ<br />Apple ID設定からいつでもキャンセル可能</span></li>
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>機種変更時も「購入を復元」で引き継ぎ</li>
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>Apple ID設定からいつでもキャンセル可能</li>
           </ul>
         </div>
       </div>
@@ -3645,6 +3577,356 @@
     if (window.lucide) {
       window.lucide.createIcons();
     }
+
+    // ライト／ダークモード切替（デフォルト：ライト、localStorage保存）
+    function syncLpThemeIcon() {
+      const btn = document.getElementById('lp-theme-toggle');
+      if (!btn) return;
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      btn.innerHTML = isDark
+        ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+        : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+      btn.title = isDark ? 'ライトモードに切替' : 'ダークモードに切替';
+    }
+    function toggleLpTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('taskchord_lp_theme', next); } catch (e) {}
+      syncLpThemeIcon();
+    }
+    syncLpThemeIcon();
+
+    // こだわりのWeb版インタラクティブ体験ボード
+    (function initWebDemoBoard() {
+      const tabBar = document.getElementById('wd-tab-bar');
+      const colsEl = document.getElementById('wd-columns');
+      if (!tabBar || !colsEl) return;
+
+      const palette = ['#007aff', '#34c759', '#af52de', '#f59e0b', '#ec4899', '#06b6d4'];
+      let state = {
+        activeFilter: 'all',
+        hideDone: false,
+        density: 65,
+        alwaysAdd: true,
+        query: '',
+        lists: [
+          {
+            id: 'w1', title: '仕事', color: '#007aff',
+            tasks: [
+              { id: 't1', text: '企画書の最終レビュー', done: false, badge: '12/20 17:00', overdue: true, subs: [{ id: 's1', text: '数値グラフを更新', done: true }] },
+              { id: 't2', text: '週次定例ミーティング', done: false, badge: '↻ 12/21 10:00', subs: [] },
+              { id: 't3', text: '提案資料の送付', done: false, badge: '12/22(火)', subs: [] }
+            ]
+          },
+          {
+            id: 'w2', title: 'プライベート', color: '#34c759',
+            tasks: [
+              { id: 't4', text: '美容室の予約', done: false, badge: '12/23(水)', subs: [] },
+              { id: 't5', text: '旅行の持ち物リスト', done: false, badge: '0/2', subs: [{ id: 's2', text: 'パスポート確認', done: false }, { id: 's3', text: '充電器', done: false }] },
+              { id: 't6', text: '日用品の注文', done: true, badge: '', subs: [] }
+            ]
+          },
+          {
+            id: 'w3', title: '開発', color: '#af52de',
+            tasks: [
+              { id: 't7', text: 'App Store申請準備', done: false, badge: '12/24(木)', subs: [] },
+              { id: 't8', text: '動作テストの確認', done: false, badge: '', subs: [] },
+              { id: 't9', text: 'CSV出力の実装', done: true, badge: '', subs: [] }
+            ]
+          }
+        ]
+      };
+      let undoStack = [];
+      let redoStack = [];
+      let dragCtx = null;
+
+      const cloneLists = () => JSON.parse(JSON.stringify(state.lists));
+      function pushUndo() {
+        undoStack.push(cloneLists());
+        if (undoStack.length > 25) undoStack.shift();
+        redoStack = [];
+        syncUndoBtns();
+      }
+      function syncUndoBtns() {
+        const u = document.getElementById('wd-undo');
+        const r = document.getElementById('wd-redo');
+        if (u) u.disabled = undoStack.length === 0;
+        if (r) r.disabled = redoStack.length === 0;
+      }
+      function esc(s) {
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      }
+
+      function render() {
+        syncUndoBtns();
+        const f = state.activeFilter;
+        const tabBtn = (id, label, dotColor) => {
+          const on = f === id;
+          return `<button type="button" class="wd-btn" data-wd-filter="${id}" style="padding:4px 10px;border-radius:8px;background:${on ? 'var(--mono-bg)' : 'var(--surface-2)'};color:${on ? 'var(--mono-fg)' : 'var(--text)'};display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;">${dotColor ? `<span style="width:6px;height:6px;border-radius:999px;background:${dotColor};"></span>` : ''}${esc(label)}</button>`;
+        };
+        tabBar.innerHTML =
+          tabBtn('all', '全タブ', null) +
+          state.lists.map(l => tabBtn(l.id, l.title, l.color)).join('') +
+          '<span style="width:1px;height:14px;background:var(--border);margin:0 2px;"></span>' +
+          tabBtn('__overdue__', '期限切れ', '#ff3b30');
+
+        const visibleLists = f === 'all' || f === '__overdue__'
+          ? state.lists
+          : state.lists.filter(l => l.id === f);
+
+        colsEl.style.gridTemplateColumns = visibleLists.length === 1 ? '1fr' : `repeat(${Math.min(3, visibleLists.length)}, 1fr)`;
+        const fs = state.density === 50 ? '10.5px' : (state.density === 85 ? '12.5px' : '11.5px');
+        const py = state.density === 50 ? '5px' : (state.density === 85 ? '9px' : '7px');
+        const q = state.query.trim().toLowerCase();
+
+        colsEl.innerHTML = visibleLists.map(list => {
+          const doneCnt = list.tasks.filter(t => t.done).length;
+          const filtered = list.tasks.filter(t => {
+            if (state.hideDone && t.done) return false;
+            if (f === '__overdue__' && !t.overdue) return false;
+            if (q) {
+              const hitParent = t.text.toLowerCase().includes(q);
+              const hitSub = (t.subs || []).some(s => s.text.toLowerCase().includes(q));
+              if (!hitParent && !hitSub) return false;
+            }
+            return true;
+          });
+          const rowsHtml = filtered.map(t => {
+            const subsHtml = (t.subs || []).map(s => `
+              <div style="padding:4px 10px 4px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:5px;color:${s.done ? 'var(--tert)' : 'var(--sub)'};font-size:10.5px;">
+                <span style="display:inline-flex;align-items:center;gap:5px;min-width:0;">
+                  <span>↳</span>
+                  <button type="button" class="wd-btn" data-wd-subchk="${list.id}|${t.id}|${s.id}" style="width:12px;height:12px;border-radius:3px;${s.done ? `background:${list.color};color:#fff;` : 'border:1.5px solid var(--tert);background:transparent;'}display:inline-flex;align-items:center;justify-content:center;font-size:8px;flex-shrink:0;">${s.done ? '✓' : ''}</button>
+                  <span style="${s.done ? 'text-decoration:line-through;' : ''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.text)}</span>
+                </span>
+                <button type="button" class="wd-btn" data-wd-subdel="${list.id}|${t.id}|${s.id}" style="background:transparent;color:var(--tert);font-size:11px;padding:0 2px;">×</button>
+              </div>
+            `).join('');
+            return `
+              <div draggable="true" data-wd-task="${list.id}|${t.id}" style="padding:${py} 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:grab;color:${t.done ? 'var(--tert)' : 'var(--text)'};">
+                <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1;">
+                  <button type="button" class="wd-btn" data-wd-chk="${list.id}|${t.id}" style="width:14px;height:14px;border-radius:4px;${t.done ? `background:${list.color};color:#fff;` : 'border:1.5px solid var(--tert);background:transparent;'}display:inline-flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0;">${t.done ? '✓' : ''}</button>
+                  <span contenteditable="true" data-wd-edit="${list.id}|${t.id}" style="outline:none;${t.done ? 'text-decoration:line-through;' : ''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.text)}</span>
+                </span>
+                <span style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">
+                  ${t.badge ? `<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:5px;${t.overdue ? 'background:rgba(255,59,48,0.14);color:#ff3b30;' : 'background:var(--surface-2);color:var(--sub);'}white-space:nowrap;">${esc(t.badge)}</span>` : ''}
+                  <button type="button" class="wd-btn" data-wd-addsub="${list.id}|${t.id}" style="background:transparent;color:var(--tert);font-size:10px;padding:0 2px;" title="子タスク追加">↳</button>
+                  <button type="button" class="wd-btn" data-wd-del="${list.id}|${t.id}" style="background:transparent;color:var(--tert);font-size:11px;padding:0 2px;" title="削除">×</button>
+                </span>
+              </div>
+              ${subsHtml}
+            `;
+          }).join('') || `<div style="padding:14px 10px;text-align:center;font-size:10.5px;color:var(--tert);">該当するタスクはありません</div>`;
+
+          const addFooter = state.alwaysAdd ? `
+            <div style="padding:6px 8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:4px;background:var(--surface);">
+              <div style="display:flex;gap:4px;align-items:center;">
+                <input type="text" data-wd-input="${list.id}" placeholder="新しいタスクを入力..." style="flex:1;min-width:0;height:23px;border-radius:6px;background:var(--surface-2);padding:0 7px;border:none;outline:none;font-size:10px;color:var(--text);font-family:inherit;" />
+                <button type="button" class="wd-btn" data-wd-submit="${list.id}" style="height:23px;padding:0 8px;border-radius:6px;background:var(--mono-bg);color:var(--mono-fg);font-size:9.5px;font-weight:700;">追加</button>
+              </div>
+              <div style="display:flex;gap:4px;align-items:center;font-size:8.5px;color:var(--tert);">
+                <span style="flex:1;height:19px;border-radius:5px;background:var(--surface-2);padding:0 5px;display:inline-flex;align-items:center;white-space:nowrap;">開始: 未設定</span>
+                <span style="flex:1;height:19px;border-radius:5px;background:var(--surface-2);padding:0 5px;display:inline-flex;align-items:center;white-space:nowrap;">終了: 未設定</span>
+              </div>
+            </div>
+          ` : `
+            <div style="padding:6px 8px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;background:var(--surface);">
+              <button type="button" class="wd-btn" data-wd-quickfab="${list.id}" style="width:26px;height:26px;border-radius:999px;background:var(--mono-bg);color:var(--mono-fg);font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;">＋</button>
+            </div>
+          `;
+
+          return `
+            <div data-wd-col="${list.id}" style="background:var(--surface);border-radius:14px;border:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;">
+              <div style="padding:9px 11px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+                <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:${list.color};">
+                  <span style="width:8px;height:8px;border-radius:999px;background:${list.color};"></span>${esc(list.title)}
+                  <span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--mono-bg);color:var(--mono-fg);">${doneCnt}/${list.tasks.length}</span>
+                </span>
+                <span style="color:var(--tert);font-size:12px;font-weight:700;">⋯</span>
+              </div>
+              <div style="padding:2px 0;font-size:${fs};flex:1;">${rowsHtml}</div>
+              ${addFooter}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function addTaskToList(listId, text) {
+        const v = (text || '').trim();
+        if (!v) return;
+        const l = state.lists.find(x => x.id === listId);
+        if (!l) return;
+        pushUndo();
+        l.tasks.push({ id: 't' + Date.now() + Math.random(), text: v, done: false, badge: '', subs: [] });
+        render();
+      }
+
+      document.getElementById('wd-search')?.addEventListener('input', (e) => { state.query = e.target.value; render(); });
+      document.getElementById('wd-undo')?.addEventListener('click', () => {
+        if (!undoStack.length) return;
+        redoStack.push(cloneLists());
+        state.lists = undoStack.pop();
+        render();
+      });
+      document.getElementById('wd-redo')?.addEventListener('click', () => {
+        if (!redoStack.length) return;
+        undoStack.push(cloneLists());
+        state.lists = redoStack.pop();
+        render();
+      });
+      document.getElementById('wd-toggle-done')?.addEventListener('click', (e) => {
+        state.hideDone = !state.hideDone;
+        e.currentTarget.textContent = state.hideDone ? '未完了のみ' : 'すべて';
+        render();
+      });
+      document.getElementById('wd-density')?.addEventListener('click', () => {
+        state.density = state.density === 65 ? 85 : (state.density === 85 ? 50 : 65);
+        const el = document.getElementById('wd-density-val');
+        if (el) el.textContent = `${state.density}%`;
+        render();
+      });
+      document.getElementById('wd-add-mode')?.addEventListener('click', (e) => {
+        state.alwaysAdd = !state.alwaysAdd;
+        e.currentTarget.textContent = state.alwaysAdd ? '入力: 常時表示' : '+で追加表示';
+        render();
+      });
+      document.getElementById('wd-add-list')?.addEventListener('click', () => {
+        const name = prompt('新しいタブ名を入力してください', `プロジェクト${state.lists.length + 1}`);
+        if (!name || !name.trim()) return;
+        pushUndo();
+        state.lists.push({ id: 'w' + Date.now(), title: name.trim(), color: palette[state.lists.length % palette.length], tasks: [] });
+        render();
+      });
+
+      tabBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-wd-filter]');
+        if (!btn) return;
+        state.activeFilter = btn.getAttribute('data-wd-filter');
+        render();
+      });
+
+      colsEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.matches('[data-wd-input]')) {
+          e.preventDefault();
+          addTaskToList(e.target.getAttribute('data-wd-input'), e.target.value);
+        }
+      });
+      colsEl.addEventListener('blur', (e) => {
+        if (e.target.matches('[data-wd-edit]')) {
+          const [lid, tid] = e.target.getAttribute('data-wd-edit').split('|');
+          const t = state.lists.find(x => x.id === lid)?.tasks.find(y => y.id === tid);
+          if (t && e.target.textContent.trim()) t.text = e.target.textContent.trim();
+        }
+      }, true);
+
+      colsEl.addEventListener('click', (e) => {
+        const subBtn = e.target.closest('[data-wd-submit]');
+        if (subBtn) {
+          const lid = subBtn.getAttribute('data-wd-submit');
+          const inp = colsEl.querySelector(`[data-wd-input="${lid}"]`);
+          addTaskToList(lid, inp?.value);
+          return;
+        }
+        const fab = e.target.closest('[data-wd-quickfab]');
+        if (fab) {
+          const lid = fab.getAttribute('data-wd-quickfab');
+          const txt = prompt('新しいタスクを入力してください');
+          if (txt) addTaskToList(lid, txt);
+          return;
+        }
+        const chk = e.target.closest('[data-wd-chk]');
+        if (chk) {
+          const [lid, tid] = chk.getAttribute('data-wd-chk').split('|');
+          const t = state.lists.find(x => x.id === lid)?.tasks.find(y => y.id === tid);
+          if (t) { pushUndo(); t.done = !t.done; render(); }
+          return;
+        }
+        const del = e.target.closest('[data-wd-del]');
+        if (del) {
+          const [lid, tid] = del.getAttribute('data-wd-del').split('|');
+          const l = state.lists.find(x => x.id === lid);
+          if (l) { pushUndo(); l.tasks = l.tasks.filter(y => y.id !== tid); render(); }
+          return;
+        }
+        const addSub = e.target.closest('[data-wd-addsub]');
+        if (addSub) {
+          const [lid, tid] = addSub.getAttribute('data-wd-addsub').split('|');
+          const t = state.lists.find(x => x.id === lid)?.tasks.find(y => y.id === tid);
+          if (t) { pushUndo(); t.subs = t.subs || []; t.subs.push({ id: 's' + Date.now(), text: '新しい子タスク', done: false }); render(); }
+          return;
+        }
+        const sChk = e.target.closest('[data-wd-subchk]');
+        if (sChk) {
+          const [lid, tid, sid] = sChk.getAttribute('data-wd-subchk').split('|');
+          const s = state.lists.find(x => x.id === lid)?.tasks.find(y => y.id === tid)?.subs?.find(z => z.id === sid);
+          if (s) { pushUndo(); s.done = !s.done; render(); }
+          return;
+        }
+        const sDel = e.target.closest('[data-wd-subdel]');
+        if (sDel) {
+          const [lid, tid, sid] = sDel.getAttribute('data-wd-subdel').split('|');
+          const t = state.lists.find(x => x.id === lid)?.tasks.find(y => y.id === tid);
+          if (t) { pushUndo(); t.subs = (t.subs || []).filter(z => z.id !== sid); render(); }
+        }
+      });
+
+      colsEl.addEventListener('dragstart', (e) => {
+        const row = e.target.closest('[data-wd-task]');
+        if (!row) return;
+        const [lid, tid] = row.getAttribute('data-wd-task').split('|');
+        dragCtx = { lid, tid };
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', tid);
+      });
+      colsEl.addEventListener('dragover', (e) => {
+        if (!dragCtx) return;
+        const row = e.target.closest('[data-wd-task]');
+        const col = e.target.closest('[data-wd-col]');
+        if (!row && !col) return;
+        e.preventDefault();
+        colsEl.querySelectorAll('.wd-row-dragover,.wd-col-dragover').forEach(el => el.classList.remove('wd-row-dragover', 'wd-col-dragover'));
+        if (row) row.classList.add('wd-row-dragover');
+        else if (col) col.classList.add('wd-col-dragover');
+      });
+      colsEl.addEventListener('drop', (e) => {
+        if (!dragCtx) return;
+        e.preventDefault();
+        const row = e.target.closest('[data-wd-task]');
+        const col = e.target.closest('[data-wd-col]');
+        const srcList = state.lists.find(x => x.id === dragCtx.lid);
+        if (!srcList) return;
+        const srcIdx = srcList.tasks.findIndex(y => y.id === dragCtx.tid);
+        if (srcIdx < 0) return;
+
+        if (row) {
+          const [dstLid, dstTid] = row.getAttribute('data-wd-task').split('|');
+          if (dstLid === dragCtx.lid && dstTid === dragCtx.tid) return;
+          const dstList = state.lists.find(x => x.id === dstLid);
+          if (!dstList) return;
+          pushUndo();
+          const [moved] = srcList.tasks.splice(srcIdx, 1);
+          const dstIdx = dstList.tasks.findIndex(y => y.id === dstTid);
+          dstList.tasks.splice(dstIdx >= 0 ? dstIdx : dstList.tasks.length, 0, moved);
+          render();
+        } else if (col) {
+          const dstLid = col.getAttribute('data-wd-col');
+          const dstList = state.lists.find(x => x.id === dstLid);
+          if (!dstList) return;
+          pushUndo();
+          const [moved] = srcList.tasks.splice(srcIdx, 1);
+          dstList.tasks.push(moved);
+          render();
+        }
+        dragCtx = null;
+      });
+      colsEl.addEventListener('dragend', () => {
+        dragCtx = null;
+        colsEl.querySelectorAll('.wd-row-dragover,.wd-col-dragover').forEach(el => el.classList.remove('wd-row-dragover', 'wd-col-dragover'));
+      });
+
+      render();
+    })();
     function toggleTocPopover(force) {
       const pop = document.getElementById('mobile-toc-popover');
       if (!pop) return;
