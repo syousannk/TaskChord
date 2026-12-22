@@ -3948,15 +3948,16 @@
               if (!hasSub) return calBtn;
               const isCol = !!task.subtasksCollapsed;
               const showCnt = !!state.prefs.showSubtaskCount;
+              const visibleSubCount = state.prefs.hideCompleted
+                ? (task.subtasks || []).filter(s => !s.done).length
+                : (task.subtasks || []).length;
+              if (state.prefs.hideCompleted && visibleSubCount === 0 && !showCnt) return calBtn;
               const badgeStyle = isCol
                 ? 'background: var(--mono-btn-bg); color: var(--mono-btn-fg);'
                 : 'background: var(--bg-surface); color: var(--text-primary); border: 1px solid color-mix(in srgb, var(--text-primary) 42%, transparent);';
               const iconSvg = isCol
                 ? '<svg class="w-2 h-2" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5L5 6.5L8 3.5"/></svg>'
                 : '<svg class="w-2 h-2" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5L5 3.5L8 6.5"/></svg>';
-              const visibleSubCount = state.prefs.hideCompleted
-                ? (task.subtasks || []).filter(s => !s.done).length
-                : (task.subtasks || []).length;
               const subCountLabel = (state.prefs.hideCompleted && state.prefs.subtaskCountVisibleOnlyWhenHideCompleted)
                 ? `${visibleSubCount}`
                 : `${subDone}/${task.subtasks.length}`;
