@@ -918,6 +918,10 @@
               <span class="flex items-center">子タスクの件数を表示<span class="info-tip-icon" data-tip="オンにすると親タスクに子タスクの完了数／総数（例: 0/2）を表示します。オフにすると開閉アイコンのみを省スペースで表示します。">i</span></span>
               <input id="set-show-subtask-count" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
             </div>
+            <div id="set-subtask-count-visible-only-row" class="ios-row">
+              <span class="flex items-center">完了非表示時は表示中の子タスク数のみ<span class="info-tip-icon" data-tip="完了タスクを非表示にしているとき、親タスクの件数表示を「完了/総数（例: 1/3）」ではなく表示中の未完了子タスク数のみ（例: 2）にします。">i</span></span>
+              <input id="set-subtask-count-visible-only" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
+            </div>
             <div class="ios-row flex-col !items-stretch gap-2">
               <div class="flex justify-between">
                 <span class="flex items-center">文字サイズ・行間（全タブ共通）<span class="info-tip-icon" data-tip="タスク一覧の文字サイズと行間を全タブ一括で設定します。">i</span></span>
@@ -1661,6 +1665,7 @@
         insertPos: 'bottom',
         hideCompleted: false,
         showSubtaskCount: false,
+        subtaskCountVisibleOnlyWhenHideCompleted: false,
         density: 65,
         columnWidth: 345,
         filteredTabIds: [],
@@ -2235,6 +2240,7 @@
           showOverdueInToday: !!state.prefs.showOverdueInToday,
           globalHideCompleted: !!state.prefs.hideCompleted,
           showSubtaskCount: !!state.prefs.showSubtaskCount,
+          subtaskCountVisibleOnlyWhenHideCompleted: !!state.prefs.subtaskCountVisibleOnlyWhenHideCompleted,
           globalTaskDensity: Number.isFinite(Number(state.prefs.density)) ? Number(state.prefs.density) : 65,
           excludeUsedColors: !!state.prefs.excludeUsedColors,
           avoidSimilarTabColors: !!state.prefs.avoidSimilarColors,
@@ -2267,6 +2273,7 @@
         showOverdueInToday: !!state.prefs.showOverdueInToday,
         hideCompleted: !!state.prefs.hideCompleted,
         showSubtaskCount: !!state.prefs.showSubtaskCount,
+        subtaskCountVisibleOnlyWhenHideCompleted: !!state.prefs.subtaskCountVisibleOnlyWhenHideCompleted,
         density: Number.isFinite(Number(state.prefs.density)) ? Number(state.prefs.density) : 65,
         initialTabSetting: state.prefs.initialTabSetting || '__last__',
         excludeUsedColors: !!state.prefs.excludeUsedColors,
@@ -2369,6 +2376,7 @@
             if (typeof s.showOverdueInToday === 'boolean' && state.prefs.showOverdueInToday !== s.showOverdueInToday) { state.prefs.showOverdueInToday = s.showOverdueInToday; prefsChanged = true; }
             if (typeof s.globalHideCompleted === 'boolean' && state.prefs.hideCompleted !== s.globalHideCompleted) { state.prefs.hideCompleted = s.globalHideCompleted; prefsChanged = true; }
             if (typeof s.showSubtaskCount === 'boolean' && !!state.prefs.showSubtaskCount !== s.showSubtaskCount) { state.prefs.showSubtaskCount = s.showSubtaskCount; prefsChanged = true; }
+            if (typeof s.subtaskCountVisibleOnlyWhenHideCompleted === 'boolean' && !!state.prefs.subtaskCountVisibleOnlyWhenHideCompleted !== s.subtaskCountVisibleOnlyWhenHideCompleted) { state.prefs.subtaskCountVisibleOnlyWhenHideCompleted = s.subtaskCountVisibleOnlyWhenHideCompleted; prefsChanged = true; }
             if (typeof s.globalTaskDensity === 'number') {
               const clampedD = Math.max(0, Math.min(100, s.globalTaskDensity));
               const curD = Number.isFinite(Number(state.prefs.density)) ? Number(state.prefs.density) : 65;
@@ -3946,8 +3954,14 @@
               const iconSvg = isCol
                 ? '<svg class="w-2 h-2" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5L5 6.5L8 3.5"/></svg>'
                 : '<svg class="w-2 h-2" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5L5 3.5L8 6.5"/></svg>';
-              const subBtn = `<button type="button" onclick="event.stopPropagation(); toggleSubCollapsed('${list.id}','${task.id}')" class="shrink-0 ${showCnt ? 'px-1.5 h-[14px]' : 'w-[16px] h-[14px]'} rounded-full flex items-center justify-center text-[8.5px] font-bold tabular leading-none whitespace-nowrap hover:opacity-80 transition" style="${badgeStyle}" title="子タスク ${subDone}/${task.subtasks.length}（${isCol ? '折りたたみ中・クリックで展開' : '展開中・クリックで折りたたむ'}）">
-                ${showCnt ? `${subDone}/${task.subtasks.length}` : iconSvg}
+              const visibleSubCount = state.prefs.hideCompleted
+                ? (task.subtasks || []).filter(s => !s.done).length
+                : (task.subtasks || []).length;
+              const subCountLabel = (state.prefs.hideCompleted && state.prefs.subtaskCountVisibleOnlyWhenHideCompleted)
+                ? `${visibleSubCount}`
+                : `${subDone}/${task.subtasks.length}`;
+              const subBtn = `<button type="button" onclick="event.stopPropagation(); toggleSubCollapsed('${list.id}','${task.id}')" class="shrink-0 ${showCnt ? 'px-1.5 h-[14px]' : 'w-[16px] h-[14px]'} rounded-full flex items-center justify-center text-[8.5px] font-bold tabular leading-none whitespace-nowrap hover:opacity-80 transition" style="${badgeStyle}" title="子タスク ${subCountLabel}（${isCol ? '折りたたみ中・クリックで展開' : '展開中・クリックで折りたたむ'}）">
+                ${showCnt ? subCountLabel : iconSvg}
               </button>`;
               return hasDateOrRec
                 ? `<div class="shrink-0 flex flex-col items-end justify-center gap-[2px]">${calBtn}${subBtn}</div>`
@@ -6790,6 +6804,13 @@
       document.getElementById('set-hide-done').checked = state.prefs.hideCompleted;
       const subCntEl = document.getElementById('set-show-subtask-count');
       if (subCntEl) subCntEl.checked = !!state.prefs.showSubtaskCount;
+      const subVisOnlyEl = document.getElementById('set-subtask-count-visible-only');
+      if (subVisOnlyEl) {
+        subVisOnlyEl.checked = !!state.prefs.subtaskCountVisibleOnlyWhenHideCompleted;
+        subVisOnlyEl.disabled = !state.prefs.showSubtaskCount;
+      }
+      const subVisOnlyRow = document.getElementById('set-subtask-count-visible-only-row');
+      if (subVisOnlyRow) subVisOnlyRow.style.opacity = state.prefs.showSubtaskCount ? '1' : '0.45';
       document.getElementById('set-density').value = state.prefs.density;
       document.getElementById('set-density-val').textContent = `${state.prefs.density}%`;
       const cw = Number(state.prefs.columnWidth) || 345;
@@ -7536,6 +7557,13 @@
       state.prefs.hideCompleted = document.getElementById('set-hide-done').checked;
       const subCntUiEl = document.getElementById('set-show-subtask-count');
       if (subCntUiEl) state.prefs.showSubtaskCount = subCntUiEl.checked;
+      const subVisOnlyUiEl = document.getElementById('set-subtask-count-visible-only');
+      if (subVisOnlyUiEl) {
+        state.prefs.subtaskCountVisibleOnlyWhenHideCompleted = subVisOnlyUiEl.checked;
+        subVisOnlyUiEl.disabled = !state.prefs.showSubtaskCount;
+      }
+      const subVisOnlyRowUi = document.getElementById('set-subtask-count-visible-only-row');
+      if (subVisOnlyRowUi) subVisOnlyRowUi.style.opacity = state.prefs.showSubtaskCount ? '1' : '0.45';
       state.prefs.density = Number(document.getElementById('set-density').value);
       document.getElementById('set-density-val').textContent = `${state.prefs.density}%`;
       state.prefs.columnWidth = Number(document.getElementById('set-colwidth').value);
