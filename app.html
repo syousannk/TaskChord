@@ -4633,6 +4633,34 @@
       quickPopCtx.dueDate = '';
       renderQuickDatePopoverContent();
     }
+    function copyQuickPopoverOppositeDate() {
+      if (!quickPopCtx) return;
+      if (quickPopCtx.isDueSide) {
+        if (!quickPopCtx.startDate) {
+          showToast('開始日が未設定です', 'warning');
+          return;
+        }
+        quickPopCtx.dueDate = quickPopCtx.startDate;
+      } else {
+        if (!quickPopCtx.dueDate) {
+          showToast('終了日が未設定です', 'warning');
+          return;
+        }
+        quickPopCtx.startDate = quickPopCtx.dueDate;
+      }
+      renderQuickDatePopoverContent();
+    }
+    function openDetailFromQuickPopover() {
+      if (!quickPopCtx) return;
+      const ctx = { ...quickPopCtx };
+      closeQuickDatePopover();
+      const overrideDates = { startDate: ctx.startDate || '', dueDate: ctx.dueDate || '' };
+      if (ctx.isDraft) {
+        openScheduleModalForDraft(ctx.listId, ctx.isDueSide, overrideDates);
+      } else {
+        openScheduleModalForTask(ctx.listId, ctx.taskId, ctx.subId, ctx.isDueSide, overrideDates);
+      }
+    }
     function commitQuickPopoverDates() {
       if (!quickPopCtx) return;
       const s = quickPopCtx.startDate || '';
@@ -4673,9 +4701,10 @@
       const baseIso = isDue ? quickPopCtx.dueDate : quickPopCtx.startDate;
       const activeStyle = 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);';
       const inactiveStyle = 'background:var(--bg-secondary); color:var(--text-primary);';
-      const detailCall = quickPopCtx.isDraft
-        ? `event.stopPropagation(); closeQuickDatePopover(); openScheduleModalForDraft('${quickPopCtx.listId}', ${isDue})`
-        : `event.stopPropagation(); closeQuickDatePopover(); openScheduleModalForTask('${quickPopCtx.listId}','${quickPopCtx.taskId}','${quickPopCtx.subId}', ${isDue})`;
+      const oppIso = isDue ? quickPopCtx.startDate : quickPopCtx.dueDate;
+      const oppLabel = fmtJaDate(oppIso) || (isDue ? '開始日未設定' : '終了日未設定');
+      const sameDaySel = !!(oppIso && baseIso && baseIso === oppIso);
+      const detailCall = `event.stopPropagation(); openDetailFromQuickPopover()`;
 
       pop.style.width = '276px';
       pop.innerHTML = `
@@ -4699,6 +4728,10 @@
                 <div class="text-[10px] ${sel ? 'opacity-80' : 'text-sec'} tabular truncate">${escapeHtml(fmtJaDate(pIso) || '')}</div>
               </button>`;
             }).join('') : '<div class="col-span-3 text-center text-[11px] text-sec py-2">設定から項目をオンにしてください</div>'}
+            <button type="button" onclick="event.stopPropagation(); copyQuickPopoverOppositeDate()" class="py-1.5 px-1 rounded-[8px] hover:opacity-80 text-center" style="${sameDaySel ? activeStyle : inactiveStyle}${oppIso ? '' : ' opacity:0.5;'}">
+              <div class="text-[12px] font-bold truncate">同日</div>
+              <div class="text-[10px] ${sameDaySel ? 'opacity-80' : 'text-sec'} tabular truncate">${escapeHtml(oppLabel)}</div>
+            </button>
           </div>
           <button type="button" onclick="${detailCall}" class="w-full py-1.5 rounded-[8px] surface-secondary text-[11px] font-semibold">時間・繰り返し・通知の詳細設定</button>
           <div class="flex items-center gap-1.5 pt-1 hairline-soft-t">
@@ -5210,8 +5243,8 @@
       return [...WEB_REMINDER_PRESETS.map(p => ({ ...p, isCustom: false })), ...extras].sort((a, b) => a.min - b.min);
     }
     function addCustomReminderOffsetFromModal(source) {
-      const valEl = document.getElementById(source === 'sched' ? 'sched-custom-rem-val' : 'set-custom-rem-val');
-      const unitEl = document.getElementById(source === 'sched' ? 'sched-custom-rem-unit' : 'set-custom-rem-unit');
+      const valEl = document.getElementById(source === 'sched' ? 'sched-custom-rem-val' : (source === 'qm' ? 'qm-custom-rem-val' : 'set-custom-rem-val'));
+      const unitEl = document.getElementById(source === 'sched' ? 'sched-custom-rem-unit' : (source === 'qm' ? 'qm-custom-rem-unit' : 'set-custom-rem-unit'));
       const mult = parseInt(unitEl?.value || '1', 10) || 1;
       const maxVal = mult === 1440 ? 365 : 99;
       const val = Math.max(1, Math.min(maxVal, parseInt(valEl?.value || '0', 10) || 0));
@@ -5237,6 +5270,7 @@
         cur.add(mins);
         state.prefs.webReminderOffsets = Array.from(cur).sort((a, b) => a - b);
         savePrefs(); persistData(); syncWebNotifSettingsUI();
+        if (source === 'qm') renderListQuickMenu();
         showToast(`「${formatReminderOffsetLabel(mins)}」を追加しました`, 'success', 'bottom-right');
       }
     }
@@ -5248,6 +5282,7 @@
         schedCtx.reminderOffsets = schedCtx.reminderOffsets.filter(m => m !== mins);
       }
       savePrefs(); persistData(); syncWebNotifSettingsUI();
+      if (!document.getElementById('modal-list-quick-menu')?.classList.contains('hidden')) renderListQuickMenu();
       if (schedCtx) renderScheduleModal();
       showToastWithUndo(`「${formatReminderOffsetLabel(mins)}」を削除しました`, () => {
         const cur = Array.isArray(state.prefs.customReminderOffsets) ? [...state.prefs.customReminderOffsets] : [];
@@ -5932,20 +5967,20 @@
       const _sc = document.getElementById('sched-scroll-body');
       if (_sc) _sc.scrollTop = 0;
     }
-    function openScheduleModalForTask(listId, taskId, subId, forceEditingEnd = null) {
+    function openScheduleModalForTask(listId, taskId, subId, forceEditingEnd = null, overrideDates = null) {
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
       const t = subId ? task?.subtasks?.find(s => s.id === subId) : task;
       if (!t) return;
       const editingEnd = (forceEditingEnd !== null && forceEditingEnd !== undefined) ? !!forceEditingEnd : (!t.startDate || !!t.dueDate);
-      let startDate = t.startDate || '';
-      let dueDate = t.dueDate || '';
+      let startDate = overrideDates ? (overrideDates.startDate || '') : (t.startDate || '');
+      let dueDate = overrideDates ? (overrideDates.dueDate || '') : (t.dueDate || '');
       if (editingEnd && !dueDate) dueDate = startDate || todayIso();
       if (!editingEnd && !startDate) startDate = dueDate || todayIso();
       const ym = initCalendarMonthFrom(editingEnd ? dueDate : startDate);
       schedCtx = {
         mode: 'task', listId, taskId, subId, title: t.text || '日時設定',
-        startDate, startTime: t.startTime || '',
-        dueDate, dueTime: t.dueTime || '',
+        startDate, startTime: startDate ? (t.startTime || '') : '',
+        dueDate, dueTime: dueDate ? (t.dueTime || '') : '',
         reminderOffsets: Array.isArray(t.reminderOffsets) ? [...t.reminderOffsets] : null,
         reminderTarget: t.reminderTarget || '',
         recurrence: t.recurrence
@@ -5958,17 +5993,17 @@
       const _sc = document.getElementById('sched-scroll-body');
       if (_sc) _sc.scrollTop = 0;
     }
-    function openScheduleModalForDraft(listId, editingEnd) {
+    function openScheduleModalForDraft(listId, editingEnd, overrideDates = null) {
       const d = getDraft(listId);
-      let startDate = d.startDate || '';
-      let dueDate = d.dueDate || '';
+      let startDate = overrideDates ? (overrideDates.startDate || '') : (d.startDate || '');
+      let dueDate = overrideDates ? (overrideDates.dueDate || '') : (d.dueDate || '');
       if (editingEnd && !dueDate) dueDate = startDate || todayIso();
       if (!editingEnd && !startDate) startDate = dueDate || todayIso();
       const ym = initCalendarMonthFrom(editingEnd ? dueDate : startDate);
       schedCtx = {
         mode: 'draft', listId, title: '新規タスクの日時設定',
-        startDate, startTime: d.startTime || '',
-        dueDate, dueTime: d.dueTime || '',
+        startDate, startTime: startDate ? (d.startTime || '') : '',
+        dueDate, dueTime: dueDate ? (d.dueTime || '') : '',
         reminderOffsets: Array.isArray(d.reminderOffsets) ? [...d.reminderOffsets] : null,
         reminderTarget: d.reminderTarget || '',
         recurrence: d.recurrence
@@ -8322,29 +8357,41 @@
           return `<div style="${parentOn ? '' : 'opacity:0.42;pointer-events:none;'}">${toggleTile('今日に期限切れ表示', !!state.prefs.showOverdueInToday, 'state.prefs.showOverdueInToday=!state.prefs.showOverdueInToday; savePrefs(); persistData(); renderAll(); renderListQuickMenu();')}</div>`;
         }
         case 'timeReminders':
-          return toggleTile('時間リマインダー', !!state.prefs.webTimeNotifEnabled, "state.prefs.webTimeNotifEnabled=!state.prefs.webTimeNotifEnabled; savePrefs(); persistData(); renderListQuickMenu();");
+          return toggleTile('時間リマインダー', !!state.prefs.webTimeReminderEnabled, "state.prefs.webTimeReminderEnabled=!state.prefs.webTimeReminderEnabled; savePrefs(); persistData(); syncWebNotifSettingsUI(); renderListQuickMenu();");
         case 'timeReminderTarget': {
-          const parentOn = !!state.prefs.webTimeNotifEnabled;
-          const cur = state.prefs.webRemTarget || 'both';
+          const parentOn = !!state.prefs.webTimeReminderEnabled;
+          const cur = getWebReminderTarget();
           const opts = [['both','開始・終了'],['startOnly','開始のみ'],['dueOnly','終了のみ']];
           return `<div class="p-2.5 rounded-[10px] surface-secondary space-y-1.5" style="${parentOn ? '' : 'opacity:0.42;pointer-events:none;'}">
             <div class="text-[11px] font-bold text-sec">リマインダー通知対象</div>
             <div class="grid grid-cols-3 gap-1">
-              ${opts.map(([k, lbl]) => `<button type="button" onclick="state.prefs.webRemTarget='${k}'; savePrefs(); persistData(); renderListQuickMenu();" class="h-8 px-1 rounded-[7px] text-[11px] font-semibold" style="${cur === k ? activeBtnStyle : 'background:var(--bg-surface);'}">${lbl}</button>`).join('')}
+              ${opts.map(([k, lbl]) => `<button type="button" onclick="state.prefs.webReminderTarget='${k}'; savePrefs(); persistData(); syncWebNotifSettingsUI(); renderListQuickMenu();" class="h-8 px-1 rounded-[7px] text-[11px] font-semibold" style="${cur === k ? activeBtnStyle : 'background:var(--bg-surface);'}">${lbl}</button>`).join('')}
             </div>
           </div>`;
         }
         case 'defaultReminderTimings': {
-          const parentOn = !!state.prefs.webTimeNotifEnabled;
-          const cur = Array.isArray(state.prefs.webRemOffsets) ? state.prefs.webRemOffsets : [0];
+          const parentOn = !!state.prefs.webTimeReminderEnabled;
+          const cur = getWebReminderOffsets();
           const all = getAllWebReminderPresets();
-          return `<div class="p-2.5 rounded-[10px] surface-secondary space-y-1.5" style="${parentOn ? '' : 'opacity:0.42;pointer-events:none;'}">
+          return `<div class="p-2.5 rounded-[10px] surface-secondary space-y-2" style="${parentOn ? '' : 'opacity:0.42;pointer-events:none;'}">
             <div class="text-[11px] font-bold text-sec">通知タイミング（複数選択可）</div>
-            <div class="grid grid-cols-4 gap-1">
+            <div class="grid grid-cols-4 gap-1.5">
               ${all.map(p => {
                 const on = cur.includes(p.min);
-                return `<button type="button" onclick="const c=Array.isArray(state.prefs.webRemOffsets)?[...state.prefs.webRemOffsets]:[0]; const i=c.indexOf(${p.min}); if(i>=0){if(c.length>1)c.splice(i,1);}else{c.push(${p.min});} state.prefs.webRemOffsets=c.sort((a,b)=>a-b); savePrefs(); persistData(); renderListQuickMenu();" class="h-7 px-1 rounded-[7px] text-[10.5px] font-semibold truncate" style="${on ? activeBtnStyle : 'background:var(--bg-surface);'}">${escapeHtml(p.label)}</button>`;
+                return `<div class="relative">
+                  <button type="button" onclick="toggleWebReminderOffset(${p.min}); renderListQuickMenu();" class="w-full h-7 px-1 rounded-[7px] text-[10.5px] font-semibold truncate" style="${on ? activeBtnStyle : 'background:var(--bg-surface);'}">${escapeHtml(p.label)}</button>
+                  ${p.isCustom ? `<button type="button" onclick="removeCustomReminderOffsetWeb(${p.min})" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center leading-none" style="background: var(--ios-red); color: #fff; border: 1.5px solid var(--bg-secondary);" title="削除">×</button>` : ''}
+                </div>`;
               }).join('')}
+            </div>
+            <div class="flex items-center gap-1.5 pt-0.5">
+              <input id="qm-custom-rem-val" type="number" min="1" max="99" value="10" class="w-12 h-7 px-1.5 rounded-[7px] surface text-[11px] font-semibold text-center tabular outline-none" />
+              <select id="qm-custom-rem-unit" class="h-7 px-1.5 rounded-[7px] surface text-[11px] font-semibold outline-none">
+                <option value="1">分前</option>
+                <option value="60">時間前</option>
+                <option value="1440">日前</option>
+              </select>
+              <button type="button" onclick="addCustomReminderOffsetFromModal('qm')" class="ml-auto h-7 px-2.5 rounded-[7px] text-[11px] font-bold" style="${activeBtnStyle}">追加</button>
             </div>
           </div>`;
         }
