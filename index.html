@@ -2139,35 +2139,98 @@
 
         <div class="carousel-nav">
           <div class="carousel-pills" id="spotlight-pills">
-            <button type="button" class="c-pill active" onclick="switchIphoneDemoScene('work', 0)">1. 仕事（画面下入力）</button>
-            <button type="button" class="c-pill" onclick="switchIphoneDemoScene('private', 1)">2. プライベート（＋ボタン）</button>
-            <button type="button" class="c-pill" onclick="switchIphoneDemoScene('menu', 2)">3. 「⋯」メニュー</button>
-            <button type="button" class="c-pill" onclick="switchIphoneDemoScene('schedule', 3)">4. 日時・時間設定</button>
+            <button type="button" class="c-pill active" onclick="scrollSpotlightTo(0)">1. 仕事（画面下入力）</button>
+            <button type="button" class="c-pill" onclick="scrollSpotlightTo(1)">2. プライベート（＋ボタン）</button>
+            <button type="button" class="c-pill" onclick="scrollSpotlightTo(2)">3. 「⋯」メニュー</button>
+            <button type="button" class="c-pill" onclick="scrollSpotlightTo(3)">4. 日時・時間設定</button>
           </div>
           <div class="carousel-arrows">
-            <button type="button" class="c-pill" onclick="switchIphoneDemoScene('reset', 0)" title="デモを初期状態に戻す" style="display:inline-flex;align-items:center;gap:4px;">
+            <button type="button" class="c-arrow" onclick="stepSpotlight(-1)" aria-label="前の画面へ">
+              <i data-lucide="chevron-left" style="width:16px;height:16px;"></i>
+            </button>
+            <button type="button" class="c-arrow" onclick="stepSpotlight(1)" aria-label="次の画面へ">
+              <i data-lucide="chevron-right" style="width:16px;height:16px;"></i>
+            </button>
+            <button type="button" class="c-pill" onclick="resetAllLiveDemos()" title="デモを初期状態に戻す" style="display:inline-flex;align-items:center;gap:4px;">
               <i data-lucide="rotate-ccw" style="width:12px;height:12px;"></i><span>リセット</span>
             </button>
           </div>
         </div>
 
-        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 4px;">
-          <div id="lp-iphone-bezel" style="width:min(100%, 306px);background:var(--surface);border:10px solid var(--phone-bezel);border-radius:44px;overflow:hidden;box-shadow:0 22px 54px rgba(0,0,0,0.20);display:flex;flex-direction:column;position:relative;">
-            <div id="lp-iphone-status-bar" class="ios-status" style="background:var(--surface);flex-shrink:0;transition:background-color 0.15s ease, color 0.15s ease;">
-              <span>9:41</span>
-              <span class="ios-island"></span>
-              <span class="ios-status-icons">
-                <i data-lucide="wifi" style="width:12px;height:12px;"></i>
-                <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
-              </span>
+        <div id="spotlight-carousel" class="phones-carousel">
+          <!-- 1. 仕事（画面下入力） -->
+          <div class="phone-unit" data-slide-idx="0">
+            <div class="lp-iphone-bezel" style="width:min(calc(100vw - 68px), 306px);background:var(--surface);border:10px solid var(--phone-bezel);border-radius:44px;overflow:hidden;box-shadow:0 22px 54px rgba(0,0,0,0.20);display:flex;flex-direction:column;position:relative;">
+              <div class="lp-iphone-status-bar ios-status" style="background:var(--surface);flex-shrink:0;transition:background-color 0.15s ease, color 0.15s ease;">
+                <span>9:41</span>
+                <span class="ios-island"></span>
+                <span class="ios-status-icons">
+                  <i data-lucide="wifi" style="width:12px;height:12px;"></i>
+                  <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
+                </span>
+              </div>
+              <div class="lp-iphone-scale-wrap" style="position:relative;width:100%;aspect-ratio:430/860;overflow:hidden;background:var(--bg);">
+                <iframe class="lp-iphone-demo-frame" data-demo-scene="work" width="430" height="860" title="TaskChord 1. 仕事（画面下入力）" style="position:absolute;top:0;left:0;width:430px;min-width:430px;max-width:none;height:860px;transform-origin:top left;border:none;display:block;background:var(--bg);"></iframe>
+              </div>
             </div>
-            <div id="lp-iphone-scale-wrap" style="position:relative;width:100%;aspect-ratio:430/860;overflow:hidden;background:var(--bg);">
-              <iframe id="lp-iphone-demo" width="430" height="860" title="TaskChord スマホ操作ライブ体験" style="position:absolute;top:0;left:0;width:430px;min-width:430px;max-width:none;height:860px;transform-origin:top left;border:none;display:block;background:var(--bg);"></iframe>
-            </div>
+            <span class="phone-caption"><i data-lucide="smartphone" style="width:12px;height:12px;"></i>1. 仕事（常時入力バー・階層整理）</span>
           </div>
-          <span class="phone-caption"><i data-lucide="smartphone" style="width:12px;height:12px;"></i>実際のアプリ画面をもとに、追加・完了・削除・日時設定・メニュー操作まで試せます</span>
-          <p style="font-size:11.5px;color:var(--sub);text-align:center;line-height:1.6;">※体験デモのため、クラウド同期・ログイン・通知・一部iOS専用機能（キーボード十字キー等）は省略しています。</p>
+
+          <!-- 2. プライベート（＋ボタン） -->
+          <div class="phone-unit" data-slide-idx="1">
+            <div class="lp-iphone-bezel" style="width:min(calc(100vw - 68px), 306px);background:var(--surface);border:10px solid var(--phone-bezel);border-radius:44px;overflow:hidden;box-shadow:0 22px 54px rgba(0,0,0,0.20);display:flex;flex-direction:column;position:relative;">
+              <div class="lp-iphone-status-bar ios-status" style="background:var(--surface);flex-shrink:0;transition:background-color 0.15s ease, color 0.15s ease;">
+                <span>9:41</span>
+                <span class="ios-island"></span>
+                <span class="ios-status-icons">
+                  <i data-lucide="wifi" style="width:12px;height:12px;"></i>
+                  <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
+                </span>
+              </div>
+              <div class="lp-iphone-scale-wrap" style="position:relative;width:100%;aspect-ratio:430/860;overflow:hidden;background:var(--bg);">
+                <iframe class="lp-iphone-demo-frame" data-demo-scene="private" width="430" height="860" title="TaskChord 2. プライベート（＋ボタン）" style="position:absolute;top:0;left:0;width:430px;min-width:430px;max-width:none;height:860px;transform-origin:top left;border:none;display:block;background:var(--bg);"></iframe>
+              </div>
+            </div>
+            <span class="phone-caption"><i data-lucide="plus-circle" style="width:12px;height:12px;"></i>2. プライベート（＋ボタン・一覧表示）</span>
+          </div>
+
+          <!-- 3. 「⋯」メニュー -->
+          <div class="phone-unit" data-slide-idx="2">
+            <div class="lp-iphone-bezel" style="width:min(calc(100vw - 68px), 306px);background:var(--surface);border:10px solid var(--phone-bezel);border-radius:44px;overflow:hidden;box-shadow:0 22px 54px rgba(0,0,0,0.20);display:flex;flex-direction:column;position:relative;">
+              <div class="lp-iphone-status-bar ios-status" style="background:var(--surface);flex-shrink:0;transition:background-color 0.15s ease, color 0.15s ease;">
+                <span>9:41</span>
+                <span class="ios-island"></span>
+                <span class="ios-status-icons">
+                  <i data-lucide="wifi" style="width:12px;height:12px;"></i>
+                  <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
+                </span>
+              </div>
+              <div class="lp-iphone-scale-wrap" style="position:relative;width:100%;aspect-ratio:430/860;overflow:hidden;background:var(--bg);">
+                <iframe class="lp-iphone-demo-frame" data-demo-scene="menu" width="430" height="860" title="TaskChord 3. 「⋯」メニュー" style="position:absolute;top:0;left:0;width:430px;min-width:430px;max-width:none;height:860px;transform-origin:top left;border:none;display:block;background:var(--bg);"></iframe>
+              </div>
+            </div>
+            <span class="phone-caption"><i data-lucide="ellipsis" style="width:12px;height:12px;"></i>3. 自在に組める下部「⋯」メニュー</span>
+          </div>
+
+          <!-- 4. 日時・時間設定 -->
+          <div class="phone-unit" data-slide-idx="3">
+            <div class="lp-iphone-bezel" style="width:min(calc(100vw - 68px), 306px);background:var(--surface);border:10px solid var(--phone-bezel);border-radius:44px;overflow:hidden;box-shadow:0 22px 54px rgba(0,0,0,0.20);display:flex;flex-direction:column;position:relative;">
+              <div class="lp-iphone-status-bar ios-status" style="background:var(--surface);flex-shrink:0;transition:background-color 0.15s ease, color 0.15s ease;">
+                <span>9:41</span>
+                <span class="ios-island"></span>
+                <span class="ios-status-icons">
+                  <i data-lucide="wifi" style="width:12px;height:12px;"></i>
+                  <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
+                </span>
+              </div>
+              <div class="lp-iphone-scale-wrap" style="position:relative;width:100%;aspect-ratio:430/860;overflow:hidden;background:var(--bg);">
+                <iframe class="lp-iphone-demo-frame" data-demo-scene="schedule" width="430" height="860" title="TaskChord 4. 日時・時間設定" style="position:absolute;top:0;left:0;width:430px;min-width:430px;max-width:none;height:860px;transform-origin:top left;border:none;display:block;background:var(--bg);"></iframe>
+              </div>
+            </div>
+            <span class="phone-caption"><i data-lucide="clock" style="width:12px;height:12px;"></i>4. 専用テンキー付き日時・時間設定</span>
+          </div>
         </div>
+        <p style="font-size:11.5px;color:var(--sub);text-align:center;line-height:1.6;">※横スクロールで4つの画面を切り替えながら、そのまま操作できます。体験デモのため、クラウド同期・ログイン・通知・一部iOS専用機能（キーボード十字キー等）は省略しています。</p>
       </div>
 
       <!-- Web版（PCブラウザ）ライブ体験デモ -->
@@ -3220,22 +3283,25 @@
         : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
       btn.title = isDark ? 'ライトモードに切替' : 'ダークモードに切替';
     }
+    function getAllDemoIframes() {
+      const list = Array.from(document.querySelectorAll(".lp-iphone-demo-frame"));
+      const desktop = document.getElementById("lp-desktop-demo");
+      if (desktop) list.push(desktop);
+      return list;
+    }
     function setIphoneDemoStatusTheme(theme) {
       const isDark = theme === "dark";
-      const bar = document.getElementById("lp-iphone-status-bar");
-      const bezel = document.getElementById("lp-iphone-bezel");
-      if (bar) {
+      document.querySelectorAll(".lp-iphone-status-bar").forEach(bar => {
         bar.style.background = isDark ? "#000000" : "#ffffff";
         bar.style.color = isDark ? "#f5f5f7" : "#111111";
-      }
-      if (bezel) {
+      });
+      document.querySelectorAll(".lp-iphone-bezel").forEach(bezel => {
         bezel.style.background = isDark ? "#000000" : "#ffffff";
-      }
+      });
     }
     function syncDemoIframesTheme(theme) {
       setIphoneDemoStatusTheme(theme);
-      ["lp-iphone-demo", "lp-desktop-demo"].forEach(id => {
-        const fr = document.getElementById(id);
+      getAllDemoIframes().forEach(fr => {
         if (fr && fr.contentWindow) {
           fr.contentWindow.postMessage({ type: "lp-theme", theme }, "*");
         }
@@ -3254,9 +3320,11 @@
     (function initLiveDemoIframes() {
       const theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
       setIphoneDemoStatusTheme(theme);
-      const iphone = document.getElementById("lp-iphone-demo");
+      document.querySelectorAll(".lp-iphone-demo-frame").forEach(fr => {
+        const scene = fr.getAttribute("data-demo-scene") || "work";
+        fr.src = `/app?demo=1&device=iphone&scene=${scene}&theme=${theme}`;
+      });
       const desktop = document.getElementById("lp-desktop-demo");
-      if (iphone) iphone.src = `/app?demo=1&device=iphone&scene=work&theme=${theme}`;
       if (desktop) desktop.src = `/app?demo=1&device=desktop&scene=desktop&theme=${theme}`;
 
       let latestDemoSyncMsg = null;
@@ -3276,20 +3344,16 @@
             setIphoneDemoStatusTheme(msg.theme);
           }
         } else if (msg.type === "demo-ready") {
-          if (latestDemoSyncMsg && latestDemoSyncMsg.source !== msg.source) {
-            const readyId = msg.source === "iphone" ? "lp-iphone-demo" : "lp-desktop-demo";
-            const readyFr = document.getElementById(readyId);
-            if (readyFr && readyFr.contentWindow) {
-              readyFr.contentWindow.postMessage(latestDemoSyncMsg, "*");
-            }
+          if (latestDemoSyncMsg && ev.source) {
+            ev.source.postMessage(latestDemoSyncMsg, "*");
           }
         } else if (msg.type === "demo-sync" && msg.payload) {
           latestDemoSyncMsg = msg;
-          const targetId = msg.source === "iphone" ? "lp-desktop-demo" : "lp-iphone-demo";
-          const targetFr = document.getElementById(targetId);
-          if (targetFr && targetFr.contentWindow) {
-            targetFr.contentWindow.postMessage(msg, "*");
-          }
+          getAllDemoIframes().forEach(fr => {
+            if (fr && fr.contentWindow && fr.contentWindow !== ev.source) {
+              fr.contentWindow.postMessage(msg, "*");
+            }
+          });
           const resolvedTheme = resolveDemoTheme(msg.payload?.prefs?.appearance);
           if (resolvedTheme) {
             setIphoneDemoStatusTheme(resolvedTheme);
@@ -3297,9 +3361,7 @@
         }
       });
 
-      function bindScaledIframe(wrapId, iframeId, getBaseSize) {
-        const wrap = document.getElementById(wrapId);
-        const fr = document.getElementById(iframeId);
+      function bindScaledIframeEl(wrap, fr, getBaseSize) {
         if (!wrap || !fr) return;
         const applyScale = () => {
           const w = wrap.clientWidth;
@@ -3320,26 +3382,76 @@
         }
         window.addEventListener("resize", applyScale);
       }
-      bindScaledIframe("lp-iphone-scale-wrap", "lp-iphone-demo", () => ({ baseW: 430, baseH: 860 }));
-      bindScaledIframe("lp-desktop-scale-wrap", "lp-desktop-demo", () => (
-        window.innerWidth < 768 ? { baseW: 680, baseH: 860 } : { baseW: 1440, baseH: 860 }
-      ));
+      document.querySelectorAll(".lp-iphone-scale-wrap").forEach(wrap => {
+        const fr = wrap.querySelector(".lp-iphone-demo-frame");
+        bindScaledIframeEl(wrap, fr, () => ({ baseW: 430, baseH: 860 }));
+      });
+      bindScaledIframeEl(
+        document.getElementById("lp-desktop-scale-wrap"),
+        document.getElementById("lp-desktop-demo"),
+        () => (window.innerWidth < 768 ? { baseW: 680, baseH: 860 } : { baseW: 1440, baseH: 860 })
+      );
+
+      const carousel = document.getElementById("spotlight-carousel");
+      if (carousel) {
+        let scrollTimer = null;
+        carousel.addEventListener("scroll", () => {
+          if (scrollTimer) clearTimeout(scrollTimer);
+          scrollTimer = setTimeout(() => {
+            const units = Array.from(carousel.querySelectorAll(".phone-unit"));
+            if (!units.length) return;
+            const center = carousel.scrollLeft + carousel.clientWidth / 2;
+            let bestIdx = 0;
+            let bestDist = Infinity;
+            units.forEach((u, i) => {
+              const uCenter = u.offsetLeft + u.offsetWidth / 2;
+              const d = Math.abs(uCenter - center);
+              if (d < bestDist) { bestDist = d; bestIdx = i; }
+            });
+            setSpotlightActivePill(bestIdx);
+          }, 80);
+        }, { passive: true });
+      }
     })();
 
-    function switchIphoneDemoScene(scene, idx) {
+    let currentSpotlightIdx = 0;
+    function setSpotlightActivePill(idx) {
+      currentSpotlightIdx = idx;
       document.querySelectorAll("#spotlight-pills .c-pill").forEach((btn, i) => {
         btn.classList.toggle("active", i === idx);
       });
-      const fr = document.getElementById("lp-iphone-demo");
-      if (fr && fr.contentWindow) {
-        fr.contentWindow.postMessage({ type: "demo-scene", scene }, "*");
+    }
+    function scrollSpotlightTo(idx) {
+      const carousel = document.getElementById("spotlight-carousel");
+      const units = carousel ? Array.from(carousel.querySelectorAll(".phone-unit")) : [];
+      const clamped = Math.max(0, Math.min(units.length - 1, idx));
+      setSpotlightActivePill(clamped);
+      if (carousel && units[clamped]) {
+        const u = units[clamped];
+        const targetLeft = Math.max(0, u.offsetLeft - (carousel.clientWidth - u.offsetWidth) / 2);
+        carousel.scrollTo({ left: targetLeft, behavior: "smooth" });
+      }
+    }
+    function stepSpotlight(delta) {
+      scrollSpotlightTo(currentSpotlightIdx + delta);
+    }
+    function resetAllLiveDemos() {
+      document.querySelectorAll(".lp-iphone-demo-frame").forEach(fr => {
+        const scene = fr.getAttribute("data-demo-scene") || "work";
+        if (fr.contentWindow) {
+          fr.contentWindow.postMessage({ type: "demo-scene", scene: "reset" }, "*");
+          setTimeout(() => {
+            fr.contentWindow.postMessage({ type: "demo-scene", scene }, "*");
+          }, 80);
+        }
+      });
+      const desktop = document.getElementById("lp-desktop-demo");
+      if (desktop && desktop.contentWindow) {
+        desktop.contentWindow.postMessage({ type: "demo-scene", scene: "reset" }, "*");
       }
     }
     function resetDesktopDemo() {
-      const fr = document.getElementById("lp-desktop-demo");
-      if (fr && fr.contentWindow) {
-        fr.contentWindow.postMessage({ type: "demo-scene", scene: "reset" }, "*");
-      }
+      resetAllLiveDemos();
     }
 
     function toggleTocPopover(force) {
