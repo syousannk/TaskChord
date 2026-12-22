@@ -2094,7 +2094,7 @@
           <span>App Store からダウンロード</span>
         </a>
       </div>
-      <div class="cta-note">iOS 対応・初回7日間無料トライアルあり<br />（新規登録はiPhoneアプリから行ってください）</div>
+      <div class="cta-note">iOS 対応・初回7日間無料トライアルあり・今なら早期加入特別価格（月額¥300〜・継続中は価格維持）<br />（新規登録はiPhoneアプリから行ってください）</div>
 
       <div class="web-sync-callout">
         <span class="web-sync-callout-ic"><i data-lucide="refresh-cw" style="width:19px;height:19px;"></i></span>
@@ -2962,7 +2962,7 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="moon"></i></span><div><strong>外観モード＆表示密度カスタマイズ</strong><span class="desc">ライト／ダーク／端末設定への切替、文字サイズ・行間スライダー、子タスク件数表示のオン／オフに対応。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="moon"></i></span><div><strong>外観モード＆表示密度カスタマイズ</strong><span class="desc">ライト／ダーク／端末設定への切替、文字サイズ・行間スライダー、子タスク件数表示（完了非表示時に表示中の未完了数のみ表示する設定にも対応）。</span></div></div>
                 <div class="acc-feat-shot">
                   <div class="mini-3col">
                     <span class="mini-btn" style="justify-content:center;padding:3px;font-size:9px;">ライト</span>
@@ -3025,14 +3025,30 @@
         <span class="p-trial-right">アカウントの作成や決済はアプリ（App Store）内限定、トライアル期間中のキャンセルで課金なし</span>
       </div>
 
+      <!-- 早期加入特別価格の強調バナー -->
+      <div style="max-width:780px;margin:0 auto 18px;padding:15px 18px;border-radius:16px;background:var(--surface);border:2px solid var(--mono-bg);display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="p-badge" style="background:var(--mono-bg);color:var(--mono-fg);"><i data-lucide="sparkles" style="width:12px;height:12px;"></i>今だけ・早期加入特別価格</span>
+          <strong style="font-size:14.5px;letter-spacing:-0.01em;">通常予定価格 <span style="text-decoration:line-through;color:var(--sub);font-weight:600;">¥480/月</span> → 今なら ¥300/月（37% OFF）</strong>
+        </div>
+        <p style="margin:0;font-size:12.5px;color:var(--sub);line-height:1.65;text-align:justify;text-justify:inter-ideograph;">
+          一定のご利用者数に達し次第、新規ご加入価格は月額 ¥480（税込）へ改定予定です。<strong>今ご加入いただいた方は、解約せず継続している間ずっとそのままの特別価格でご利用いただけます</strong>（一度解約し有効期限が満了した後の再加入時は、改定後の通常価格が適用されます）。
+        </p>
+      </div>
+
       <div class="pricing-grid">
         <!-- 月額プラン -->
         <div class="p-card">
-          <span class="p-badge"><i data-lucide="refresh-cw" style="width:12px;height:12px;"></i>気軽に始める・月額</span>
-          <div class="p-price"><span id="price-monthly">¥ —</span><small>/ 月（税込）</small></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span class="p-badge"><i data-lucide="refresh-cw" style="width:12px;height:12px;"></i>気軽に始める・月額</span>
+            <span class="p-badge" style="background:var(--surface-2);color:var(--text);border:1.5px solid var(--mono-bg);">早期特別価格 37%OFF</span>
+          </div>
+          <div style="font-size:12px;color:var(--sub);margin-bottom:-6px;">通常予定価格 <span style="text-decoration:line-through;">¥480</span> / 月</div>
+          <div class="p-price"><span id="price-monthly">¥300</span><small>/ 月（税込）</small></div>
           <p style="margin:0;font-size:13px;color:var(--sub);">1か月ごとに自動更新されるプランです。まずは短期間から続けたい方におすすめです。</p>
           <ul class="p-list">
             <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>初回7日間無料トライアル（8日目から課金開始）</li>
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>継続中は将来の価格改定後も ¥300/月 のまま維持</li>
             <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>iPhoneアプリ版 × Web版 全機能・クラウド同期対応</li>
             <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>Apple ID設定からいつでもキャンセル可能</li>
           </ul>
@@ -3042,18 +3058,18 @@
         <div class="p-card featured">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <span class="p-badge"><i data-lucide="sparkles" style="width:12px;height:12px;"></i>おすすめ・年額プラン</span>
-            <span id="price-annual-badge" class="p-badge" style="background:var(--surface-2);color:var(--text);border:2px solid var(--mono-bg);">年額ならお得</span>
+            <span id="price-annual-badge" class="p-badge" style="background:var(--surface-2);color:var(--text);border:2px solid var(--mono-bg);">2か月分お得（17%OFF）</span>
           </div>
-          <div class="p-price"><span id="price-annual">¥ —</span><small>/ 年（税込）</small></div>
+          <div class="p-price"><span id="price-annual">¥3,000</span><small>/ 年（税込）</small></div>
           <div class="p-save-box">
-            <span class="p-save-title"><i data-lucide="trending-down" style="width:14px;height:14px;"></i><span id="price-annual-save-headline">月額プランより年間でお得<br class="sp-only" />（価格確定後に割引率を自動表示）</span></span>
-            <span id="price-annual-equiv" class="p-save-sub">実質月額：¥ — / 月（12か月利用時の月額合計と比較）</span>
+            <span class="p-save-title"><i data-lucide="trending-down" style="width:14px;height:14px;"></i><span id="price-annual-save-headline">月額プランより年間 ¥600 お得<br class="sp-only" />（約17% OFF）</span></span>
+            <span id="price-annual-equiv" class="p-save-sub">実質月額：¥250 / 月（12か月利用時の月額合計 ¥3,600 と比較）</span>
           </div>
-          <p style="margin:0;font-size:13px;color:var(--sub);">毎日使うタスク管理を最もお得に続けられる1年更新プランです。</p>
+          <p style="margin:0;font-size:13px;color:var(--sub);">毎日使うタスク管理を最もお得に続けられる1年更新プランです。通常予定の月額¥480（年¥5,760相当）と比較すると実質半額近くお得です。</p>
           <ul class="p-list">
             <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>初回7日間無料トライアル（8日目から課金開始）</li>
+            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>継続中は将来の価格改定後も ¥3,000/年 のまま維持</li>
             <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>iPhoneアプリ版 × Web版 全機能・クラウド同期対応</li>
-            <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>月額プランと同じ全機能を割安価格で利用可能</li>
             <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>機種変更時も「購入を復元」で引き継ぎ</li>
             <li><i data-lucide="check" style="width:14px;height:14px;color:var(--green);"></i>Apple ID設定からいつでもキャンセル可能</li>
           </ul>
@@ -3061,10 +3077,11 @@
       </div>
 
       <div class="p-notes">
-        <strong>ご契約・Web版のご利用について</strong>
+        <strong>ご契約・価格改定・Web版のご利用について</strong>
         <ul>
-          <li>正式な税込価格は App Store 公開時に確定・掲載します。お支払いはすべて <strong>App Store 内課金（自動更新サブスクリプション）</strong> に限定されます。</li>
-          <li>7日間の無料試用期間終了後、8日目より選択されたプランの課金が自動的に開始されます（期間終了の24時間前までに Apple ID 設定からキャンセルすることで課金されません）。</li>
+          <li>現在掲載の月額 ¥300・年額 ¥3,000（税込）は<strong>早期加入特別価格</strong>です。一定のご利用者数に達し次第、新規ご加入価格は月額 ¥480（税込）等へ改定予定です。</li>
+          <li>価格改定前にご契約いただき<strong>解約せず継続利用されている間は、そのままの特別価格が維持されます</strong>。ただし、一度解約し有効期限が切れた後に再契約される場合は、再契約時点の価格（改定後は月額 ¥480 等）が適用されます。</li>
+          <li>お支払いはすべて <strong>App Store 内課金（自動更新サブスクリプション）</strong> に限定されます。7日間の無料試用期間終了後、8日目より選択されたプランの課金が自動的に開始されます（期間終了の24時間前までに Apple ID 設定からキャンセルすることで課金されません）。</li>
           <li>Web版・アプリ版ともに、<strong>7日間の試用期間中又は有効なサブスクリプション契約期間中</strong>に全機能をご利用いただけます。試用期間終了後又は解約後も、登録済みタスクの<strong>閲覧及びCSV出力</strong>は引き続きご利用いただけます。</li>
         </ul>
       </div>
@@ -3182,8 +3199,8 @@
     // 価格設定（金額確定後に monthlyYen / annualYen に数値を入れるだけで割引率・お得額・実質月額を自動計算）
     (function renderPricingComparison() {
       const PRICING_CONFIG = {
-        monthlyYen: null, // 例: 380
-        annualYen: null   // 例: 3200
+        monthlyYen: 300,
+        annualYen: 3000
       };
       const fmt = (n) => '¥' + Number(n).toLocaleString('ja-JP');
       const mEl = document.getElementById('price-monthly');
