@@ -65,6 +65,15 @@ async function resolveFirebaseConfig() {
       }
     } catch (e) {}
   }
+  if (!cfg) {
+    try {
+      const res = await fetch('/__/firebase/init.json');
+      if (res.ok) {
+        const remote = await res.json();
+        if (remote && remote.apiKey && remote.projectId) cfg = remote;
+      }
+    } catch (e) {}
+  }
   return cfg;
 }
 
