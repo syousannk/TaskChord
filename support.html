@@ -7,9 +7,24 @@
   <title>サポート・お問い合わせ | TaskChord</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('taskchord_lp_theme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.setAttribute('data-theme', saved);
+        } else {
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+        }
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
   <style>
     :root {
-      color-scheme: light dark;
+      color-scheme: light;
       --bg: #f5f5f7;
       --card: #ffffff;
       --card-sub: #f2f2f7;
@@ -18,16 +33,15 @@
       --border: rgba(60, 60, 67, 0.14);
       --accent: #007aff;
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #000000;
-        --card: #1c1c1e;
-        --card-sub: #2c2c2e;
-        --text: #f2f2f7;
-        --sub: #98989d;
-        --border: rgba(255, 255, 255, 0.14);
-        --accent: #0a84ff;
-      }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #000000;
+      --card: #1c1c1e;
+      --card-sub: #2c2c2e;
+      --text: #f2f2f7;
+      --sub: #98989d;
+      --border: rgba(255, 255, 255, 0.14);
+      --accent: #0a84ff;
     }
     * { box-sizing: border-box; }
     body {
@@ -59,6 +73,7 @@
     }
     .nav-links {
       display: flex;
+      align-items: center;
       gap: 14px;
       flex-wrap: wrap;
     }
@@ -67,6 +82,23 @@
       text-decoration: none;
       font-weight: 600;
     }
+    .theme-toggle-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: opacity .15s, transform .15s;
+      flex-shrink: 0;
+      padding: 0;
+    }
+    .theme-toggle-btn:hover { opacity: 0.8; }
+    .theme-toggle-btn:active { transform: scale(0.94); }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -147,6 +179,7 @@
         <a href="/privacy">プライバシーポリシー</a>
         <a href="/terms">利用規約</a>
         <a href="/support">サポート</a>
+        <button type="button" id="page-theme-toggle" class="theme-toggle-btn" onclick="togglePageTheme()" title="ライト／ダークモード切替" aria-label="ライト／ダークモード切替"></button>
       </div>
     </nav>
 
@@ -216,7 +249,7 @@
 
       <h2>関連ドキュメント</h2>
       <ul>
-        <li><a href="/">TaskChord 公式サイトトップ</a></li>
+        <li><a href="/">TaskChordトップ</a></li>
         <li><a href="/privacy">プライバシーポリシー</a></li>
         <li><a href="/terms">利用規約</a></li>
       </ul>
@@ -224,5 +257,39 @@
 
     <footer>&copy; TaskChord</footer>
   </div>
+  <script>
+    (function () {
+      var SUN_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+      var MOON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+      function syncThemeIcon() {
+        var btn = document.getElementById('page-theme-toggle');
+        if (!btn) return;
+        var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        btn.innerHTML = isDark ? SUN_SVG : MOON_SVG;
+        btn.title = isDark ? 'ライトモードに切替' : 'ダークモードに切替';
+        btn.setAttribute('aria-label', btn.title);
+      }
+      window.togglePageTheme = function () {
+        var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        var next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('taskchord_lp_theme', next); } catch (e) {}
+        syncThemeIcon();
+      };
+      if (window.matchMedia) {
+        var mq = window.matchMedia('(prefers-color-scheme: dark)');
+        var onChange = function (e) {
+          try {
+            var saved = localStorage.getItem('taskchord_lp_theme');
+            if (saved === 'dark' || saved === 'light') return;
+          } catch (err) {}
+          document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
+          syncThemeIcon();
+        };
+        if (mq.addEventListener) mq.addEventListener('change', onChange);
+      }
+      syncThemeIcon();
+    })();
+  </script>
 </body>
 </html>
