@@ -3828,7 +3828,7 @@
               <div class="p-2.5 hairline-t surface space-y-1.5 shrink-0">
                 <div class="flex items-end gap-1.5">
                   <textarea rows="1" data-draft-parent="${list.id}" oninput="state.draftNew['${list.id}'].text = this.value; autoGrowDraftInput(this)" onkeydown="handleDraftParentKeydown(event,'${list.id}')" onpaste="handleDraftParentPaste(event,'${list.id}')" placeholder="新しいタスクを入力..." style="height:32px; line-height:20px;" class="flex-1 min-w-0 min-h-[32px] max-h-[110px] py-[6px] px-2.5 text-[13px] rounded-[9px] surface-secondary outline-none resize-none overflow-y-auto">${escapeHtml(draft.text)}</textarea>
-                  <button type="button" onclick="addDraftSubTask('${list.id}')" class="h-8 px-2 rounded-[9px] surface-secondary text-sec text-[11px] font-semibold shrink-0" title="子タスクを同時追加">↳+</button>
+                  <button type="button" onclick="addDraftSubTask('${list.id}')" class="h-8 px-2 rounded-[9px] surface-secondary text-sec text-[11px] font-semibold shrink-0 inline-flex items-center gap-0.5" title="子タスクを同時追加"><svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></svg><span>+</span></button>
                   <button type="button" onclick="handleAddBtnClick(event,'${list.id}')" ondblclick="handleAddBtnDblClick(event,'${list.id}')" class="h-8 px-3 rounded-[9px] text-white text-[12px] font-semibold shrink-0 select-none" style="background:${hex};" title="追加（ダブルクリックで入力クリア）">追加</button>
                   ${isTempInlineBar ? `<button type="button" onclick="closeTempInlineAddBar('${list.id}')" class="w-7 h-7 mb-0.5 rounded-full shrink-0 flex items-center justify-center" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);" title="入力欄を閉じる"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>` : ''}
                 </div>
@@ -3839,7 +3839,7 @@
                   const subHasMemo = hasVisibleMemoContent(st.memo);
                   return `
                   <div class="flex items-center gap-1">
-                    <span class="text-tert text-[10px]">↳</span>
+                    <span class="text-tert inline-flex items-center shrink-0"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></svg></span>
                     <input type="text" data-draft-list="${list.id}" data-draft-idx="${idx}" value="${escapeHtml(st.text)}" oninput="state.draftNew['${list.id}'].subtasks[${idx}].text = this.value" onkeydown="handleDraftSubKeydown(event,'${list.id}',${idx})" placeholder="子タスクを入力..." class="flex-1 min-w-0 h-7 px-2 text-[12px] rounded-[7px] surface-secondary outline-none" />
                     <button type="button" onclick="openScheduleModalForDraftSub('${list.id}',${idx})" class="shrink-0 h-7 px-1.5 rounded-[7px] text-[10px] tabular flex items-center gap-1 ${subBadge ? 'font-semibold' : 'surface-secondary text-sec'}" style="${subBadge ? `background:${hex}1e; color:${hex};` : ''}" title="子タスクの日時設定">
                       ${subBadge ? escapeHtml(subBadge) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>'}
@@ -3941,7 +3941,7 @@
                     : 'background: var(--bg-secondary); color: var(--text-secondary);')
                 : '';
               const calBtn = `<button type="button" onpointerdown="startTaskCalLongPress(event,'${list.id}','${task.id}','')" onpointerup="cancelTaskCalLongPress()" onpointerleave="cancelTaskCalLongPress()" onpointercancel="cancelTaskCalLongPress()" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','')" oncontextmenu="event.preventDefault(); openAttachmentsModal('${list.id}','${task.id}','')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${hasDateOrRec ? 'font-semibold' : 'text-tert'}" style="${stStyle}" title="クリックで日程設定／ダブルクリックでメモ編集／長押し・右クリックで添付ファイル">
-                ${sameSD ? '<span class="text-[9px]">⇄</span>' : ''}
+                ${sameSD ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 6h18"/><path d="m7 22-4-4 4-4"/><path d="M21 18H3"/></svg>' : ''}
                 ${task.recurrence && task.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
                 ${badge ? escapeHtml(badge) : (task.recurrence && task.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(task.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
               </button>`;
@@ -3951,7 +3951,7 @@
               const visibleSubCount = state.prefs.hideCompleted
                 ? (task.subtasks || []).filter(s => !s.done).length
                 : (task.subtasks || []).length;
-              if (state.prefs.hideCompleted && visibleSubCount === 0 && !showCnt) return calBtn;
+              if (visibleSubCount === 0 && !showCnt) return calBtn;
               const badgeStyle = isCol
                 ? 'background: var(--mono-btn-bg); color: var(--mono-btn-fg);'
                 : 'background: var(--bg-surface); color: var(--text-primary); border: 1px solid color-mix(in srgb, var(--text-primary) 42%, transparent);';
@@ -3968,7 +3968,7 @@
                 ? `<div class="shrink-0 flex flex-col items-end justify-center gap-[2px]">${calBtn}${subBtn}</div>`
                 : `${subBtn}${calBtn}`;
             })()}
-            <button type="button" onmousedown="event.preventDefault()" onclick="addSubTask('${list.id}','${task.id}','${targetColId}')" class="text-tert px-0.5 text-xs shrink-0" title="子タスク追加">↳</button>
+            <button type="button" onmousedown="event.preventDefault()" onclick="addSubTask('${list.id}','${task.id}','${targetColId}')" class="text-tert px-0.5 shrink-0 inline-flex items-center justify-center" title="子タスク追加"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></svg></button>
             <button type="button" onclick="deleteTask('${list.id}','${task.id}')" class="text-tert px-0.5 text-xs shrink-0" title="削除">×</button>
           </div>
 
@@ -3991,7 +3991,7 @@
                 ondragover="onSubRowDragOver(event,'${sub.id}')"
                 ondragleave="onSubRowDragLeave(event)"
                 ondrop="onSubRowDrop(event,'${list.id}','${task.id}','${sub.id}')">
-                <span class="text-tert text-[10px] shrink-0">↳</span>
+                <span class="text-tert inline-flex items-center shrink-0"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></svg></span>
                 <button type="button" onclick="toggleSubTask('${list.id}','${task.id}','${sub.id}')" class="shrink-0 flex items-center">${checkboxSvg(sub.done, hex, 16)}</button>
                 <div class="flex-1 min-w-0 flex items-center" style="min-height:${sMinH}px;">
                   ${sFocus ? renderInlineTextarea(list.id, task.id, sub.id, sub.text, sFont, targetColId, prevSubId) :
@@ -4013,12 +4013,12 @@
                         : 'background: var(--bg-secondary); color: var(--text-secondary);')
                     : '';
                   return `<button type="button" onpointerdown="startTaskCalLongPress(event,'${list.id}','${task.id}','${sub.id}')" onpointerup="cancelTaskCalLongPress()" onpointerleave="cancelTaskCalLongPress()" onpointercancel="cancelTaskCalLongPress()" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','${sub.id}')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','${sub.id}')" oncontextmenu="event.preventDefault(); openAttachmentsModal('${list.id}','${task.id}','${sub.id}')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none') ? 'font-semibold' : 'text-tert'}" style="${sStyle}" title="クリックで日程設定／ダブルクリックでメモ編集／長押し・右クリックで添付ファイル">
-                  ${sSameSD ? '<span class="text-[9px]">⇄</span>' : ''}
+                  ${sSameSD ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 6h18"/><path d="m7 22-4-4 4-4"/><path d="M21 18H3"/></svg>' : ''}
                   ${sub.recurrence && sub.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
                   ${sBadge ? escapeHtml(sBadge) : (sub.recurrence && sub.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(sub.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
                 </button>`;
                 })()}
-                <button type="button" onmousedown="event.preventDefault()" onclick="promoteSubTaskToParent('${list.id}','${task.id}','${sub.id}','${targetColId}')" class="text-tert px-0.5 text-xs shrink-0" title="親タスクに昇格">↰</button>
+                <button type="button" onmousedown="event.preventDefault()" onclick="promoteSubTaskToParent('${list.id}','${task.id}','${sub.id}','${targetColId}')" class="text-tert px-0.5 shrink-0 inline-flex items-center justify-center" title="親タスクに昇格"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14 9 9 4 4 9"/><path d="M20 20h-7a4 4 0 0 1-4-4V4"/></svg></button>
                 <button type="button" onclick="deleteSubTask('${list.id}','${task.id}','${sub.id}')" class="text-tert px-0.5 text-xs shrink-0">×</button>
               </div>`;
           }).join('') : ''}
@@ -8231,7 +8231,10 @@
 
     function renderQuickMenuItemHtmlWeb(itemId, isCompact, ctx) {
       const { tabId, smart, list, sortScopeAll, currentSort, sortOpts, activeBtnStyle, inactiveBtnStyle, isKeepDone, isInitTab } = ctx;
-      const toggleTile = (label, on, onclickJs) => `<button type="button" onclick="${onclickJs}" class="w-full h-9 px-2.5 rounded-[9px] text-[12px] ${on ? 'font-bold' : 'font-medium'} flex items-center justify-between gap-1 hover:opacity-85" style="${on ? activeBtnStyle : inactiveBtnStyle}"><span class="truncate">${label}</span>${on ? '<span class="text-[11px]">✓</span>' : ''}</button>`;
+      const chkSvg = '<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+      const upDownSvg = '<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>';
+      const leftRightSvg = '<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 6h18"/><path d="m7 22-4-4 4-4"/><path d="M21 18H3"/></svg>';
+      const toggleTile = (label, on, onclickJs) => `<button type="button" onclick="${onclickJs}" class="w-full h-9 px-2.5 rounded-[9px] text-[12px] ${on ? 'font-bold' : 'font-medium'} flex items-center justify-between gap-1 hover:opacity-85" style="${on ? activeBtnStyle : inactiveBtnStyle}"><span class="truncate">${label}</span>${on ? chkSvg : ''}</button>`;
       switch (itemId) {
         case 'sort':
           return `<div class="space-y-2">
@@ -8245,11 +8248,11 @@
             <div class="grid grid-cols-2 gap-1.5">
               ${sortOpts.map(o => {
                 const sel = currentSort === o.v;
-                return `<button type="button" onclick="selectQuickMenuSortMode('${o.v}')" class="h-9 px-3 rounded-[9px] text-[12px] ${sel ? 'font-bold' : 'font-medium'} flex items-center justify-between gap-1 transition hover:opacity-85" style="${sel ? activeBtnStyle : inactiveBtnStyle}"><span class="truncate">${o.l}</span>${sel ? '<span class="text-[11px]">✓</span>' : ''}</button>`;
+                return `<button type="button" onclick="selectQuickMenuSortMode('${o.v}')" class="h-9 px-3 rounded-[9px] text-[12px] ${sel ? 'font-bold' : 'font-medium'} flex items-center justify-between gap-1 transition hover:opacity-85" style="${sel ? activeBtnStyle : inactiveBtnStyle}"><span class="truncate">${o.l}</span>${sel ? chkSvg : ''}</button>`;
               }).join('')}
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="toggleQuickMenuKeepDoneBottom()" class="flex-1 h-9 px-3 rounded-[9px] text-[12px] ${isKeepDone ? 'font-bold' : 'font-medium'} flex items-center justify-between gap-1 transition hover:opacity-85" style="${isKeepDone ? activeBtnStyle : inactiveBtnStyle}"><span class="truncate">↕ 未完了を上・完了を下に</span>${isKeepDone ? '<span class="text-[11px]">✓</span>' : ''}</button>
+              <button type="button" onclick="toggleQuickMenuKeepDoneBottom()" class="flex-1 h-9 px-3 rounded-[9px] text-[12px] ${isKeepDone ? 'font-bold' : 'font-medium'} flex items-center justify-between gap-1 transition hover:opacity-85" style="${isKeepDone ? activeBtnStyle : inactiveBtnStyle}"><span class="truncate inline-flex items-center gap-1.5">${upDownSvg}<span>未完了を上・完了を下に</span></span>${isKeepDone ? chkSvg : ''}</button>
               ${sortScopeAll ? `<button type="button" onclick="applyGlobalSortToAllTabs(true); renderListQuickMenu();" class="h-9 px-2.5 rounded-[9px] text-[11px] font-bold shrink-0 whitespace-nowrap" style="background: rgba(255,59,48,0.10); color: var(--ios-red);">共通設定にリセット</button>` : ''}
             </div>
           </div>`;
@@ -8264,20 +8267,20 @@
           </div>`;
         }
         case 'completedVisibility': {
-          const hidden = !!state.prefs.globalHideCompleted;
+          const hidden = !!state.prefs.hideCompleted;
           return `<div class="p-2.5 rounded-[10px] surface-secondary space-y-1.5">
             <div class="text-[11px] font-bold text-sec">完了タスクの表示（全タブ）</div>
             <div class="grid grid-cols-2 gap-1.5">
-              <button type="button" onclick="state.prefs.globalHideCompleted=false; savePrefs(); persistData(); renderAll(); renderListQuickMenu();" class="h-8 rounded-[7px] text-[12px] ${!hidden ? 'font-bold' : 'font-medium'}" style="${!hidden ? activeBtnStyle : 'background:var(--bg-surface);'}">表示</button>
-              <button type="button" onclick="state.prefs.globalHideCompleted=true; savePrefs(); persistData(); renderAll(); renderListQuickMenu();" class="h-8 rounded-[7px] text-[12px] ${hidden ? 'font-bold' : 'font-medium'}" style="${hidden ? activeBtnStyle : 'background:var(--bg-surface);'}">非表示</button>
+              <button type="button" onclick="state.prefs.hideCompleted=false; todoLists().forEach(l=>l.hideCompleted=false); savePrefs(); persistData(); renderAll(); renderListQuickMenu();" class="h-8 rounded-[7px] text-[12px] ${!hidden ? 'font-bold' : 'font-medium'}" style="${!hidden ? activeBtnStyle : 'background:var(--bg-surface);'}">表示</button>
+              <button type="button" onclick="state.prefs.hideCompleted=true; todoLists().forEach(l=>l.hideCompleted=true); savePrefs(); persistData(); renderAll(); renderListQuickMenu();" class="h-8 rounded-[7px] text-[12px] ${hidden ? 'font-bold' : 'font-medium'}" style="${hidden ? activeBtnStyle : 'background:var(--bg-surface);'}">非表示</button>
             </div>
           </div>`;
         }
         case 'textDensity': {
-          const d = Number(state.prefs.globalTaskDensity ?? 65);
+          const d = Number(state.prefs.density ?? 65);
           return `<div class="p-2.5 rounded-[10px] surface-secondary space-y-1">
             <div class="flex items-center justify-between text-[11px] font-bold"><span>文字・間隔設定</span><span class="text-sec tabular">${d}%</span></div>
-            <input type="range" min="0" max="100" value="${d}" oninput="state.prefs.globalTaskDensity=Number(this.value); savePrefs(); renderAll(); renderListQuickMenu();" onchange="persistData();" class="w-full" />
+            <input type="range" min="0" max="100" value="${d}" oninput="state.prefs.density=Number(this.value); todoLists().forEach(l=>l.taskDensity=state.prefs.density); savePrefs(); renderAll(); renderListQuickMenu();" onchange="persistData();" class="w-full" />
           </div>`;
         }
         case 'addTaskMode': {
@@ -8297,7 +8300,7 @@
         case 'timePickerConfig':
           return `<button type="button" onclick="closeListQuickMenu(); openTimePickerConfigModal();" class="w-full h-9 px-3 rounded-[9px] surface-secondary flex items-center justify-between text-[12px] font-semibold hover:opacity-85"><span class="truncate">時間入力ボタンの設定</span><span class="text-sec">›</span></button>`;
         case 'tabReorder':
-          return `<button type="button" onclick="closeListQuickMenu(); openTabSwitchModal();" class="w-full h-9 px-2.5 rounded-[9px] surface-secondary text-[12px] font-medium flex items-center justify-between hover:opacity-85"><span class="truncate">⇄ タブの切替・並べ替え</span></button>`;
+          return `<button type="button" onclick="closeListQuickMenu(); openTabSwitchModal();" class="w-full h-9 px-2.5 rounded-[9px] surface-secondary text-[12px] font-medium flex items-center justify-between hover:opacity-85"><span class="truncate inline-flex items-center gap-1.5">${leftRightSvg}<span>タブの切替・並べ替え</span></span></button>`;
         case 'addTab':
           return `<button type="button" onclick="closeListQuickMenu(); openListModal(null);" class="w-full h-9 px-2.5 rounded-[9px] surface-secondary text-[12px] font-medium flex items-center justify-between hover:opacity-85"><span class="truncate">＋ 新しいタブを作成</span></button>`;
         case 'editTab':
