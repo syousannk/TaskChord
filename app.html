@@ -920,7 +920,7 @@
   <!-- 2. リスト（タブ）作成・編集モーダル（iOSインセットグループ調） -->
   <div id="modal-list" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-3" onclick="closeListModal()">
     <div class="surface-grouped w-[94vw] max-w-md max-h-[90vh] overflow-y-auto rounded-[18px] hairline flex flex-col" onclick="event.stopPropagation()">
-      <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
+      <div class="sticky top-0 z-10 px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
         <button type="button" onclick="closeListModal()" class="text-[14px]" style="color: var(--ios-blue);">キャンセル</button>
         <span id="list-modal-title" class="font-semibold text-[15px]">新しいリスト</span>
         <button type="button" onclick="saveListModal()" class="text-[14px] font-semibold" style="color: var(--ios-blue);">保存</button>
@@ -1285,7 +1285,7 @@
   <!-- 4. タブ一覧クイック切替モーダル（スマホ用・全画面表示） -->
   <div id="modal-tab-switch" class="hidden fixed inset-0 z-50 bg-black/45 flex items-end justify-center" onclick="closeTabSwitchModal()">
     <div class="surface-grouped w-full max-w-md h-[90vh] overflow-y-auto rounded-t-[18px] hairline-t flex flex-col" onclick="event.stopPropagation()">
-      <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
+      <div class="sticky top-0 z-10 px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
         <button type="button" onclick="closeTabSwitchModal(); openTabReorderModal();" class="text-[13px] font-semibold" style="color: var(--ios-blue);">並べ替え</button>
         <span class="font-semibold text-[15px]">タブを切り替え</span>
         <button type="button" onclick="closeTabSwitchModal()" class="text-[14px] font-semibold" style="color: var(--ios-blue);">閉じる</button>
@@ -1485,7 +1485,7 @@
   <!-- 6. アカウント設定・ログインモーダル（Enterキー認証対応・iOS Form調） -->
   <div id="modal-account" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3" onclick="window.TodoFirebase?.closeModal()">
     <div class="surface-grouped rounded-[18px] hairline w-[94vw] max-w-[400px] max-h-[90vh] overflow-y-auto flex flex-col" onclick="event.stopPropagation()">
-      <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
+      <div class="sticky top-0 z-10 px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
         <span class="min-w-[44px]"></span>
         <span class="font-semibold text-[15px] whitespace-nowrap">アカウント設定</span>
         <button id="fb-modal-close-btn" type="button" onclick="window.TodoFirebase?.closeModal()" class="min-w-[44px] text-right text-[14px] font-semibold whitespace-nowrap shrink-0" style="color: var(--ios-blue);">閉じる</button>
