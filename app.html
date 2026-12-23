@@ -361,6 +361,128 @@
     body.demo-desktop-mode header .hidden.sm\:inline {
       display: inline !important;
     }
+
+    /* スマホ表示（〜767px）専用最適化：デスクトップ表示（768px〜）及びLP埋め込みPCデモには一切影響しない */
+    @media (max-width: 767px) {
+      body:not(.demo-desktop-mode) {
+        max-width: 100vw;
+        overflow-x: hidden;
+      }
+      body:not(.demo-desktop-mode) header {
+        height: 46px;
+        padding-left: 8px;
+        padding-right: 8px;
+        gap: 6px;
+        max-width: 100vw;
+        overflow: hidden;
+      }
+      body:not(.demo-desktop-mode) #file-sync-status {
+        height: 30px;
+        padding-left: 8px;
+        padding-right: 8px;
+        font-size: 10.5px;
+        max-width: 118px;
+        min-width: 0;
+        overflow: hidden;
+      }
+      body:not(.demo-desktop-mode) #sync-status-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      body:not(.demo-desktop-mode) header > div.relative {
+        min-width: 0;
+        flex: 1 1 auto;
+        max-width: none;
+      }
+      body:not(.demo-desktop-mode) #search-input {
+        height: 30px;
+        font-size: 13px;
+        padding-left: 28px;
+        padding-right: 24px;
+      }
+      body:not(.demo-desktop-mode) #btn-global-hide-done,
+      body:not(.demo-desktop-mode) #btn-header-density,
+      body:not(.demo-desktop-mode) #header-add-mode-select,
+      body:not(.demo-desktop-mode) #header-account-label {
+        display: none !important;
+      }
+      body:not(.demo-desktop-mode) #btn-bulk-select,
+      body:not(.demo-desktop-mode) #btn-account-modal,
+      body:not(.demo-desktop-mode) #btn-header-settings {
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      body:not(.demo-desktop-mode) #sub-readonly-banner {
+        flex-wrap: wrap;
+        padding: 8px 10px;
+        row-gap: 6px;
+      }
+      body:not(.demo-desktop-mode) #sub-readonly-banner > div:first-child {
+        width: 100%;
+      }
+      body:not(.demo-desktop-mode) #mobile-bottom-bar {
+        padding-bottom: max(6px, env(safe-area-inset-bottom));
+        max-width: 100vw;
+        overflow: hidden;
+      }
+      body:not(.demo-desktop-mode) #btn-mobile-quick-menu {
+        display: flex !important;
+      }
+      body:not(.demo-desktop-mode) #mobile-tabs-strip {
+        min-width: 0;
+      }
+      /* 全モーダル・クイックメニューがスマホ画面幅からはみ出さないように制約 */
+      body:not(.demo-desktop-mode) [id^="modal-"] > div {
+        max-width: calc(100vw - 16px) !important;
+        max-height: 90dvh !important;
+        overflow-x: hidden !important;
+      }
+      body:not(.demo-desktop-mode) #modal-schedule > div {
+        width: 100% !important;
+        max-width: 100vw !important;
+        max-height: 92dvh !important;
+      }
+      body:not(.demo-desktop-mode) #modal-tab-switch > div {
+        width: 100% !important;
+        max-width: 100vw !important;
+      }
+      body:not(.demo-desktop-mode) #modal-att-preview > * {
+        max-width: calc(100vw - 24px) !important;
+        max-height: 86dvh !important;
+      }
+      body:not(.demo-desktop-mode) #list-quick-menu-body,
+      body:not(.demo-desktop-mode) #modal-settings-card,
+      body:not(.demo-desktop-mode) #sched-scroll-body {
+        overflow-x: hidden !important;
+      }
+      body:not(.demo-desktop-mode) [id^="modal-"] select {
+        max-width: 100%;
+        min-width: 0;
+      }
+      body:not(.demo-desktop-mode) [id^="modal-"] .flex {
+        min-width: 0;
+      }
+      body:not(.demo-desktop-mode) [id^="modal-"] .grid {
+        min-width: 0;
+      }
+      body:not(.demo-desktop-mode) [id^="modal-"] .ios-row {
+        gap: 8px;
+      }
+      body:not(.demo-desktop-mode) #list-quick-menu-body {
+        padding: 12px;
+      }
+      body:not(.demo-desktop-mode) #sched-time-presets,
+      body:not(.demo-desktop-mode) #sched-time-deltas {
+        max-width: 100%;
+      }
+      body:not(.demo-desktop-mode) #modal-bulk-select > div {
+        height: 88dvh !important;
+      }
+    }
   </style>
 </head>
 <body class="auth-gate-active flex flex-col h-full select-none">
