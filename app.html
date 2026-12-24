@@ -8826,7 +8826,15 @@
                 state.items = msg.payload.items;
               }
               if (msg.payload.prefs && typeof msg.payload.prefs === 'object') {
+                const curScene = DEMO_PARAMS.get('scene');
+                const keepLocalAddMode = (curScene === 'work' || curScene === 'private');
+                const prevShowInline = state.prefs.showInlineAddTaskBar;
+                const prevFabMode = state.prefs.fabAddActionMode;
                 Object.assign(state.prefs, msg.payload.prefs);
+                if (keepLocalAddMode) {
+                  state.prefs.showInlineAddTaskBar = prevShowInline;
+                  state.prefs.fabAddActionMode = prevFabMode;
+                }
               }
               applyAppearance();
               renderAll();
