@@ -4009,6 +4009,9 @@
           const cid = el.getAttribute('data-col-scroll-id');
           if (savedColScrollTops[cid] != null) el.scrollTop = savedColScrollTops[cid];
         });
+        container.querySelectorAll('textarea[data-draft-parent]').forEach(ta => {
+          if (ta.value) autoGrowDraftInput(ta);
+        });
       }
 
       renderMobileTabs();
