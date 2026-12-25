@@ -1543,11 +1543,11 @@
               </div>
               <div class="ios-row gap-1.5">
                 <input id="fb-auth-password" type="password" required autocomplete="current-password" placeholder="パスワード（6文字以上）" oninput="syncInputClearBtn('fb-auth-password','fb-auth-password-clear')" class="flex-1 bg-transparent text-[14px] outline-none" />
-                <button id="fb-auth-password-clear" type="button" onclick="clearInputField('fb-auth-password','fb-auth-password-clear')" class="hidden text-tert p-1" aria-label="パスワードをクリア">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 12.3a1 1 0 0 1-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 0 1-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 0 1 1.4-1.4l2.3 2.3 2.3-2.3a1 1 0 0 1 1.4 1.4L13.4 12Z"/></svg>
-                </button>
                 <button type="button" onclick="window.TodoFirebase?.togglePasswordVisibility('fb-auth-password', this)" class="text-tert p-1" aria-label="パスワード表示切替">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button id="fb-auth-password-clear" type="button" onclick="clearInputField('fb-auth-password','fb-auth-password-clear')" class="hidden text-tert p-1" aria-label="パスワードをクリア">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 12.3a1 1 0 0 1-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 0 1-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 0 1 1.4-1.4l2.3 2.3 2.3-2.3a1 1 0 0 1 1.4 1.4L13.4 12Z"/></svg>
                 </button>
               </div>
             </div>
