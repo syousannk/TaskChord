@@ -239,6 +239,7 @@
     .rich-memo-editor i, .rich-memo-editor em { font-style: italic; }
     .rich-memo-editor u { text-decoration: underline; }
     .rich-memo-editor s, .rich-memo-editor del, .rich-memo-editor strike { text-decoration: line-through; }
+    .rich-memo-editor a { color: var(--ios-blue); text-decoration: underline; cursor: pointer; }
 
     /* iOS風セグメントコントロール */
     .ios-segmented {
@@ -659,8 +660,12 @@
               <button type="button" data-cmd="insertOrderedList" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('detail-memo-input','insertOrderedList')" class="rich-memo-btn" title="番号リスト">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" stroke-width="1.8"/></svg>
               </button>
+              <span class="w-[1px] h-4 mx-0.5" style="background: var(--separator);"></span>
+              <button type="button" data-cmd="createLink" onmousedown="event.preventDefault()" onclick="openMemoLinkModal('detail-memo-input')" class="rich-memo-btn" title="リンクの追加・編集">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </button>
             </div>
-            <div id="detail-memo-input" contenteditable="true" data-placeholder="メモを入力..." onkeyup="syncRichMemoToolbar('detail-memo-input')" onmouseup="syncRichMemoToolbar('detail-memo-input')" onfocus="syncRichMemoToolbar('detail-memo-input')" class="rich-memo-editor thin-scroll"></div>
+            <div id="detail-memo-input" contenteditable="true" data-placeholder="メモを入力..." onkeyup="handleRichMemoKeyup(event,'detail-memo-input')" onmouseup="syncRichMemoToolbar('detail-memo-input')" onfocus="syncRichMemoToolbar('detail-memo-input')" onblur="autoLinkRichMemoEditor('detail-memo-input')" onpaste="setTimeout(() => autoLinkRichMemoEditor('detail-memo-input'), 0)" onclick="handleRichMemoClick(event,'detail-memo-input')" class="rich-memo-editor thin-scroll"></div>
           </div>
           <!-- 添付ファイルカード -->
           <div id="sched-detail-att-card" class="surface rounded-[14px] p-3 space-y-2">
@@ -1006,6 +1011,7 @@
             <div class="ios-row"><span class="flex items-center">期限切れ<span class="info-tip-icon" data-tip="終了日時を過ぎた未完了タスクだけを集めた集約カラム・タブを表示します。">i</span></span><input id="set-smart-overdue" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
             <div class="ios-row"><span class="flex items-center">今日のタスク<span class="info-tip-icon" data-tip="今日が開始日・終了日、又は期間内に今日を含むタスクを集めた集約カラム・タブを表示します。">i</span></span><input id="set-smart-today" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
             <div class="ios-row"><span class="flex items-center">「今日のタスク」に期限切れを表示<span class="info-tip-icon" data-tip="オンにすると、「今日のタスク」に期限切れの未完了タスクもあわせて表示します。">i</span></span><input id="set-overdue-in-today" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
+            <div class="ios-row"><span class="flex items-center">「今日のタスク」に開始日のみのタスクも表示<span class="info-tip-icon" data-tip="オンにすると、開始日が今日以前で終了日が空欄のタスクも期間中として「今日のタスク」に表示します。">i</span></span><input id="set-start-only-in-today" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
             <button type="button" onclick="openTabReorderModal()" class="ios-row w-full text-left">
               <span class="flex items-center">タブの並べ替え<span class="info-tip-icon" data-tip="作成したタブ（カラム）の表示順をドラッグまたは上下ボタンで自由に並べ替えます。">i</span></span>
               <span class="text-tert text-[13px]">›</span>
@@ -1465,8 +1471,12 @@
             <button type="button" data-cmd="insertOrderedList" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('task-memo-input','insertOrderedList')" class="rich-memo-btn" title="番号リスト">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="10" y1="6" x2="20" y2="6"/><line x1="10" y1="12" x2="20" y2="12"/><line x1="10" y1="18" x2="20" y2="18"/><path d="M4 6h1v4M4 10h2M4 15.5c0-.8.6-1.5 1.5-1.5s1.5.6 1.5 1.3c0 .6-.4 1-1 1.4L4 19h3"/></svg>
             </button>
+            <span class="w-px h-4 mx-0.5" style="background:var(--separator);"></span>
+            <button type="button" data-cmd="createLink" onmousedown="event.preventDefault()" onclick="openMemoLinkModal('task-memo-input')" class="rich-memo-btn" title="リンクの追加・編集">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            </button>
           </div>
-          <div id="task-memo-input" contenteditable="true" data-placeholder="タスクのメモを入力..." onkeyup="syncRichMemoToolbar('task-memo-input')" onmouseup="syncRichMemoToolbar('task-memo-input')" onfocus="syncRichMemoToolbar('task-memo-input')" class="rich-memo-editor thin-scroll" style="min-height: 150px;"></div>
+          <div id="task-memo-input" contenteditable="true" data-placeholder="タスクのメモを入力..." onkeyup="handleRichMemoKeyup(event,'task-memo-input')" onmouseup="syncRichMemoToolbar('task-memo-input')" onfocus="syncRichMemoToolbar('task-memo-input')" onblur="autoLinkRichMemoEditor('task-memo-input')" onpaste="setTimeout(() => autoLinkRichMemoEditor('task-memo-input'), 0)" onclick="handleRichMemoClick(event,'task-memo-input')" class="rich-memo-editor thin-scroll" style="min-height: 150px;"></div>
         </div>
       </div>
       <div class="px-4 py-3 surface hairline-t flex items-center gap-2 shrink-0">
@@ -1624,11 +1634,41 @@
           <button type="button" data-cmd="insertOrderedList" onmousedown="event.preventDefault()" onclick="execRichMemoCmd('draft-memo-textarea','insertOrderedList')" class="rich-memo-btn" title="番号リスト">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" stroke-width="1.8"/></svg>
           </button>
+          <span class="w-[1px] h-4 mx-0.5" style="background: var(--separator);"></span>
+          <button type="button" data-cmd="createLink" onmousedown="event.preventDefault()" onclick="openMemoLinkModal('draft-memo-textarea')" class="rich-memo-btn" title="リンクの追加・編集">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </button>
         </div>
-        <div id="draft-memo-textarea" contenteditable="true" data-placeholder="タスクのメモを入力..." onkeyup="syncRichMemoToolbar('draft-memo-textarea')" onmouseup="syncRichMemoToolbar('draft-memo-textarea')" onfocus="syncRichMemoToolbar('draft-memo-textarea')" class="rich-memo-editor surface hairline thin-scroll" style="min-height: 150px;"></div>
+        <div id="draft-memo-textarea" contenteditable="true" data-placeholder="タスクのメモを入力..." onkeyup="handleRichMemoKeyup(event,'draft-memo-textarea')" onmouseup="syncRichMemoToolbar('draft-memo-textarea')" onfocus="syncRichMemoToolbar('draft-memo-textarea')" onblur="autoLinkRichMemoEditor('draft-memo-textarea')" onpaste="setTimeout(() => autoLinkRichMemoEditor('draft-memo-textarea'), 0)" onclick="handleRichMemoClick(event,'draft-memo-textarea')" class="rich-memo-editor surface hairline thin-scroll" style="min-height: 150px;"></div>
         <div class="flex items-center justify-between gap-2 pt-0.5">
           <button type="button" onclick="clearDraftMemoModal()" class="px-3.5 py-2 rounded-[10px] text-[13px] font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">クリア</button>
           <button type="button" onclick="saveDraftMemoModal()" class="px-5 py-2 rounded-[10px] text-[13px] font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">完了</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7.5. メモ内リンク編集モーダル -->
+  <div id="modal-memo-link" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center p-3" onclick="closeMemoLinkModal()">
+    <div class="surface-grouped rounded-[18px] hairline w-[94vw] max-w-[400px] overflow-hidden" onclick="event.stopPropagation()">
+      <div class="px-4 h-12 surface hairline-b flex items-center justify-between">
+        <button type="button" onclick="closeMemoLinkModal()" class="text-[13px] font-medium text-sec">キャンセル</button>
+        <span id="memo-link-modal-title" class="font-semibold text-[15px]">リンクの編集</span>
+        <button type="button" onclick="applyMemoLinkModal()" class="text-[13px] font-semibold" style="color: var(--ios-blue);">保存</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="space-y-1.5">
+          <label class="text-[11.5px] font-semibold text-sec">表示文字列</label>
+          <input id="memo-link-text" type="text" placeholder="空欄の場合はURLを表示" class="w-full px-3 py-2 rounded-[10px] surface hairline text-[13px] outline-none" />
+        </div>
+        <div class="space-y-1.5">
+          <label class="text-[11.5px] font-semibold text-sec">URL</label>
+          <input id="memo-link-url" type="url" placeholder="https://example.com" class="w-full px-3 py-2 rounded-[10px] surface hairline text-[13px] outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();applyMemoLinkModal();}" />
+        </div>
+        <div id="memo-link-err" class="hidden text-[11.5px] font-medium" style="color: var(--ios-red);"></div>
+        <div id="memo-link-existing-actions" class="hidden flex items-center gap-2 pt-1">
+          <button type="button" onclick="openCurrentMemoLinkUrl()" class="flex-1 py-2 rounded-[10px] surface hairline text-[12.5px] font-semibold" style="color: var(--ios-blue);">URLを開く</button>
+          <button type="button" onclick="unlinkCurrentMemoLink()" class="flex-1 py-2 rounded-[10px] text-[12.5px] font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">リンクを解除</button>
         </div>
       </div>
     </div>
@@ -1795,6 +1835,8 @@
         showSmartOverdue: true,
         showSmartToday: true,
         showOverdueInToday: false,
+        includeStartOnlyInToday: false,
+        settingsUpdatedAt: 0,
         excludeUsedColors: true,
         avoidSimilarColors: true,
         calendarTapBehavior: 'quick',
@@ -1916,6 +1958,7 @@
       const t = todayIso();
       if (s === t || d === t) return true;
       if (s && d && s <= t && t <= d) return true;
+      if (state.prefs.includeStartOnlyInToday && s && !d && s <= t) return true;
       return false;
     }
 
@@ -2306,10 +2349,13 @@
       } catch (e) {}
     }
 
-    function savePrefs() {
+    function savePrefs(isRemoteApply) {
       if (IS_DEMO_MODE) {
         broadcastDemoSync();
         return;
+      }
+      if (!isRemoteApply) {
+        state.prefs.settingsUpdatedAt = Date.now();
       }
       try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch (e) {}
     }
@@ -2341,7 +2387,8 @@
         darkMode: document.documentElement.classList.contains('dark'),
         activeTodoId: state.activeTodoId.startsWith('__smart_') ? (todoLists()[0]?.id || '') : state.activeTodoId,
         syncAppearance: !!state.prefs.syncAppearance,
-        syncSettings: !!state.prefs.syncSettings
+        syncSettings: !!state.prefs.syncSettings,
+        settingsUpdatedAt: Number(state.prefs.settingsUpdatedAt) || 0
       };
       if (state.prefs.syncAppearance) {
         settingsObj.appearanceMode = state.prefs.appearance || 'system';
@@ -2360,6 +2407,7 @@
           showSmartOverdue: !!state.prefs.showSmartOverdue,
           showSmartToday: !!state.prefs.showSmartToday,
           showOverdueInToday: !!state.prefs.showOverdueInToday,
+          includeStartOnlyInToday: !!state.prefs.includeStartOnlyInToday,
           globalHideCompleted: !!state.prefs.hideCompleted,
           showSubtaskCount: !!state.prefs.showSubtaskCount,
           subtaskCountVisibleOnlyWhenHideCompleted: !!state.prefs.subtaskCountVisibleOnlyWhenHideCompleted,
@@ -2393,6 +2441,7 @@
         showSmartOverdue: state.prefs.showSmartOverdue !== false,
         showSmartToday: state.prefs.showSmartToday !== false,
         showOverdueInToday: !!state.prefs.showOverdueInToday,
+        includeStartOnlyInToday: !!state.prefs.includeStartOnlyInToday,
         hideCompleted: !!state.prefs.hideCompleted,
         showSubtaskCount: !!state.prefs.showSubtaskCount,
         subtaskCountVisibleOnlyWhenHideCompleted: !!state.prefs.subtaskCountVisibleOnlyWhenHideCompleted,
@@ -2457,94 +2506,115 @@
       if (Array.isArray(parsed.customTags)) state.customTags = parsed.customTags;
       if (parsed.settings) {
         let prefsChanged = false;
-        if (typeof parsed.settings.syncAppearance === 'boolean' && parsed.settings.syncAppearance !== !!state.prefs.syncAppearance) {
-          state.prefs.syncAppearance = parsed.settings.syncAppearance;
-          prefsChanged = true;
-        }
+        const remoteSettingsTs = Number(parsed.settings.settingsUpdatedAt) || 0;
+        const localSettingsTs = Number(state.prefs.settingsUpdatedAt) || 0;
+        const localSettingsNewer = (localSettingsTs > 0 && remoteSettingsTs > 0 && remoteSettingsTs < localSettingsTs);
+
         if (typeof parsed.settings.appearanceMode === 'string') {
           lastRemoteAppearanceMode = parsed.settings.appearanceMode;
-          if (state.prefs.syncAppearance && ['system', 'light', 'dark'].includes(parsed.settings.appearanceMode)) {
-            if (state.prefs.appearance !== parsed.settings.appearanceMode) {
-              state.prefs.appearance = parsed.settings.appearanceMode;
-              prefsChanged = true;
-              applyAppearance();
-            }
-          }
-        }
-        if (typeof parsed.settings.syncSettings === 'boolean' && parsed.settings.syncSettings !== !!state.prefs.syncSettings) {
-          state.prefs.syncSettings = parsed.settings.syncSettings;
-          prefsChanged = true;
         }
         if (Array.isArray(parsed.settings.quickMenuEntries) && parsed.settings.quickMenuEntries.length) {
           lastRemoteQuickMenuEntries = parsed.settings.quickMenuEntries;
         }
-        if (typeof parsed.settings.syncQuickMenu === 'boolean' && parsed.settings.syncQuickMenu !== !!state.prefs.syncQuickMenuWithCloud) {
-          state.prefs.syncQuickMenuWithCloud = parsed.settings.syncQuickMenu;
-          prefsChanged = true;
-        }
-        if (state.prefs.syncQuickMenuWithCloud && Array.isArray(lastRemoteQuickMenuEntries) && lastRemoteQuickMenuEntries.length && JSON.stringify(getQuickMenuEntriesWeb()) !== JSON.stringify(lastRemoteQuickMenuEntries)) {
-          state.prefs.quickMenuEntries = lastRemoteQuickMenuEntries;
-          prefsChanged = true;
-          if (!document.getElementById('modal-quick-menu-config')?.classList.contains('hidden')) renderQuickMenuConfigModal();
-          if (!document.getElementById('modal-list-quick-menu')?.classList.contains('hidden')) renderListQuickMenu();
-        }
         if (parsed.settings.syncedSettings && typeof parsed.settings.syncedSettings === 'object') {
           lastRemoteSyncedSettings = parsed.settings.syncedSettings;
-          if (state.prefs.syncSettings) {
-            const s = parsed.settings.syncedSettings;
-            if (typeof s.showSmartAll === 'boolean' && state.prefs.showSmartAll !== s.showSmartAll) { state.prefs.showSmartAll = s.showSmartAll; prefsChanged = true; }
-            if (typeof s.showSmartOverdue === 'boolean' && state.prefs.showSmartOverdue !== s.showSmartOverdue) { state.prefs.showSmartOverdue = s.showSmartOverdue; prefsChanged = true; }
-            if (typeof s.showSmartToday === 'boolean' && state.prefs.showSmartToday !== s.showSmartToday) { state.prefs.showSmartToday = s.showSmartToday; prefsChanged = true; }
-            if (typeof s.showOverdueInToday === 'boolean' && state.prefs.showOverdueInToday !== s.showOverdueInToday) { state.prefs.showOverdueInToday = s.showOverdueInToday; prefsChanged = true; }
-            if (typeof s.globalHideCompleted === 'boolean' && state.prefs.hideCompleted !== s.globalHideCompleted) { state.prefs.hideCompleted = s.globalHideCompleted; prefsChanged = true; }
-            if (typeof s.showSubtaskCount === 'boolean' && !!state.prefs.showSubtaskCount !== s.showSubtaskCount) { state.prefs.showSubtaskCount = s.showSubtaskCount; prefsChanged = true; }
-            if (typeof s.subtaskCountVisibleOnlyWhenHideCompleted === 'boolean' && !!state.prefs.subtaskCountVisibleOnlyWhenHideCompleted !== s.subtaskCountVisibleOnlyWhenHideCompleted) { state.prefs.subtaskCountVisibleOnlyWhenHideCompleted = s.subtaskCountVisibleOnlyWhenHideCompleted; prefsChanged = true; }
-            if (typeof s.globalTaskDensity === 'number') {
-              const clampedD = Math.max(0, Math.min(100, s.globalTaskDensity));
-              const curD = Number.isFinite(Number(state.prefs.density)) ? Number(state.prefs.density) : 65;
-              if (Math.abs(curD - clampedD) > 0.1) { state.prefs.density = clampedD; prefsChanged = true; }
-            }
-            if (typeof s.excludeUsedColors === 'boolean' && state.prefs.excludeUsedColors !== s.excludeUsedColors) { state.prefs.excludeUsedColors = s.excludeUsedColors; prefsChanged = true; }
-            if (typeof s.avoidSimilarTabColors === 'boolean' && state.prefs.avoidSimilarColors !== s.avoidSimilarTabColors) { state.prefs.avoidSimilarColors = s.avoidSimilarTabColors; prefsChanged = true; }
-            if (typeof s.newTaskInsertPosition === 'string' && state.prefs.insertPos !== s.newTaskInsertPosition) { state.prefs.insertPos = s.newTaskInsertPosition; prefsChanged = true; }
-            if (typeof s.calendarTapBehavior === 'string' && state.prefs.calendarTapBehavior !== s.calendarTapBehavior) { state.prefs.calendarTapBehavior = s.calendarTapBehavior; prefsChanged = true; }
-            if (typeof s.parentCompleteSubtaskBehavior === 'string' && state.prefs.parentCompleteSubtaskBehavior !== s.parentCompleteSubtaskBehavior) { state.prefs.parentCompleteSubtaskBehavior = s.parentCompleteSubtaskBehavior; prefsChanged = true; }
-            if (typeof s.globalSortEnabled === 'boolean' && state.prefs.globalSortEnabled !== s.globalSortEnabled) { state.prefs.globalSortEnabled = s.globalSortEnabled; prefsChanged = true; }
-            if (typeof s.globalSortMode === 'string' && state.prefs.globalSortMode !== s.globalSortMode) { state.prefs.globalSortMode = s.globalSortMode; prefsChanged = true; }
-            if (state.prefs.globalSortEnabled) {
-              const gMode = state.prefs.globalSortMode || 'manual';
-              state.prefs.sortModes = state.prefs.sortModes || {};
-              SMART_TABS.forEach(st => { state.prefs.sortModes[st.id] = gMode; });
-              todoLists().forEach(l => { state.prefs.sortModes[l.id] = gMode; });
-            }
-            if (typeof s.keepCompletedAtBottom === 'boolean' && !!state.prefs.keepCompletedAtBottom !== s.keepCompletedAtBottom) { state.prefs.keepCompletedAtBottom = s.keepCompletedAtBottom; prefsChanged = true; }
-            if (Array.isArray(s.customTabColors) && JSON.stringify(state.prefs.customTabColors || []) !== JSON.stringify(s.customTabColors)) { state.prefs.customTabColors = s.customTabColors; prefsChanged = true; }
-            if (Array.isArray(s.customReminderOffsets) && JSON.stringify(state.prefs.customReminderOffsets || []) !== JSON.stringify(s.customReminderOffsets)) { state.prefs.customReminderOffsets = s.customReminderOffsets; prefsChanged = true; }
-            if (Array.isArray(s.quickTimePresets) && s.quickTimePresets.length && JSON.stringify(getQuickTimePresetsWeb()) !== JSON.stringify(s.quickTimePresets)) { state.prefs.quickTimePresets = s.quickTimePresets; prefsChanged = true; }
-            if (Array.isArray(s.timeAdjustDeltas) && s.timeAdjustDeltas.length && JSON.stringify(getTimeAdjustDeltasWeb()) !== JSON.stringify(s.timeAdjustDeltas)) { state.prefs.timeAdjustDeltas = s.timeAdjustDeltas; prefsChanged = true; }
-            if (Array.isArray(s.quickMenuEntries) && s.quickMenuEntries.length && JSON.stringify(getQuickMenuEntriesWeb()) !== JSON.stringify(s.quickMenuEntries)) { state.prefs.quickMenuEntries = s.quickMenuEntries; prefsChanged = true; }
-            if (Array.isArray(s.quickDateOptions) && s.quickDateOptions.length > 0) {
-              const nextStr = JSON.stringify(s.quickDateOptions);
-              if (JSON.stringify(getQuickDateOptions()) !== nextStr) { state.prefs.quickDateOptions = s.quickDateOptions; prefsChanged = true; }
-            }
-            if (s.notificationTemplates && typeof s.notificationTemplates === 'object') {
-              const nextTpl = { ...DEFAULT_NOTIFICATION_TEMPLATES, ...s.notificationTemplates };
-              if (JSON.stringify(getNotificationTemplates()) !== JSON.stringify(nextTpl)) { state.prefs.notificationTemplates = nextTpl; prefsChanged = true; }
+        }
+
+        if (!localSettingsNewer) {
+          if (remoteSettingsTs > localSettingsTs) {
+            state.prefs.settingsUpdatedAt = remoteSettingsTs;
+          }
+          if (typeof parsed.settings.syncAppearance === 'boolean' && parsed.settings.syncAppearance !== !!state.prefs.syncAppearance) {
+            state.prefs.syncAppearance = parsed.settings.syncAppearance;
+            prefsChanged = true;
+          }
+          if (typeof parsed.settings.appearanceMode === 'string') {
+            if (state.prefs.syncAppearance && ['system', 'light', 'dark'].includes(parsed.settings.appearanceMode)) {
+              if (state.prefs.appearance !== parsed.settings.appearanceMode) {
+                state.prefs.appearance = parsed.settings.appearanceMode;
+                prefsChanged = true;
+                applyAppearance();
+              }
             }
           }
-        }
-        if (!hasRestoredProfileSettingsFromCloud && parsed.settings.profileSettings && typeof parsed.settings.profileSettings === 'object') {
-          hasRestoredProfileSettingsFromCloud = true;
-          Object.assign(state.prefs, parsed.settings.profileSettings);
-          prefsChanged = true;
-          applyAppearance();
-        }
-        if (prefsChanged) {
-          savePrefs();
-          // 設定モーダルを開いている最中なら、開いたまま画面上のトグル・値も即座に反映
-          const sm = document.getElementById('modal-settings');
-          if (sm && !sm.classList.contains('hidden')) syncSettingsModalUI();
-          if (!skipRender) showToast('他端末の設定変更を反映しました', 'info');
+          if (typeof parsed.settings.syncSettings === 'boolean' && parsed.settings.syncSettings !== !!state.prefs.syncSettings) {
+            state.prefs.syncSettings = parsed.settings.syncSettings;
+            prefsChanged = true;
+          }
+          if (typeof parsed.settings.syncQuickMenu === 'boolean' && parsed.settings.syncQuickMenu !== !!state.prefs.syncQuickMenuWithCloud) {
+            state.prefs.syncQuickMenuWithCloud = parsed.settings.syncQuickMenu;
+            prefsChanged = true;
+          }
+          if (state.prefs.syncQuickMenuWithCloud && Array.isArray(lastRemoteQuickMenuEntries) && lastRemoteQuickMenuEntries.length && JSON.stringify(getQuickMenuEntriesWeb()) !== JSON.stringify(lastRemoteQuickMenuEntries)) {
+            state.prefs.quickMenuEntries = lastRemoteQuickMenuEntries;
+            prefsChanged = true;
+            if (!document.getElementById('modal-quick-menu-config')?.classList.contains('hidden')) renderQuickMenuConfigModal();
+            if (!document.getElementById('modal-list-quick-menu')?.classList.contains('hidden')) renderListQuickMenu();
+          }
+          if (parsed.settings.syncedSettings && typeof parsed.settings.syncedSettings === 'object') {
+            if (state.prefs.syncSettings) {
+              const s = parsed.settings.syncedSettings;
+              if (typeof s.showSmartAll === 'boolean' && state.prefs.showSmartAll !== s.showSmartAll) { state.prefs.showSmartAll = s.showSmartAll; prefsChanged = true; }
+              if (typeof s.showSmartOverdue === 'boolean' && state.prefs.showSmartOverdue !== s.showSmartOverdue) { state.prefs.showSmartOverdue = s.showSmartOverdue; prefsChanged = true; }
+              if (typeof s.showSmartToday === 'boolean' && state.prefs.showSmartToday !== s.showSmartToday) { state.prefs.showSmartToday = s.showSmartToday; prefsChanged = true; }
+              if (typeof s.showOverdueInToday === 'boolean' && state.prefs.showOverdueInToday !== s.showOverdueInToday) { state.prefs.showOverdueInToday = s.showOverdueInToday; prefsChanged = true; }
+              if (typeof s.includeStartOnlyInToday === 'boolean' && !!state.prefs.includeStartOnlyInToday !== s.includeStartOnlyInToday) { state.prefs.includeStartOnlyInToday = s.includeStartOnlyInToday; prefsChanged = true; }
+              if (typeof s.globalHideCompleted === 'boolean' && state.prefs.hideCompleted !== s.globalHideCompleted) { state.prefs.hideCompleted = s.globalHideCompleted; prefsChanged = true; }
+              if (typeof s.showSubtaskCount === 'boolean' && !!state.prefs.showSubtaskCount !== s.showSubtaskCount) { state.prefs.showSubtaskCount = s.showSubtaskCount; prefsChanged = true; }
+              if (typeof s.subtaskCountVisibleOnlyWhenHideCompleted === 'boolean' && !!state.prefs.subtaskCountVisibleOnlyWhenHideCompleted !== s.subtaskCountVisibleOnlyWhenHideCompleted) { state.prefs.subtaskCountVisibleOnlyWhenHideCompleted = s.subtaskCountVisibleOnlyWhenHideCompleted; prefsChanged = true; }
+              if (typeof s.globalTaskDensity === 'number') {
+                const clampedD = Math.max(0, Math.min(100, s.globalTaskDensity));
+                const curD = Number.isFinite(Number(state.prefs.density)) ? Number(state.prefs.density) : 65;
+                if (Math.abs(curD - clampedD) > 0.1) { state.prefs.density = clampedD; prefsChanged = true; }
+              }
+              if (typeof s.excludeUsedColors === 'boolean' && state.prefs.excludeUsedColors !== s.excludeUsedColors) { state.prefs.excludeUsedColors = s.excludeUsedColors; prefsChanged = true; }
+              if (typeof s.avoidSimilarTabColors === 'boolean' && state.prefs.avoidSimilarColors !== s.avoidSimilarTabColors) { state.prefs.avoidSimilarColors = s.avoidSimilarTabColors; prefsChanged = true; }
+              if (typeof s.newTaskInsertPosition === 'string' && state.prefs.insertPos !== s.newTaskInsertPosition) { state.prefs.insertPos = s.newTaskInsertPosition; prefsChanged = true; }
+              if (typeof s.calendarTapBehavior === 'string' && state.prefs.calendarTapBehavior !== s.calendarTapBehavior) { state.prefs.calendarTapBehavior = s.calendarTapBehavior; prefsChanged = true; }
+              if (typeof s.parentCompleteSubtaskBehavior === 'string' && state.prefs.parentCompleteSubtaskBehavior !== s.parentCompleteSubtaskBehavior) { state.prefs.parentCompleteSubtaskBehavior = s.parentCompleteSubtaskBehavior; prefsChanged = true; }
+              if (typeof s.globalSortEnabled === 'boolean' && state.prefs.globalSortEnabled !== s.globalSortEnabled) { state.prefs.globalSortEnabled = s.globalSortEnabled; prefsChanged = true; }
+              if (typeof s.globalSortMode === 'string' && state.prefs.globalSortMode !== s.globalSortMode) { state.prefs.globalSortMode = s.globalSortMode; prefsChanged = true; }
+              if (state.prefs.globalSortEnabled) {
+                const gMode = state.prefs.globalSortMode || 'manual';
+                state.prefs.sortModes = state.prefs.sortModes || {};
+                SMART_TABS.forEach(st => { state.prefs.sortModes[st.id] = gMode; });
+                todoLists().forEach(l => { state.prefs.sortModes[l.id] = gMode; });
+              }
+              if (typeof s.keepCompletedAtBottom === 'boolean' && !!state.prefs.keepCompletedAtBottom !== s.keepCompletedAtBottom) { state.prefs.keepCompletedAtBottom = s.keepCompletedAtBottom; prefsChanged = true; }
+              if (Array.isArray(s.customTabColors) && JSON.stringify(state.prefs.customTabColors || []) !== JSON.stringify(s.customTabColors)) { state.prefs.customTabColors = s.customTabColors; prefsChanged = true; }
+              if (Array.isArray(s.customReminderOffsets) && JSON.stringify(state.prefs.customReminderOffsets || []) !== JSON.stringify(s.customReminderOffsets)) { state.prefs.customReminderOffsets = s.customReminderOffsets; prefsChanged = true; }
+              if (Array.isArray(s.quickTimePresets) && s.quickTimePresets.length && JSON.stringify(getQuickTimePresetsWeb()) !== JSON.stringify(s.quickTimePresets)) { state.prefs.quickTimePresets = s.quickTimePresets; prefsChanged = true; }
+              if (Array.isArray(s.timeAdjustDeltas) && s.timeAdjustDeltas.length && JSON.stringify(getTimeAdjustDeltasWeb()) !== JSON.stringify(s.timeAdjustDeltas)) { state.prefs.timeAdjustDeltas = s.timeAdjustDeltas; prefsChanged = true; }
+              if (Array.isArray(s.quickMenuEntries) && s.quickMenuEntries.length && JSON.stringify(getQuickMenuEntriesWeb()) !== JSON.stringify(s.quickMenuEntries)) { state.prefs.quickMenuEntries = s.quickMenuEntries; prefsChanged = true; }
+              if (Array.isArray(s.quickDateOptions) && s.quickDateOptions.length > 0) {
+                const nextStr = JSON.stringify(s.quickDateOptions);
+                if (JSON.stringify(getQuickDateOptions()) !== nextStr) { state.prefs.quickDateOptions = s.quickDateOptions; prefsChanged = true; }
+              }
+              if (s.notificationTemplates && typeof s.notificationTemplates === 'object') {
+                const nextTpl = { ...DEFAULT_NOTIFICATION_TEMPLATES, ...s.notificationTemplates };
+                if (JSON.stringify(getNotificationTemplates()) !== JSON.stringify(nextTpl)) { state.prefs.notificationTemplates = nextTpl; prefsChanged = true; }
+              }
+            }
+          }
+          if (!hasRestoredProfileSettingsFromCloud && parsed.settings.profileSettings && typeof parsed.settings.profileSettings === 'object') {
+            hasRestoredProfileSettingsFromCloud = true;
+            Object.assign(state.prefs, parsed.settings.profileSettings);
+            if (remoteSettingsTs > (Number(state.prefs.settingsUpdatedAt) || 0)) {
+              state.prefs.settingsUpdatedAt = remoteSettingsTs;
+            }
+            prefsChanged = true;
+            applyAppearance();
+          }
+          if (prefsChanged) {
+            savePrefs(true);
+            // 設定モーダルを開いている最中なら、開いたまま画面上のトグル・値も即座に反映
+            const sm = document.getElementById('modal-settings');
+            if (sm && !sm.classList.contains('hidden')) syncSettingsModalUI();
+            if (!skipRender) showToast('他端末の設定変更を反映しました', 'info');
+          }
+        } else if (window.TodoFirebase && window.TodoFirebase.isSignedIn()) {
+          // オフライン復帰等でローカル設定の方が新しい場合はローカルを優先してクラウドへ再反映
+          setTimeout(() => persistData(), 0);
         }
       }
       try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(parsed)); } catch (e) {}
@@ -5912,7 +5982,57 @@
       inlineClickTimer = null;
       openTaskDetailModal(listId, taskId, subId);
     }
-    // リッチメモ用サニタイザ・変換・書式ツールバー
+    // リッチメモ用サニタイザ・変換・書式ツールバー・URL自動リンク＆リンク編集
+    const unlinkedMemoUrls = new Set();
+    const MEMO_URL_REGEX = /https?:\/\/[^\s<>"'`\u3000]+/gi;
+
+    function normalizeMemoHttpUrl(raw, allowImplicitHttps) {
+      let trimmed = String(raw || '').trim();
+      if (!trimmed) return '';
+      if (!/^https?:\/\//i.test(trimmed)) {
+        if (!allowImplicitHttps || !trimmed.includes('.')) return '';
+        trimmed = 'https://' + trimmed;
+      }
+      try {
+        const u = new URL(trimmed);
+        if ((u.protocol === 'http:' || u.protocol === 'https:') && u.hostname) {
+          return u.href;
+        }
+      } catch (_) {}
+      return '';
+    }
+    function trimMemoUrlPunctuation(rawUrl) {
+      let u = String(rawUrl || '');
+      let trailing = '';
+      while (u.length > 0 && /[.,;:!?)\]}>」』）】、。・]$/.test(u)) {
+        const ch = u.slice(-1);
+        if (ch === ')' && (u.match(/\(/g) || []).length >= (u.match(/\)/g) || []).length) break;
+        trailing = ch + trailing;
+        u = u.slice(0, -1);
+      }
+      return { url: u, trailing };
+    }
+    function linkifyPlainTextToHtml(text) {
+      const str = String(text || '');
+      if (!str || !/https?:\/\//i.test(str)) return escapeHtml(str);
+      let out = '';
+      let lastIdx = 0;
+      MEMO_URL_REGEX.lastIndex = 0;
+      let m;
+      while ((m = MEMO_URL_REGEX.exec(str)) !== null) {
+        if (m.index > lastIdx) out += escapeHtml(str.slice(lastIdx, m.index));
+        const { url, trailing } = trimMemoUrlPunctuation(m[0]);
+        const validHref = (!unlinkedMemoUrls.has(url.trim())) ? normalizeMemoHttpUrl(url, false) : '';
+        if (validHref) {
+          out += `<a href="${escapeHtml(validHref)}" target="_blank" rel="noopener noreferrer">${escapeHtml(url)}</a>${escapeHtml(trailing)}`;
+        } else {
+          out += escapeHtml(m[0]);
+        }
+        lastIdx = m.index + m[0].length;
+      }
+      if (lastIdx < str.length) out += escapeHtml(str.slice(lastIdx));
+      return out;
+    }
     function hasVisibleMemoContent(raw) {
       if (!raw) return false;
       const tmp = document.createElement('div');
@@ -5922,10 +6042,10 @@
     function plainOrHtmlToRichHtml(raw) {
       if (!raw) return '';
       const str = String(raw);
-      if (/<\/?(b|strong|i|em|u|s|del|strike|ul|ol|li|br|p|div)(\s[^>]*)?>/i.test(str)) {
+      if (/<\/?(a|b|strong|i|em|u|s|del|strike|ul|ol|li|br|p|div)(\s[^>]*)?>/i.test(str)) {
         return sanitizeRichMemoHtml(str);
       }
-      return escapeHtml(str).replace(/\n/g, '<br>');
+      return str.split('\n').map(line => linkifyPlainTextToHtml(line)).join('<br>');
     }
     function sanitizeRichMemoHtml(html) {
       if (!html) return '';
@@ -5936,17 +6056,25 @@
         S: 's', DEL: 's', STRIKE: 's',
         UL: 'ul', OL: 'ol', LI: 'li', BR: 'br', P: 'div', DIV: 'div'
       };
-      const cleanNode = (node) => {
-        if (node.nodeType === Node.TEXT_NODE) return escapeHtml(node.nodeValue || '');
+      const cleanNode = (node, insideLink) => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          return insideLink ? escapeHtml(node.nodeValue || '') : linkifyPlainTextToHtml(node.nodeValue || '');
+        }
         if (node.nodeType !== Node.ELEMENT_NODE) return '';
         const tag = node.tagName.toUpperCase();
-        const inner = Array.from(node.childNodes).map(cleanNode).join('');
+        if (tag === 'A') {
+          const href = normalizeMemoHttpUrl(node.getAttribute('href') || '', false);
+          const inner = Array.from(node.childNodes).map(c => cleanNode(c, true)).join('');
+          if (!href) return inner;
+          return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+        }
+        const inner = Array.from(node.childNodes).map(c => cleanNode(c, insideLink)).join('');
         const mapped = tagMap[tag];
         if (!mapped) return inner;
         if (mapped === 'br') return '<br>';
         return `<${mapped}>${inner}</${mapped}>`;
       };
-      const out = Array.from(root.childNodes).map(cleanNode).join('');
+      const out = Array.from(root.childNodes).map(c => cleanNode(c, false)).join('');
       return hasVisibleMemoContent(out) ? out : '';
     }
     function setRichMemoHtml(editorId, raw) {
@@ -5967,15 +6095,200 @@
       document.execCommand(cmd, false, null);
       syncRichMemoToolbar(editorId);
     }
+    function getActiveAnchorInEditor(editorEl) {
+      if (!editorEl) return null;
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return null;
+      let node = sel.anchorNode;
+      while (node && node !== editorEl) {
+        if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'A') return node;
+        node = node.parentNode;
+      }
+      return null;
+    }
     function syncRichMemoToolbar(editorId) {
       const bar = document.querySelector(`[data-rich-toolbar="${editorId}"]`);
+      const editorEl = document.getElementById(editorId);
       if (!bar) return;
       bar.querySelectorAll('button[data-cmd]').forEach(btn => {
         const cmd = btn.getAttribute('data-cmd');
+        if (cmd === 'createLink') {
+          btn.classList.toggle('active', !!getActiveAnchorInEditor(editorEl));
+          return;
+        }
         let active = false;
         try { active = !!document.queryCommandState(cmd); } catch (_) {}
         btn.classList.toggle('active', active);
       });
+    }
+    function autoLinkRichMemoEditor(editorId) {
+      const el = document.getElementById(editorId);
+      if (!el) return;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const targets = [];
+      let n;
+      while ((n = walker.nextNode())) {
+        if (!n.nodeValue || !/https?:\/\//i.test(n.nodeValue)) continue;
+        let p = n.parentNode;
+        let inAnchor = false;
+        while (p && p !== el) {
+          if (p.nodeType === Node.ELEMENT_NODE && p.tagName === 'A') { inAnchor = true; break; }
+          p = p.parentNode;
+        }
+        if (!inAnchor) targets.push(n);
+      }
+      if (!targets.length) return;
+      let changed = false;
+      targets.forEach(textNode => {
+        const val = textNode.nodeValue || '';
+        MEMO_URL_REGEX.lastIndex = 0;
+        let m;
+        let lastIdx = 0;
+        let foundValid = false;
+        const frag = document.createDocumentFragment();
+        while ((m = MEMO_URL_REGEX.exec(val)) !== null) {
+          const { url, trailing } = trimMemoUrlPunctuation(m[0]);
+          const validHref = (!unlinkedMemoUrls.has(url.trim())) ? normalizeMemoHttpUrl(url, false) : '';
+          if (!validHref) continue;
+          foundValid = true;
+          if (m.index > lastIdx) frag.appendChild(document.createTextNode(val.slice(lastIdx, m.index)));
+          const a = document.createElement('a');
+          a.href = validHref;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.textContent = url;
+          frag.appendChild(a);
+          if (trailing) frag.appendChild(document.createTextNode(trailing));
+          lastIdx = m.index + m[0].length;
+        }
+        if (foundValid) {
+          if (lastIdx < val.length) frag.appendChild(document.createTextNode(val.slice(lastIdx)));
+          textNode.parentNode?.replaceChild(frag, textNode);
+          changed = true;
+        }
+      });
+      if (changed) syncRichMemoToolbar(editorId);
+    }
+    function handleRichMemoKeyup(e, editorId) {
+      if (e && !e.isComposing && (e.key === ' ' || e.key === 'Enter' || e.key === 'Tab')) {
+        autoLinkRichMemoEditor(editorId);
+      }
+      syncRichMemoToolbar(editorId);
+    }
+    function handleRichMemoClick(e, editorId) {
+      const a = e?.target?.closest?.('a');
+      if (a && (e.metaKey || e.ctrlKey)) {
+        const href = normalizeMemoHttpUrl(a.getAttribute('href') || '', false);
+        if (href) {
+          e.preventDefault();
+          window.open(href, '_blank', 'noopener,noreferrer');
+          return;
+        }
+      }
+      syncRichMemoToolbar(editorId);
+    }
+
+    let memoLinkEditCtx = null;
+    function openMemoLinkModal(editorId) {
+      const editorEl = document.getElementById(editorId);
+      if (!editorEl) return;
+      editorEl.focus();
+      const sel = window.getSelection();
+      const existingAnchor = getActiveAnchorInEditor(editorEl);
+      let savedRange = null;
+      if (sel && sel.rangeCount > 0 && editorEl.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+        savedRange = sel.getRangeAt(0).cloneRange();
+      }
+      let initialText = '';
+      let initialUrl = '';
+      if (existingAnchor) {
+        initialText = existingAnchor.textContent || '';
+        initialUrl = existingAnchor.getAttribute('href') || '';
+      } else if (savedRange && !savedRange.collapsed) {
+        initialText = savedRange.toString();
+        initialUrl = normalizeMemoHttpUrl(initialText, false);
+      }
+      memoLinkEditCtx = { editorId, anchorEl: existingAnchor, range: savedRange };
+      const titleEl = document.getElementById('memo-link-modal-title');
+      if (titleEl) titleEl.textContent = existingAnchor ? 'リンクを編集' : 'リンクを追加';
+      const textInput = document.getElementById('memo-link-text');
+      const urlInput = document.getElementById('memo-link-url');
+      const errEl = document.getElementById('memo-link-err');
+      const actionsEl = document.getElementById('memo-link-existing-actions');
+      if (textInput) textInput.value = initialText;
+      if (urlInput) urlInput.value = initialUrl;
+      if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+      if (actionsEl) actionsEl.classList.toggle('hidden', !existingAnchor);
+      document.getElementById('modal-memo-link')?.classList.remove('hidden');
+      setTimeout(() => (existingAnchor ? textInput : urlInput)?.focus(), 40);
+    }
+    function closeMemoLinkModal() {
+      memoLinkEditCtx = null;
+      document.getElementById('modal-memo-link')?.classList.add('hidden');
+    }
+    function applyMemoLinkModal() {
+      if (!memoLinkEditCtx) return;
+      const { editorId, anchorEl, range } = memoLinkEditCtx;
+      const editorEl = document.getElementById(editorId);
+      const textVal = (document.getElementById('memo-link-text')?.value || '');
+      const urlRaw = (document.getElementById('memo-link-url')?.value || '');
+      const errEl = document.getElementById('memo-link-err');
+      const validHref = normalizeMemoHttpUrl(urlRaw, true);
+      if (!validHref) {
+        if (errEl) {
+          errEl.textContent = '有効なURL（http:// 又は https://）を入力してください。';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+      const displayText = textVal.trim() ? textVal : validHref;
+      unlinkedMemoUrls.delete(displayText.trim());
+      unlinkedMemoUrls.delete(validHref);
+      if (anchorEl && editorEl?.contains(anchorEl)) {
+        anchorEl.href = validHref;
+        anchorEl.target = '_blank';
+        anchorEl.rel = 'noopener noreferrer';
+        anchorEl.textContent = displayText;
+      } else if (editorEl) {
+        const a = document.createElement('a');
+        a.href = validHref;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = displayText;
+        if (range && editorEl.contains(range.commonAncestorContainer)) {
+          range.deleteContents();
+          range.insertNode(a);
+          const sel = window.getSelection();
+          if (sel) {
+            const after = document.createRange();
+            after.setStartAfter(a);
+            after.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(after);
+          }
+        } else {
+          editorEl.appendChild(a);
+        }
+      }
+      syncRichMemoToolbar(editorId);
+      closeMemoLinkModal();
+    }
+    function openCurrentMemoLinkUrl() {
+      const urlRaw = (document.getElementById('memo-link-url')?.value || '') || (memoLinkEditCtx?.anchorEl?.getAttribute('href') || '');
+      const validHref = normalizeMemoHttpUrl(urlRaw, true);
+      if (validHref) window.open(validHref, '_blank', 'noopener,noreferrer');
+    }
+    function unlinkCurrentMemoLink() {
+      if (!memoLinkEditCtx) return;
+      const { editorId, anchorEl } = memoLinkEditCtx;
+      if (anchorEl && anchorEl.parentNode) {
+        const txt = anchorEl.textContent || '';
+        if (txt.trim()) unlinkedMemoUrls.add(txt.trim());
+        const textNode = document.createTextNode(txt);
+        anchorEl.parentNode.replaceChild(textNode, anchorEl);
+      }
+      syncRichMemoToolbar(editorId);
+      closeMemoLinkModal();
     }
 
     let draftMemoListId = null;
@@ -7025,6 +7338,8 @@
       document.getElementById('set-smart-overdue').checked = state.prefs.showSmartOverdue;
       document.getElementById('set-smart-today').checked = state.prefs.showSmartToday;
       document.getElementById('set-overdue-in-today').checked = !!state.prefs.showOverdueInToday;
+      const startOnlyChk = document.getElementById('set-start-only-in-today');
+      if (startOnlyChk) startOnlyChk.checked = !!state.prefs.includeStartOnlyInToday;
       const initSel = document.getElementById('set-initial-tab');
       if (initSel) {
         const optsHtml = [
@@ -7685,6 +8000,7 @@
       if (typeof s.showSmartOverdue === 'boolean' && state.prefs.showSmartOverdue !== s.showSmartOverdue) return true;
       if (typeof s.showSmartToday === 'boolean' && state.prefs.showSmartToday !== s.showSmartToday) return true;
       if (typeof s.showOverdueInToday === 'boolean' && state.prefs.showOverdueInToday !== s.showOverdueInToday) return true;
+      if (typeof s.includeStartOnlyInToday === 'boolean' && !!state.prefs.includeStartOnlyInToday !== s.includeStartOnlyInToday) return true;
       if (typeof s.globalHideCompleted === 'boolean' && state.prefs.hideCompleted !== s.globalHideCompleted) return true;
       if (typeof s.showSubtaskCount === 'boolean' && !!state.prefs.showSubtaskCount !== s.showSubtaskCount) return true;
       if (typeof s.globalTaskDensity === 'number') {
@@ -7732,6 +8048,7 @@
           if (typeof s.showSmartOverdue === 'boolean') state.prefs.showSmartOverdue = s.showSmartOverdue;
           if (typeof s.showSmartToday === 'boolean') state.prefs.showSmartToday = s.showSmartToday;
           if (typeof s.showOverdueInToday === 'boolean') state.prefs.showOverdueInToday = s.showOverdueInToday;
+          if (typeof s.includeStartOnlyInToday === 'boolean') state.prefs.includeStartOnlyInToday = s.includeStartOnlyInToday;
           if (typeof s.globalHideCompleted === 'boolean') state.prefs.hideCompleted = s.globalHideCompleted;
           if (typeof s.showSubtaskCount === 'boolean') state.prefs.showSubtaskCount = s.showSubtaskCount;
           if (typeof s.globalTaskDensity === 'number') state.prefs.density = Math.max(0, Math.min(100, s.globalTaskDensity));
@@ -7786,6 +8103,8 @@
       state.prefs.showSmartOverdue = document.getElementById('set-smart-overdue').checked;
       state.prefs.showSmartToday = document.getElementById('set-smart-today').checked;
       state.prefs.showOverdueInToday = document.getElementById('set-overdue-in-today').checked;
+      const startOnlyEl = document.getElementById('set-start-only-in-today');
+      if (startOnlyEl) state.prefs.includeStartOnlyInToday = startOnlyEl.checked;
       const initSel = document.getElementById('set-initial-tab');
       if (initSel) state.prefs.initialTabSetting = initSel.value || '__last_opened__';
       state.prefs.appearance = document.getElementById('set-appearance').value;
