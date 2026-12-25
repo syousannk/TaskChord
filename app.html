@@ -4458,11 +4458,15 @@
       showToastWithUndo(msg, handleUndo);
     }
 
-    // ---- CSVデータ出力（UTF-8 BOM付き・データ持ち出し用） ----
+    // ---- CSVデータ出力（UTF-8 BOM付き・添付ファイルZIP同梱対応） ----
     function csvEscapeCell(val) {
       const s = String(val == null ? '' : val);
       if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
       return s;
+    }
+    function sanitizeExportFileNameWeb(raw) {
+      const cleaned = String(raw || '').replace(/[\/\\:*?"<>|\r\n\t]/g, '_').trim();
+      return cleaned || 'file';
     }
     function htmlMemoToPlainText(raw) {
       if (!raw) return '';
@@ -4475,12 +4479,119 @@
       const map = { daily: '毎日', weekly: '毎週', monthly: '毎月', yearly: '毎年' };
       return map[rec.frequency] || rec.frequency;
     }
+    function base64ToUint8ArrayWeb(b64) {
+      try {
+        const clean = String(b64 || '').replace(/\s+/g, '');
+        const bin = atob(clean);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      } catch (e) {
+        return null;
+      }
+    }
+    function crc32BytesWeb(bytes) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        crc ^= bytes[i];
+        for (let j = 0; j < 8; j++) {
+          crc = (crc & 1) ? ((crc >>> 1) ^ 0xEDB88320) : (crc >>> 1);
+        }
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+    function buildZipBlobWeb(entries) {
+      const enc = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      for (const entry of entries) {
+        const nameBytes = enc.encode(entry.path);
+        const dataBytes = entry.data;
+        const crc = crc32BytesWeb(dataBytes);
+        const size = dataBytes.length;
+
+        const lh = new ArrayBuffer(30);
+        const lv = new DataView(lh);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true); // UTF-8
+        lv.setUint16(8, 0, true);      // STORE
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, size, true);
+        lv.setUint32(22, size, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        localParts.push(new Uint8Array(lh), nameBytes, dataBytes);
+
+        const ch = new ArrayBuffer(46);
+        const cv = new DataView(ch);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, size, true);
+        cv.setUint32(24, size, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        centralParts.push(new Uint8Array(ch), nameBytes);
+
+        offset += 30 + nameBytes.length + size;
+      }
+
+      const cdSize = centralParts.reduce((acc, p) => acc + p.length, 0);
+      const eocd = new ArrayBuffer(22);
+      const ev = new DataView(eocd);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, cdSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
+    }
     function exportTasksCSV() {
-      const header = ['タブ名', '状態', '階層', '親タスク', '子タスク', '開始日', '開始時刻', '終了日', '終了時刻', '繰り返し', 'メモ'];
+      const header = ['タスクID', 'タブ名', '状態', '階層', '親タスク', '子タスク', '開始日', '開始時刻', '終了日', '終了時刻', '繰り返し', 'メモ', '添付ファイル'];
       const rows = [header.map(csvEscapeCell).join(',')];
+      const attEntries = [];
+
+      const collectAttachments = (ownerId, attachments) => {
+        if (!Array.isArray(attachments) || !attachments.length) return '';
+        const safeId = sanitizeExportFileNameWeb(ownerId);
+        const paths = [];
+        attachments.forEach((att, idx) => {
+          const branch = idx + 1;
+          const safeName = sanitizeExportFileNameWeb(att.name);
+          const relPath = `attachments/${safeId}_${branch}_${safeName}`;
+          const bytes = base64ToUint8ArrayWeb(att.dataBase64);
+          if (bytes) {
+            attEntries.push({ path: relPath, data: bytes });
+            paths.push(relPath);
+          }
+        });
+        return paths.join('; ');
+      };
+
       for (const list of todoLists()) {
         for (const task of (list.tasks || [])) {
+          const attCol = collectAttachments(task.id, task.attachments);
           rows.push([
+            task.id || '',
             list.title || '',
             task.done ? '完了' : '未完了',
             '親',
@@ -4491,10 +4602,13 @@
             task.dueDate || '',
             task.dueTime || '',
             recurrenceShortLabelWeb(task.recurrence),
-            htmlMemoToPlainText(task.memo)
+            htmlMemoToPlainText(task.memo),
+            attCol
           ].map(csvEscapeCell).join(','));
           for (const sub of (task.subtasks || [])) {
+            const subAttCol = collectAttachments(sub.id, sub.attachments);
             rows.push([
+              sub.id || '',
               list.title || '',
               sub.done ? '完了' : '未完了',
               '子',
@@ -4505,22 +4619,34 @@
               sub.dueDate || '',
               sub.dueTime || '',
               recurrenceShortLabelWeb(sub.recurrence),
-              htmlMemoToPlainText(sub.memo)
+              htmlMemoToPlainText(sub.memo),
+              subAttCol
             ].map(csvEscapeCell).join(','));
           }
         }
       }
+
+      const csvName = `TaskChord_tasks_${todayIso()}.csv`;
       const csvContent = '\uFEFF' + rows.join('\r\n') + '\r\n';
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      let blob;
+      let downloadName;
+      if (attEntries.length > 0) {
+        const enc = new TextEncoder();
+        blob = buildZipBlobWeb([{ path: csvName, data: enc.encode(csvContent) }, ...attEntries]);
+        downloadName = `TaskChord_backup_${todayIso()}.zip`;
+      } else {
+        blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        downloadName = csvName;
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `TaskChord_tasks_${todayIso()}.csv`;
+      a.download = downloadName;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('CSVデータを出力しました', 'success');
+      showToast(attEntries.length > 0 ? `CSVと添付ファイル（${attEntries.length}件）をZIPで出力しました` : 'CSVデータを出力しました', 'success');
     }
     function handleDraftParentKeydown(e, listId) {
       if (e.isComposing) return;
