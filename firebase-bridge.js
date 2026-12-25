@@ -81,6 +81,110 @@ function getUserDocRef(uid) {
   return doc(db, 'users', uid, 'data', 'todoCanvas');
 }
 
+function getAttachmentDocRef(uid, attId) {
+  const safeId = String(attId || '').replace(/\//g, '_');
+  return doc(db, 'users', uid, 'data', `att_${safeId}`);
+}
+
+const uploadedAttachmentIds = new Set();
+const attachmentDataCache = new Map();
+
+async function extractAndUploadAttachments(uid, payloadObj) {
+  if (!payloadObj || !Array.isArray(payloadObj.items)) return payloadObj;
+  const cloned = JSON.parse(JSON.stringify(payloadObj));
+  const toUpload = [];
+  const processArr = (arr) => {
+    if (!Array.isArray(arr)) return;
+    for (const att of arr) {
+      if (!att || !att.id || !att.dataBase64) continue;
+      const cacheKey = `${uid}::${att.id}`;
+      attachmentDataCache.set(cacheKey, att.dataBase64);
+      if (!uploadedAttachmentIds.has(cacheKey)) {
+        toUpload.push({ id: att.id, b64: att.dataBase64, cacheKey });
+      }
+      att.dataBase64 = '';
+      att.storedInSubcollection = true;
+    }
+  };
+  for (const item of cloned.items) {
+    if (!Array.isArray(item.tasks)) continue;
+    for (const task of item.tasks) {
+      processArr(task.attachments);
+      if (Array.isArray(task.subtasks)) {
+        for (const sub of task.subtasks) processArr(sub.attachments);
+      }
+    }
+  }
+  if (toUpload.length > 0) {
+    await Promise.all(toUpload.map(async (entry) => {
+      await setDoc(getAttachmentDocRef(uid, entry.id), {
+        dataBase64: entry.b64,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+      uploadedAttachmentIds.add(entry.cacheKey);
+    }));
+  }
+  return cloned;
+}
+
+async function hydrateRemoteAttachments(uid, parsed) {
+  if (!parsed || !Array.isArray(parsed.items)) return parsed;
+  const missingIds = new Set();
+  const scanArr = (arr) => {
+    if (!Array.isArray(arr)) return;
+    for (const att of arr) {
+      if (!att || !att.id) continue;
+      const cacheKey = `${uid}::${att.id}`;
+      if (att.dataBase64) {
+        attachmentDataCache.set(cacheKey, att.dataBase64);
+      } else if (!attachmentDataCache.has(cacheKey)) {
+        missingIds.add(att.id);
+      }
+    }
+  };
+  for (const item of parsed.items) {
+    if (!Array.isArray(item.tasks)) continue;
+    for (const task of item.tasks) {
+      scanArr(task.attachments);
+      if (Array.isArray(task.subtasks)) {
+        for (const sub of task.subtasks) scanArr(sub.attachments);
+      }
+    }
+  }
+  if (missingIds.size > 0) {
+    await Promise.all(Array.from(missingIds).map(async (attId) => {
+      try {
+        const snap = await getDoc(getAttachmentDocRef(uid, attId));
+        if (snap.exists() && snap.data()?.dataBase64) {
+          const cacheKey = `${uid}::${attId}`;
+          attachmentDataCache.set(cacheKey, snap.data().dataBase64);
+          uploadedAttachmentIds.add(cacheKey);
+        }
+      } catch (e) {
+        console.warn('Attachment fetch error:', attId, e);
+      }
+    }));
+  }
+  const fillArr = (arr) => {
+    if (!Array.isArray(arr)) return;
+    for (const att of arr) {
+      if (!att || !att.id || att.dataBase64) continue;
+      const cached = attachmentDataCache.get(`${uid}::${att.id}`);
+      if (cached) att.dataBase64 = cached;
+    }
+  };
+  for (const item of parsed.items) {
+    if (!Array.isArray(item.tasks)) continue;
+    for (const task of item.tasks) {
+      fillArr(task.attachments);
+      if (Array.isArray(task.subtasks)) {
+        for (const sub of task.subtasks) fillArr(sub.attachments);
+      }
+    }
+  }
+  return parsed;
+}
+
 function getUserSubscriptionRef(uid) {
   return doc(db, 'users', uid, 'subscription', 'status');
 }
@@ -263,11 +367,14 @@ function renderAccountModalState() {
   }
 }
 
-function applyRemotePayload(payloadStr) {
+async function applyRemotePayload(payloadStr) {
   if (!payloadStr || payloadStr === lastUploadedJson) return;
   try {
     const parsed = JSON.parse(payloadStr);
     if (!parsed || !Array.isArray(parsed.items)) return;
+    if (currentUser?.uid) {
+      await hydrateRemoteAttachments(currentUser.uid, parsed);
+    }
 
     // 文字入力中のみUI崩れを避けるため描画を抑制（チェックボックス・スライダー等の設定操作は除外）
     const activeEl = document.activeElement;
@@ -300,10 +407,10 @@ async function startFirestoreSync(user) {
   try {
     const snap = await getDoc(ref);
     if (snap.exists() && snap.data()?.payloadJson) {
-      applyRemotePayload(snap.data().payloadJson);
+      await applyRemotePayload(snap.data().payloadJson);
     } else if (typeof window.__buildCurrentPayload === 'function') {
       // 初回ログイン時はローカルのTodoデータをFirestoreへ初期保存
-      const initialPayload = window.__buildCurrentPayload();
+      const initialPayload = await extractAndUploadAttachments(user.uid, window.__buildCurrentPayload());
       const jsonStr = JSON.stringify(initialPayload);
       lastUploadedJson = jsonStr;
       await setDoc(ref, {
@@ -328,13 +435,15 @@ async function startFirestoreSync(user) {
 
 async function pushPayloadToFirestore(payloadObj, immediate = false) {
   if (!currentUser || !db || window.__isReadOnlySubscription) return false;
-  const jsonStr = JSON.stringify(payloadObj);
-  if (jsonStr === lastUploadedJson && !immediate) return true;
+  const uid = currentUser.uid;
 
   const execSave = async () => {
     try {
+      const strippedObj = await extractAndUploadAttachments(uid, payloadObj);
+      const jsonStr = JSON.stringify(strippedObj);
+      if (jsonStr === lastUploadedJson && !immediate) return true;
       lastUploadedJson = jsonStr;
-      await setDoc(getUserDocRef(currentUser.uid), {
+      await setDoc(getUserDocRef(uid), {
         payloadJson: jsonStr,
         lastModified: new Date().toISOString()
       }, { merge: true });

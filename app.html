@@ -989,7 +989,7 @@
 
   <!-- 3. 総合設定モーダル（SwiftUI Form 準拠） -->
   <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-3" onclick="closeSettingsModal()">
-    <div id="modal-settings-card" class="surface-grouped w-[94vw] max-w-md max-h-[90vh] overflow-y-auto rounded-[18px] hairline flex flex-col" onclick="event.stopPropagation()">
+    <div id="modal-settings-card" class="surface-grouped w-[94vw] max-w-md h-[86vh] max-h-[90vh] overflow-y-auto rounded-[18px] hairline flex flex-col" onclick="event.stopPropagation()">
       <div class="sticky top-0 z-10 shrink-0">
         <div class="px-4 h-12 surface hairline-b flex items-center justify-between">
           <div class="flex items-center gap-1.5 min-w-[56px]">
@@ -1367,9 +1367,8 @@
   <!-- 4b-4. メニュー設定モーダル（三点リーダーカスタマイズ：セクション・1列/2列・ドラッグ並べ替え＋画面下検索） -->
   <div id="modal-quick-menu-config" class="hidden fixed inset-0 z-[56] bg-black/45 flex items-center justify-center p-3" onclick="closeQuickMenuConfigModal()">
     <div class="surface-grouped rounded-[18px] hairline w-[94vw] max-w-[460px] max-h-[88vh] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
-      <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
+      <div class="px-4 h-12 surface hairline-b flex items-center justify-center shrink-0">
         <span class="font-bold text-[15px]">メニュー設定</span>
-        <button type="button" onclick="closeQuickMenuConfigModal()" class="text-[13px] font-semibold px-2.5 py-1 rounded-[7px] surface-secondary">完了</button>
       </div>
       <div id="quick-menu-config-body" class="p-4 space-y-4 overflow-y-auto thin-scroll text-[13px] flex-1"></div>
       <div class="surface hairline-t px-3 py-2.5 space-y-2 shrink-0">
@@ -3074,7 +3073,7 @@
       if (!box) return;
       const arr = getAttModalArray();
       if (!arr.length) {
-        box.innerHTML = `<div class="surface rounded-[12px] p-6 text-center text-[12px] text-sec">添付ファイルはありません（画像・書類260KBまで）</div>`;
+        box.innerHTML = `<div class="surface rounded-[12px] p-6 text-center text-[12px] text-sec">添付ファイルはありません（画像・書類700KBまで）</div>`;
         return;
       }
       const imgs = arr.filter(a => (a.mimeType || '').startsWith('image/'));
@@ -3245,7 +3244,7 @@
       const file = ev.target?.files?.[0];
       ev.target.value = '';
       if (!file) return;
-      const maxBytes = 260 * 1024;
+      const maxBytes = 700 * 1024;
       const isImg = isImgMode || (file.type || '').startsWith('image/');
       if (isImg) {
         const reader = new FileReader();
@@ -3274,7 +3273,7 @@
         reader.readAsDataURL(file);
         return;
       }
-      if (file.size > maxBytes) { showToast('ファイルサイズが大きすぎます（260KB以下にしてください）', 'info', 'bottom-right'); return; }
+      if (file.size > maxBytes) { showToast('ファイルサイズが大きすぎます（700KB以下にしてください）', 'info', 'bottom-right'); return; }
       const reader = new FileReader();
       reader.onload = () => {
         const b64 = String(reader.result || '').split(',')[1] || '';
