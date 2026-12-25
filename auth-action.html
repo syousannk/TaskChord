@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>アカウント認証 | TaskChord</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <script src="./firebase-config.js"></script>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('taskchord_doc_theme');
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (dark) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --surface-2: #f2f3f7;
+      --text: #111114;
+      --sub: #6c707e;
+      --border: rgba(17, 17, 20, 0.10);
+      --accent: #007aff;
+      --mono-bg: #111114;
+      --mono-fg: #ffffff;
+      --green: #16a34a;
+      --green-bg: rgba(22, 163, 74, 0.12);
+      --red: #ff3b30;
+      --red-bg: rgba(255, 59, 48, 0.12);
+    }
+    html.dark {
+      --bg: #000000;
+      --surface: #1c1c1e;
+      --surface-2: #2c2c2e;
+      --text: #f2f2f7;
+      --sub: #98989f;
+      --border: rgba(255, 255, 255, 0.14);
+      --accent: #0a84ff;
+      --mono-bg: #f2f2f7;
+      --mono-fg: #111114;
+      --green: #30d158;
+      --green-bg: rgba(48, 209, 88, 0.16);
+      --red: #ff453a;
+      --red-bg: rgba(255, 69, 58, 0.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .theme-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 32px 26px 28px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 22px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand img {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+    }
+    .brand span {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .status-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .status-icon.loading {
+      background: var(--surface-2);
+      color: var(--sub);
+    }
+    .status-icon.success {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+    .status-icon.error {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+    .status-icon.key {
+      background: rgba(0, 122, 255, 0.12);
+      color: var(--accent);
+    }
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border: 2.5px solid var(--border);
+      border-top-color: var(--text);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+    p.desc {
+      margin: 0 0 22px;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--sub);
+    }
+    .email-pill {
+      display: inline-block;
+      margin-bottom: 18px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-all;
+    }
+    .form-wrap {
+      text-align: left;
+      margin-bottom: 18px;
+    }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sub);
+      margin-bottom: 6px;
+    }
+    .input-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-row input {
+      width: 100%;
+      height: 44px;
+      padding: 0 74px 0 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+    .input-row input:focus {
+      border-color: var(--accent);
+    }
+    .input-actions {
+      position: absolute;
+      right: 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .mini-ic-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--sub);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .mini-ic-btn:hover { color: var(--text); }
+    .form-err {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--red);
+      min-height: 16px;
+    }
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 44px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--mono-bg);
+      color: var(--mono-fg);
+    }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .note {
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--sub);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <button id="theme-toggle" class="theme-btn" type="button" aria-label="外観モードを切り替え" title="外観モードを切り替え">
+    <svg id="theme-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+  </button>
+
+  <main class="card">
+    <a href="./" class="brand">
+      <img src="./icon-192.png" alt="TaskChord" />
+      <span>TaskChord</span>
+    </a>
+
+    <div id="view-root">
+      <div class="status-icon loading"><div class="spinner"></div></div>
+      <h1>処理しています...</h1>
+      <p class="desc">しばらくお待ちください。</p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('theme-toggle');
+      var icon = document.getElementById('theme-icon');
+      function renderIcon() {
+        var dark = document.documentElement.classList.contains('dark');
+        icon.innerHTML = dark
+          ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
+          : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+      }
+      renderIcon();
+      btn.addEventListener('click', function () {
+        var nextDark = !document.documentElement.classList.contains('dark');
+        document.documentElement.classList.toggle('dark', nextDark);
+        try { localStorage.setItem('taskchord_doc_theme', nextDark ? 'dark' : 'light'); } catch (e) {}
+        renderIcon();
+      });
+    })();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
+    import {
+      getAuth,
+      applyActionCode,
+      checkActionCode,
+      verifyPasswordResetCode,
+      confirmPasswordReset
+    } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
+
+    const root = document.getElementById('view-root');
+    const params = new URLSearchParams(location.search);
+    const mode = params.get('mode') || '';
+    const oobCode = params.get('oobCode') || '';
+
+    function esc(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function friendlyError(err) {
+      const code = (err && err.code) || '';
+      if (code.includes('expired-action-code')) {
+        return 'このリンクの有効期限が切れています。アプリ又はWeb版からもう一度メールを再送信してください。';
+      }
+      if (code.includes('invalid-action-code')) {
+        return 'このリンクは無効か、すでに使用済みです。問題がある場合はアプリ又はWeb版から再度お試しください。';
+      }
+      if (code.includes('weak-password')) {
+        return 'パスワードは6文字以上で入力してください。';
+      }
+      if (code.includes('user-disabled')) {
+        return 'このアカウントは現在無効になっています。';
+      }
+      return '認証処理に失敗しました。時間をおいて再度お試しください。';
+    }
+
+    function renderSuccess(title, desc, note) {
+      root.innerHTML = `
+        <div class="status-icon success">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h1>${esc(title)}</h1>
+        <p class="desc">${esc(desc)}</p>
+        <div class="btn-stack">
+          <a href="./app" class="btn btn-primary">Web版を開く</a>
+          <a href="./" class="btn btn-secondary">TaskChordトップへ</a>
+        </div>
+        ${note ? `<p class="note">${esc(note)}</p>` : ''}
+      `;
+    }
+
+    function renderError(title, desc) {
+      root.innerHTML = `
+        <div class="status-icon error">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+        <h1>${esc(title)}</h1>
+        <p class="desc">${esc(desc)}</p>
+        <div class="btn-stack">
+          <a href="./app" class="btn btn-primary">Web版を開く</a>
+          <a href="./" class="btn btn-secondary">TaskChordトップへ</a>
+        </div>
+      `;
+    }
+
+    async function loadConfig() {
+      let cfg = window.FIREBASE_MANUAL_CONFIG || {};
+      if (!cfg.apiKey) {
+        try {
+          const res = await fetch('/api/config');
+          if (res.ok) cfg = await res.json();
+        } catch (e) {}
+      }
+      if (!cfg.apiKey && params.get('apiKey')) {
+        cfg = {
+          apiKey: params.get('apiKey'),
+          authDomain: 'taskchord.jp',
+          projectId: 'taskchord'
+        };
+      }
+      return cfg;
+    }
+
+    async function run() {
+      if (!mode || !oobCode) {
+        renderError('無効なリンクです', '認証リンクの情報が不足しています。メール内のリンクをもう一度開いてください。');
+        return;
+      }
+
+      const cfg = await loadConfig();
+      if (!cfg || !cfg.apiKey) {
+        renderError('設定エラー', '認証サーバーの設定を読み込めませんでした。時間をおいて再度お試しください。');
+        return;
+      }
+
+      const app = initializeApp(cfg);
+      const auth = getAuth(app);
+
+      if (mode === 'verifyEmail') {
+        try {
+          await applyActionCode(auth, oobCode);
+          renderSuccess(
+            'メールアドレスの確認が完了しました',
+            'TaskChord のアカウント登録が完了しました。iPhoneアプリ版・Web版のどちらでもそのままご利用いただけます。',
+            'iPhoneアプリで操作されていた場合は、このままアプリ画面へお戻りください。'
+          );
+        } catch (err) {
+          renderError('確認できませんでした', friendlyError(err));
+        }
+        return;
+      }
+
+      if (mode === 'resetPassword') {
+        try {
+          const email = await verifyPasswordResetCode(auth, oobCode);
+          root.innerHTML = `
+            <div class="status-icon key">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h1>新しいパスワードを設定</h1>
+            <div class="email-pill">${esc(email)}</div>
+            <form id="reset-form" class="form-wrap">
+              <label class="form-label" for="new-pass">新しいパスワード（6文字以上）</label>
+              <div class="input-row">
+                <input id="new-pass" type="password" autocomplete="new-password" placeholder="6文字以上で入力" required minlength="6" />
+                <div class="input-actions">
+                  <button id="toggle-pass" type="button" class="mini-ic-btn" aria-label="パスワードを表示">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                  <button id="clear-pass" type="button" class="mini-ic-btn" aria-label="入力をクリア" style="display:none;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div id="reset-err" class="form-err"></div>
+              <div class="btn-stack" style="margin-top: 12px;">
+                <button id="reset-submit" type="submit" class="btn btn-primary">パスワードを変更する</button>
+              </div>
+            </form>
+          `;
+
+          const passInput = document.getElementById('new-pass');
+          const toggleBtn = document.getElementById('toggle-pass');
+          const clearBtn = document.getElementById('clear-pass');
+          const errEl = document.getElementById('reset-err');
+          const submitBtn = document.getElementById('reset-submit');
+
+          passInput.addEventListener('input', () => {
+            clearBtn.style.display = passInput.value.length > 0 ? 'flex' : 'none';
+            errEl.textContent = '';
+          });
+          clearBtn.addEventListener('click', () => {
+            passInput.value = '';
+            clearBtn.style.display = 'none';
+            passInput.focus();
+          });
+          toggleBtn.addEventListener('click', () => {
+            passInput.type = passInput.type === 'password' ? 'text' : 'password';
+          });
+
+          document.getElementById('reset-form').addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const val = passInput.value;
+            if (val.length < 6) {
+              errEl.textContent = 'パスワードは6文字以上で入力してください。';
+              return;
+            }
+            submitBtn.disabled = true;
+            submitBtn.textContent = '変更中...';
+            try {
+              await confirmPasswordReset(auth, oobCode, val);
+              renderSuccess(
+                'パスワードを変更しました',
+                '新しいパスワードで iPhoneアプリ版・Web版へログインできます。',
+                'iPhoneアプリで操作されていた場合は、アプリへ戻って新しいパスワードでログインしてください。'
+              );
+            } catch (err) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'パスワードを変更する';
+              errEl.textContent = friendlyError(err);
+            }
+          });
+        } catch (err) {
+          renderError('リンクを確認できませんでした', friendlyError(err));
+        }
+        return;
+      }
+
+      if (mode === 'recoverEmail') {
+        try {
+          const info = await checkActionCode(auth, oobCode);
+          await applyActionCode(auth, oobCode);
+          const restoredEmail = info && info.data && info.data.email ? info.data.email : '';
+          renderSuccess(
+            'メールアドレスを元に戻しました',
+            restoredEmail ? `アカウントのメールアドレスを ${restoredEmail} に戻しました。` : 'アカウントのメールアドレスを元に戻しました。'
+          );
+        } catch (err) {
+          renderError('復元できませんでした', friendlyError(err));
+        }
+        return;
+      }
+
+      renderError('未対応の操作です', 'この認証リンクには対応していません。');
+    }
+
+    run();
+  </script>
+</body>
+</html>
