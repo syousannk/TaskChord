@@ -918,8 +918,16 @@
       </div>
     </div>
   </div>
-  <div id="modal-att-preview" class="hidden fixed inset-0 z-[80] bg-black/85 flex items-center justify-center p-4" onclick="document.getElementById('modal-att-preview').classList.add('hidden')">
-    <img id="att-preview-img" src="" alt="" class="max-w-full max-h-[88vh] rounded-[12px] object-contain" onclick="event.stopPropagation()" />
+  <div id="modal-att-preview" class="hidden fixed inset-0 z-[80] bg-black/90 flex flex-col items-center justify-between p-4" onclick="closeAttachmentPreviewModal()">
+    <div class="w-full text-center text-white/80 text-[13px] font-semibold truncate pt-1" id="att-preview-name"></div>
+    <div class="flex-1 w-full flex items-center justify-center min-h-0 py-3">
+      <img id="att-preview-img" src="" alt="" class="max-w-full max-h-full rounded-[12px] object-contain" onclick="event.stopPropagation()" />
+    </div>
+    <div class="w-full max-w-[440px] flex items-center gap-2.5 pb-1" onclick="event.stopPropagation()">
+      <a id="att-preview-download" download="" href="" class="flex-1 h-11 rounded-[12px] text-[13.5px] font-bold text-white flex items-center justify-center gap-1.5 hover:opacity-85" style="background: rgba(255,255,255,0.18);">画像を保存</a>
+      <button id="att-preview-manage-btn" type="button" onclick="openAttachmentsFromPreview()" class="hidden flex-1 h-11 rounded-[12px] text-[13.5px] font-bold text-white hover:opacity-85" style="background: var(--ios-blue);">添付管理</button>
+      <button type="button" onclick="closeAttachmentPreviewModal()" class="flex-1 h-11 rounded-[12px] text-[13.5px] font-bold bg-white text-black hover:opacity-90">閉じる</button>
+    </div>
   </div>
 
   <!-- 2. リスト（タブ）作成・編集モーダル（iOSインセットグループ調） -->
@@ -3015,7 +3023,7 @@
       titleEl.textContent = `添付ファイル（${arr.length}件）`;
       if (!arr.length) { box.innerHTML = ''; return; }
       box.innerHTML = arr.map(a => (a.mimeType || '').startsWith('image/')
-        ? `<img src="data:${escapeHtml(a.mimeType)};base64,${a.dataBase64}" onclick="openScheduleAttachmentsModal()" class="w-12 h-12 rounded-[8px] object-cover shrink-0 cursor-pointer" />`
+        ? `<img src="data:${escapeHtml(a.mimeType)};base64,${a.dataBase64}" onclick="previewAttachmentImgFromDetail('${escapeHtml(a.id)}')" class="w-12 h-12 rounded-[8px] object-cover shrink-0 cursor-pointer" />`
         : `<button type="button" onclick="openScheduleAttachmentsModal()" class="px-2 py-1 rounded-[7px] surface-secondary text-[11px] truncate max-w-[120px] shrink-0">${escapeHtml(a.name)}</button>`
       ).join('');
     }
@@ -3076,12 +3084,42 @@
       }
       box.innerHTML = html;
     }
+    function openAttachmentPreviewData(a, showManageBtn) {
+      if (!a) return;
+      const dataUrl = `data:${a.mimeType};base64,${a.dataBase64}`;
+      const img = document.getElementById('att-preview-img');
+      const nameEl = document.getElementById('att-preview-name');
+      const dl = document.getElementById('att-preview-download');
+      const manageBtn = document.getElementById('att-preview-manage-btn');
+      if (img) img.src = dataUrl;
+      if (nameEl) nameEl.textContent = a.name || '';
+      if (dl) { dl.href = dataUrl; dl.download = a.name || 'image.jpg'; }
+      if (manageBtn) manageBtn.classList.toggle('hidden', !showManageBtn);
+      document.getElementById('modal-att-preview')?.classList.remove('hidden');
+    }
+    function closeAttachmentPreviewModal() {
+      document.getElementById('modal-att-preview')?.classList.add('hidden');
+    }
+    function openAttachmentsFromPreview() {
+      closeAttachmentPreviewModal();
+      openScheduleAttachmentsModal();
+    }
+    function previewAttachmentImgFromDetail(attId) {
+      if (!schedCtx) return;
+      let arr = [];
+      if (schedCtx.mode === 'detail' && !schedCtx.isCreatingDuplicate && schedCtx.listId && schedCtx.taskId) {
+        const task = todoLists().find(l => l.id === schedCtx.listId)?.tasks?.find(t => t.id === schedCtx.taskId);
+        const sub = schedCtx.subTaskId ? (task?.subtasks || []).find(s => s.id === schedCtx.subTaskId) : null;
+        arr = Array.isArray((sub || task)?.attachments) ? (sub || task).attachments : [];
+      } else {
+        arr = Array.isArray(schedCtx.attachments) ? schedCtx.attachments : [];
+      }
+      const a = arr.find(x => x.id === attId);
+      if (a) openAttachmentPreviewData(a, true);
+    }
     function previewAttachmentImg(attId) {
       const a = getAttModalArray().find(x => x.id === attId);
-      if (!a) return;
-      const img = document.getElementById('att-preview-img');
-      if (img) img.src = `data:${a.mimeType};base64,${a.dataBase64}`;
-      document.getElementById('modal-att-preview')?.classList.remove('hidden');
+      if (a) openAttachmentPreviewData(a, false);
     }
     function removeAttachmentFromModal(attId) {
       const arr = getAttModalArray();
@@ -6209,12 +6247,16 @@
     }
     function handleRichMemoClick(e, editorId) {
       const a = e?.target?.closest?.('a');
-      if (a && (e.metaKey || e.ctrlKey)) {
-        const href = normalizeMemoHttpUrl(a.getAttribute('href') || '', false);
-        if (href) {
-          e.preventDefault();
-          window.open(href, '_blank', 'noopener,noreferrer');
-          return;
+      if (a) {
+        const sel = window.getSelection();
+        const isDragging = sel && !sel.isCollapsed;
+        if (!isDragging) {
+          const href = normalizeMemoHttpUrl(a.getAttribute('href') || '', false);
+          if (href) {
+            e.preventDefault();
+            window.open(href, '_blank', 'noopener,noreferrer');
+            return;
+          }
         }
       }
       syncRichMemoToolbar(editorId);
@@ -6267,6 +6309,32 @@
       memoLinkPickerCtx = null;
       document.getElementById('modal-memo-link-picker')?.classList.add('hidden');
     }
+    function deleteMemoLinkFromPicker(idx) {
+      if (!memoLinkPickerCtx) return;
+      const { editorId, anchors } = memoLinkPickerCtx;
+      const a = anchors[idx];
+      const editorEl = document.getElementById(editorId);
+      if (!a || !editorEl || !editorEl.contains(a)) return;
+      const prevHtml = editorEl.innerHTML;
+      const parent = a.parentNode;
+      if (parent && parent !== editorEl && parent.childNodes.length === 1 && (parent.tagName === 'DIV' || parent.tagName === 'P')) {
+        parent.remove();
+      } else {
+        const next = a.nextSibling;
+        a.remove();
+        if (next && next.nodeName === 'BR') next.remove();
+      }
+      syncRichMemoToolbar(editorId);
+      showToastWithUndo('URLを削除しました', () => {
+        editorEl.innerHTML = prevHtml;
+        syncRichMemoToolbar(editorId);
+      });
+      closeMemoLinkPickerModal();
+      const remaining = Array.from(editorEl.querySelectorAll('a')).filter(el => !!normalizeMemoHttpUrl(el.getAttribute('href') || '', false));
+      if (remaining.length >= 2) {
+        openMemoLinkModal(editorId);
+      }
+    }
     function pickMemoLinkToEdit(idx) {
       if (!memoLinkPickerCtx) return;
       const { editorId, anchors, savedRange } = memoLinkPickerCtx;
@@ -6315,14 +6383,19 @@
       const rowsHtml = anchors.map((a, idx) => {
         const href = a.getAttribute('href') || '';
         const text = (a.textContent || '').trim() || href;
-        return `<button type="button" onclick="pickMemoLinkToEdit(${idx})" class="w-full text-left px-3 py-2.5 rounded-[11px] surface hover:opacity-85 flex items-center gap-2.5 hairline">
-          <svg class="w-4 h-4 shrink-0" style="color:var(--ios-blue);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-          <div class="min-w-0 flex-1">
-            <div class="text-[13px] font-semibold truncate">${escapeHtml(text)}</div>
-            ${text !== href ? `<div class="text-[11px] text-sec truncate">${escapeHtml(href)}</div>` : ''}
-          </div>
-          <span class="text-tert text-[13px]">›</span>
-        </button>`;
+        return `<div class="flex items-center gap-1.5">
+          <button type="button" onclick="pickMemoLinkToEdit(${idx})" class="flex-1 min-w-0 text-left px-3 py-2.5 rounded-[11px] surface hover:opacity-85 flex items-center gap-2.5 hairline">
+            <svg class="w-4 h-4 shrink-0" style="color:var(--ios-blue);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <div class="min-w-0 flex-1">
+              <div class="text-[13px] font-semibold truncate">${escapeHtml(text)}</div>
+              ${text !== href ? `<div class="text-[11px] text-sec truncate">${escapeHtml(href)}</div>` : ''}
+            </div>
+            <span class="text-tert text-[13px]">›</span>
+          </button>
+          <button type="button" onclick="deleteMemoLinkFromPicker(${idx})" class="w-10 h-10 rounded-[11px] surface hairline flex items-center justify-center shrink-0 hover:opacity-80" style="color:var(--ios-red);" title="このURLを削除" aria-label="このURLを削除">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          </button>
+        </div>`;
       }).join('');
       picker.innerHTML = `
         <div class="surface-grouped rounded-[18px] hairline w-[94vw] max-w-[400px] max-h-[80vh] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
@@ -6359,10 +6432,12 @@
         }
         return;
       }
+      const prevHtml = editorEl ? editorEl.innerHTML : '';
       const displayText = textVal.trim() ? textVal : validHref;
       unlinkedMemoUrls.delete(displayText.trim());
       unlinkedMemoUrls.delete(validHref);
-      if (anchorEl && editorEl?.contains(anchorEl)) {
+      const isEditingExisting = !!(anchorEl && editorEl?.contains(anchorEl));
+      if (isEditingExisting) {
         anchorEl.href = validHref;
         anchorEl.target = '_blank';
         anchorEl.rel = 'noopener noreferrer';
@@ -6390,6 +6465,12 @@
       }
       syncRichMemoToolbar(editorId);
       closeMemoLinkModal();
+      if (editorEl) {
+        showToastWithUndo(isEditingExisting ? 'リンクを更新しました' : 'リンクを追加しました', () => {
+          editorEl.innerHTML = prevHtml;
+          syncRichMemoToolbar(editorId);
+        });
+      }
     }
     function openCurrentMemoLinkUrl() {
       const urlRaw = (document.getElementById('memo-link-url')?.value || '') || (memoLinkEditCtx?.anchorEl?.getAttribute('href') || '');
@@ -6399,6 +6480,8 @@
     function unlinkCurrentMemoLink() {
       if (!memoLinkEditCtx) return;
       const { editorId, anchorEl } = memoLinkEditCtx;
+      const editorEl = document.getElementById(editorId);
+      const prevHtml = editorEl ? editorEl.innerHTML : '';
       if (anchorEl && anchorEl.parentNode) {
         const txt = anchorEl.textContent || '';
         if (txt.trim()) unlinkedMemoUrls.add(txt.trim());
@@ -6407,6 +6490,12 @@
       }
       syncRichMemoToolbar(editorId);
       closeMemoLinkModal();
+      if (editorEl) {
+        showToastWithUndo('リンクを解除しました', () => {
+          editorEl.innerHTML = prevHtml;
+          syncRichMemoToolbar(editorId);
+        });
+      }
     }
 
     let draftMemoListId = null;
@@ -8969,7 +9058,7 @@
                 ? (isSel ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold text-white" style="background:var(--ios-blue);">移動中</span>` : '')
                 : `${canHalf ? `<button type="button" onclick="toggleQuickMenuEntryHalfWidthWeb('${escapeHtml(e.id)}')" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold" style="${e.isHalfWidth ? 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);' : 'background:var(--bg-surface); color:var(--text-secondary);'}">${e.isHalfWidth ? '2列' : '1列'}</button>` : ''}
                    <button type="button" onclick="removeQuickMenuEntryWeb('${escapeHtml(e.id)}')" class="w-5 h-5 rounded-full font-bold text-[12px] flex items-center justify-center" style="background:rgba(255,59,48,0.12); color:var(--ios-red);">−</button>`}
-            </div>${showInsertSlot ? `<button type="button" onclick="event.stopPropagation();moveSelectedQuickMenuEntriesWeb('after','${escapeHtml(e.id)}')" class="w-full py-0.5 flex items-center gap-2 hover:opacity-80" title="この位置へ移動" aria-label="この位置へ移動"><span class="flex-1 h-[1.5px] rounded-full" style="background:rgba(0,122,255,0.32);"></span><svg class="w-4 h-4 shrink-0" style="color:var(--ios-blue);" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 10.7-3 3a1 1 0 0 1-1.4 0l-3-3a1 1 0 1 1 1.4-1.4l1.3 1.3V8a1 1 0 0 1 2 0v4.6l1.3-1.3a1 1 0 1 1 1.4 1.4Z"/></svg><span class="flex-1 h-[1.5px] rounded-full" style="background:rgba(0,122,255,0.32);"></span></button>` : ''}`;
+            </div>${showInsertSlot ? `<div class="relative h-0 flex items-center justify-center z-10"><button type="button" onclick="event.stopPropagation();moveSelectedQuickMenuEntriesWeb('after','${escapeHtml(e.id)}')" class="w-5 h-5 rounded-full flex items-center justify-center hover:scale-110 transition shadow-sm" style="background:var(--bg-surface); color:var(--ios-blue);" title="この位置へ移動" aria-label="この位置へ移動"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 10.7-3 3a1 1 0 0 1-1.4 0l-3-3a1 1 0 1 1 1.4-1.4l1.3 1.3V8a1 1 0 0 1 2 0v4.6l1.3-1.3a1 1 0 1 1 1.4 1.4Z"/></svg></button></div>` : ''}`;
           }).join('')}
         </div>` : ''}
         ${(!isSearching && qmSelectedMoveIds.size > 0) ? `
