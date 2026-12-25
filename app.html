@@ -8807,81 +8807,60 @@
     function resetQuickMenuEntriesWeb() {
       mutateQuickMenuEntriesWeb(() => DEFAULT_QUICK_MENU_ENTRIES_WEB.map(e => ({ ...e })), 'メニュー設定をデフォルトに戻しました');
     }
-    let qmMoveTargetId = null;
-    let qmRecentlyMovedId = null;
+    let qmSelectedMoveIds = new Set();
+    let qmRecentlyMovedIds = new Set();
     let qmHighlightTimer = null;
-    function openQmMoveModal(entryId) {
-      const entries = getQuickMenuEntriesWeb();
-      const fromIdx = entries.findIndex(e => e.id === entryId);
-      if (fromIdx < 0) return;
-      qmMoveTargetId = entryId;
-      const target = entries[fromIdx];
-      const meta = target.kind === 'item' ? QUICK_MENU_CATALOG.find(c => c.id === target.itemId) : null;
-      const label = target.kind === 'sectionHeader' ? `セクション「${target.sectionTitle || ''}」` : (meta ? meta.title : target.itemId);
-      let modal = document.getElementById('modal-qm-move');
-      if (!modal) {
-        modal = document.createElement('div');
-        modal.id = 'modal-qm-move';
-        modal.className = 'fixed inset-0 z-[68] bg-black/50 flex items-center justify-center p-3';
-        modal.onclick = closeQmMoveModal;
-        document.body.appendChild(modal);
-      }
-      const total = entries.length;
-      const numBtns = entries.map((_, i) => {
-        const isCur = i === fromIdx;
-        return `<button type="button" ${isCur ? 'disabled' : `onclick="moveQuickMenuEntryToIndexWeb('${escapeHtml(entryId)}',${i})"`} class="h-10 rounded-[9px] text-[13px] font-bold tabular transition ${isCur ? 'opacity-90 cursor-default' : 'hover:opacity-85 active:scale-95'}" style="${isCur ? 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);' : 'background:var(--bg-secondary); color:var(--text-primary);'}">${i + 1}</button>`;
-      }).join('');
-      modal.innerHTML = `
-        <div class="surface-grouped rounded-[18px] hairline w-[94vw] max-w-[380px] max-h-[80vh] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
-          <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
-            <span class="min-w-[44px]"></span>
-            <span class="font-semibold text-[14px] truncate px-2">${escapeHtml(label)}の移動先</span>
-            <button type="button" onclick="closeQmMoveModal()" class="min-w-[44px] text-right text-[13px] font-semibold" style="color:var(--ios-blue);">閉じる</button>
-          </div>
-          <div class="p-4 space-y-3 overflow-y-auto thin-scroll">
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" ${fromIdx === 0 ? 'disabled' : `onclick="moveQuickMenuEntryToIndexWeb('${escapeHtml(entryId)}',0)"`} class="h-9 rounded-[10px] text-[12.5px] font-bold ${fromIdx === 0 ? 'opacity-40 cursor-default' : 'hover:opacity-85'}" style="background:rgba(0,122,255,0.12); color:var(--ios-blue);">↑ 先頭（1番）へ</button>
-              <button type="button" ${fromIdx === total - 1 ? 'disabled' : `onclick="moveQuickMenuEntryToIndexWeb('${escapeHtml(entryId)}',${total - 1})"`} class="h-9 rounded-[10px] text-[12.5px] font-bold ${fromIdx === total - 1 ? 'opacity-40 cursor-default' : 'hover:opacity-85'}" style="background:rgba(0,122,255,0.12); color:var(--ios-blue);">↓ 末尾（${total}番）へ</button>
-            </div>
-            <div class="text-[11.5px] font-semibold text-sec">移動先の番号をタップ（現在：${fromIdx + 1}番目）</div>
-            <div class="grid grid-cols-5 gap-2">${numBtns}</div>
-          </div>
-        </div>
-      `;
-      modal.classList.remove('hidden');
+    function toggleQmSelectForMoveWeb(entryId) {
+      if (qmSelectedMoveIds.has(entryId)) qmSelectedMoveIds.delete(entryId);
+      else qmSelectedMoveIds.add(entryId);
+      renderQuickMenuConfigModal();
     }
-    function closeQmMoveModal() {
-      qmMoveTargetId = null;
-      document.getElementById('modal-qm-move')?.classList.add('hidden');
+    function clearQmMoveSelectionWeb() {
+      qmSelectedMoveIds.clear();
+      renderQuickMenuConfigModal();
     }
-    function moveQuickMenuEntryToIndexWeb(entryId, destIdx) {
+    function moveSelectedQuickMenuEntriesWeb(mode, targetId) {
+      if (!qmSelectedMoveIds.size) return;
       const entries = getQuickMenuEntriesWeb();
-      const fromIdx = entries.findIndex(e => e.id === entryId);
-      if (fromIdx < 0 || fromIdx === destIdx) { closeQmMoveModal(); return; }
-      const target = entries[fromIdx];
-      const meta = target.kind === 'item' ? QUICK_MENU_CATALOG.find(c => c.id === target.itemId) : null;
-      const label = target.kind === 'sectionHeader' ? `セクション「${target.sectionTitle || ''}」` : `「${meta ? meta.title : target.itemId}」`;
-      qmRecentlyMovedId = entryId;
-      closeQmMoveModal();
+      const moving = entries.filter(e => qmSelectedMoveIds.has(e.id));
+      if (!moving.length) { clearQmMoveSelectionWeb(); return; }
+      const movedIds = moving.map(e => e.id);
+      const firstMovedId = movedIds[0];
+      const msg = moving.length === 1
+        ? (() => {
+            const m = moving[0];
+            const meta = m.kind === 'item' ? QUICK_MENU_CATALOG.find(c => c.id === m.itemId) : null;
+            const lbl = m.kind === 'sectionHeader' ? `セクション「${m.sectionTitle || ''}」` : `「${meta ? meta.title : m.itemId}」`;
+            return `${lbl}を移動しました`;
+          })()
+        : `${moving.length}件の項目を一括移動しました`;
+      qmSelectedMoveIds.clear();
+      qmRecentlyMovedIds.clear();
+      movedIds.forEach(id => qmRecentlyMovedIds.add(id));
       mutateQuickMenuEntriesWeb(list => {
-        const idx = list.findIndex(e => e.id === entryId);
-        if (idx < 0) return null;
-        const clamped = Math.max(0, Math.min(list.length - 1, destIdx));
-        const [moved] = list.splice(idx, 1);
-        list.splice(clamped, 0, moved);
-        return list;
-      }, `${label}を${destIdx + 1}番目へ移動しました`);
-      requestAnimationFrame(() => {
-        const row = document.querySelector(`#quick-menu-config-body [data-qm-entry-id="${CSS.escape(entryId)}"]`);
-        if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
+        const moveSet = new Set(movedIds);
+        const selItems = list.filter(e => moveSet.has(e.id));
+        const remItems = list.filter(e => !moveSet.has(e.id));
+        if (mode === 'top') return [...selItems, ...remItems];
+        if (mode === 'bottom') return [...remItems, ...selItems];
+        const insIdx = remItems.findIndex(e => e.id === targetId);
+        if (insIdx < 0) return null;
+        remItems.splice(insIdx, 0, ...selItems);
+        return remItems;
+      }, msg);
+      if (firstMovedId) {
+        requestAnimationFrame(() => {
+          const row = document.querySelector(`#quick-menu-config-body [data-qm-entry-id="${CSS.escape(firstMovedId)}"]`);
+          if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      }
       if (qmHighlightTimer) clearTimeout(qmHighlightTimer);
       qmHighlightTimer = setTimeout(() => {
-        if (qmRecentlyMovedId === entryId) {
-          qmRecentlyMovedId = null;
-          const row = document.querySelector(`#quick-menu-config-body [data-qm-entry-id="${CSS.escape(entryId)}"]`);
+        qmRecentlyMovedIds.clear();
+        movedIds.forEach(id => {
+          const row = document.querySelector(`#quick-menu-config-body [data-qm-entry-id="${CSS.escape(id)}"]`);
           if (row) row.style.outline = '';
-        }
+        });
       }, 1800);
     }
 
@@ -8953,17 +8932,34 @@
         </div>` : ''}
         ${(!isSearching || filteredEntries.length > 0) ? `
         <div class="surface rounded-[14px] p-3 space-y-1.5">
-          <div class="text-[11px] font-bold text-sec mb-1">表示中のメニュー${isSearching ? '' : '（番号タップ又はドラッグで並べ替え）'}</div>
+          <div class="text-[11px] font-bold text-sec mb-1">表示中のメニュー${isSearching ? '' : (qmSelectedMoveIds.size > 0 ? '（移動先の「ここへ移動」又は先頭・末尾をタップ）' : '（○タップで複数選択移動・ドラッグで並べ替え）')}</div>
+          ${(!isSearching && qmSelectedMoveIds.size > 0) ? `
+          <div class="sticky top-0 z-10 surface rounded-[11px] p-2.5 space-y-2 hairline shadow-sm mb-2">
+            <div class="flex items-center justify-between text-[12px]">
+              <span class="font-bold">${qmSelectedMoveIds.size}件を選択中</span>
+              <button type="button" onclick="clearQmMoveSelectionWeb()" class="text-[11.5px] font-semibold text-sec hover:opacity-75">選択解除</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="moveSelectedQuickMenuEntriesWeb('top')" class="h-8 rounded-[8px] text-[12px] font-bold hover:opacity-85" style="background:rgba(0,122,255,0.12); color:var(--ios-blue);">↑ 一番上へ</button>
+              <button type="button" onclick="moveSelectedQuickMenuEntriesWeb('bottom')" class="h-8 rounded-[8px] text-[12px] font-bold hover:opacity-85" style="background:rgba(0,122,255,0.12); color:var(--ios-blue);">↓ 一番下へ</button>
+            </div>
+          </div>` : ''}
           ${filteredEntries.map(({ e, idx }) => {
             const meta = e.kind === 'item' ? QUICK_MENU_CATALOG.find(c => c.id === e.itemId) : null;
             const canHalf = !!(meta && meta.supportsHalfWidth);
-            const isRecent = (e.id === qmRecentlyMovedId);
-            return `<div data-qm-entry-id="${escapeHtml(e.id)}" ${isSearching ? '' : `draggable="true" ondragstart="onQmDragStart(event,${idx})" ondragover="onQmDragOver(event)" ondrop="onQmDrop(event,${idx})"`} class="flex items-center gap-2 px-2.5 py-2 rounded-[9px] surface-secondary ${isSearching ? '' : 'cursor-grab active:cursor-grabbing'}" style="${isRecent ? 'outline: 2px solid var(--ios-blue);' : ''}">
-              ${isSearching ? '' : `<button type="button" onclick="event.stopPropagation();openQmMoveModal('${escapeHtml(e.id)}')" class="min-w-[24px] h-6 px-1 rounded-[6px] text-[11px] font-bold tabular flex items-center justify-center shrink-0 hover:opacity-80" style="${isRecent ? 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);' : 'background:var(--bg-surface); color:var(--text-primary);'}" title="番号をタップして移動先を指定">${idx + 1}</button>`}
-              <span class="text-sec text-[12px]">☰</span>
-              <span class="flex-1 truncate font-semibold text-[12.5px] ${e.kind === 'sectionHeader' ? 'text-sec' : ''}">${e.kind === 'sectionHeader' ? `セクション：${escapeHtml(e.sectionTitle || '')}` : escapeHtml(meta ? meta.title : e.itemId)}</span>
-              ${canHalf ? `<button type="button" onclick="toggleQuickMenuEntryHalfWidthWeb('${escapeHtml(e.id)}')" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold" style="${e.isHalfWidth ? 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);' : 'background:var(--bg-surface); color:var(--text-secondary);'}">${e.isHalfWidth ? '2列' : '1列'}</button>` : ''}
-              <button type="button" onclick="removeQuickMenuEntryWeb('${escapeHtml(e.id)}')" class="w-5 h-5 rounded-full font-bold text-[12px] flex items-center justify-center" style="background:rgba(255,59,48,0.12); color:var(--ios-red);">−</button>
+            const isSelecting = !isSearching && qmSelectedMoveIds.size > 0;
+            const isSel = qmSelectedMoveIds.has(e.id);
+            const isRecent = qmRecentlyMovedIds.has(e.id);
+            return `<div data-qm-entry-id="${escapeHtml(e.id)}" ${(isSearching || isSelecting) ? '' : `draggable="true" ondragstart="onQmDragStart(event,${idx})" ondragover="onQmDragOver(event)" ondrop="onQmDrop(event,${idx})"`} class="flex items-center gap-2 px-2.5 py-2 rounded-[9px] surface-secondary ${(isSearching || isSelecting) ? '' : 'cursor-grab active:cursor-grabbing'}" style="${isSel ? 'background:rgba(0,122,255,0.10); outline: 1.5px solid var(--ios-blue);' : (isRecent ? 'outline: 2px solid var(--ios-blue);' : '')}">
+              ${isSearching ? '' : `<button type="button" onclick="event.stopPropagation();toggleQmSelectForMoveWeb('${escapeHtml(e.id)}')" class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition" style="${isSel ? 'background:var(--ios-blue); color:#fff;' : 'border:1.5px solid var(--text-tertiary); color:transparent;'}" title="${isSel ? '選択解除' : '移動する項目として選択'}"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>`}
+              ${isSelecting ? '' : '<span class="text-sec text-[12px]">☰</span>'}
+              <span class="flex-1 truncate font-semibold text-[12.5px] ${e.kind === 'sectionHeader' ? 'text-sec' : ''}" style="${isSel ? 'color:var(--ios-blue);' : ''}">${e.kind === 'sectionHeader' ? `セクション：${escapeHtml(e.sectionTitle || '')}` : escapeHtml(meta ? meta.title : e.itemId)}</span>
+              ${isSelecting
+                ? (isSel
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold text-white" style="background:var(--ios-blue);">移動中</span>`
+                    : `<button type="button" onclick="event.stopPropagation();moveSelectedQuickMenuEntriesWeb('before','${escapeHtml(e.id)}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold hover:opacity-85 shrink-0" style="background:rgba(0,122,255,0.14); color:var(--ios-blue);">ここへ移動</button>`)
+                : `${canHalf ? `<button type="button" onclick="toggleQuickMenuEntryHalfWidthWeb('${escapeHtml(e.id)}')" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold" style="${e.isHalfWidth ? 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);' : 'background:var(--bg-surface); color:var(--text-secondary);'}">${e.isHalfWidth ? '2列' : '1列'}</button>` : ''}
+                   <button type="button" onclick="removeQuickMenuEntryWeb('${escapeHtml(e.id)}')" class="w-5 h-5 rounded-full font-bold text-[12px] flex items-center justify-center" style="background:rgba(255,59,48,0.12); color:var(--ios-red);">−</button>`}
             </div>`;
           }).join('')}
         </div>` : ''}
