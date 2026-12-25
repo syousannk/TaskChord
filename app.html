@@ -9213,7 +9213,7 @@
         </div>` : ''}
         ${(!isSearching || filteredEntries.length > 0) ? `
         <div class="surface rounded-[14px] p-3 space-y-1.5">
-          <div class="text-[11px] font-bold text-sec mb-1">表示中のメニュー${isSearching ? '' : (isSelectingAny ? '（入れたい位置の ↓ アイコン、又は画面下の先頭・末尾をタップ）' : '（○タップで複数選択移動・ドラッグで並べ替え）')}</div>
+          <div class="text-[11px] font-bold text-sec mb-1">表示中のメニュー${isSearching ? '' : (isSelectingAny ? '（入れたい位置の ← アイコン、又は画面下の先頭・末尾をタップ）' : '（○タップで複数選択移動・ドラッグで並べ替え）')}</div>
           ${filteredEntries.map(({ e, idx }, arrPos) => {
             const meta = e.kind === 'item' ? QUICK_MENU_CATALOG.find(c => c.id === e.itemId) : null;
             const canHalf = !!(meta && meta.supportsHalfWidth);
@@ -9230,7 +9230,7 @@
                 ? (isSel ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold text-white" style="background:var(--ios-blue);">移動中</span>` : '')
                 : `${canHalf ? `<button type="button" onclick="toggleQuickMenuEntryHalfWidthWeb('${escapeHtml(e.id)}')" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold" style="${e.isHalfWidth ? 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);' : 'background:var(--bg-surface); color:var(--text-secondary);'}">${e.isHalfWidth ? '2列' : '1列'}</button>` : ''}
                    <button type="button" onclick="removeQuickMenuEntryWeb('${escapeHtml(e.id)}')" class="w-5 h-5 rounded-full font-bold text-[12px] flex items-center justify-center" style="background:rgba(255,59,48,0.12); color:var(--ios-red);">−</button>`}
-            </div>${showInsertSlot ? `<div class="relative h-0 flex items-center justify-center z-10"><button type="button" onclick="event.stopPropagation();moveSelectedQuickMenuEntriesWeb('after','${escapeHtml(e.id)}')" class="w-5 h-5 rounded-full flex items-center justify-center hover:scale-110 transition shadow-sm" style="background:var(--bg-surface); color:var(--ios-blue);" title="この位置へ移動" aria-label="この位置へ移動"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 10.7-3 3a1 1 0 0 1-1.4 0l-3-3a1 1 0 1 1 1.4-1.4l1.3 1.3V8a1 1 0 0 1 2 0v4.6l1.3-1.3a1 1 0 1 1 1.4 1.4Z"/></svg></button></div>` : ''}`;
+            </div>${showInsertSlot ? `<div class="relative h-0 flex items-center z-10"><button type="button" onclick="event.stopPropagation();moveSelectedQuickMenuEntriesWeb('after','${escapeHtml(e.id)}')" class="w-full h-5 flex items-center gap-1 hover:opacity-80" title="この位置へ移動" aria-label="この位置へ移動"><span class="flex-1 h-[1.5px] rounded-full" style="background:rgba(0,122,255,0.35);"></span><span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 shadow-sm" style="background:var(--bg-surface); color:var(--ios-blue);"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3 11h-4.6l1.3 1.3a1 1 0 1 1-1.4 1.4l-3-3a1 1 0 0 1 0-1.4l3-3a1 1 0 1 1 1.4 1.4L10.4 11H15a1 1 0 0 1 0 2Z"/></svg></span></button></div>` : ''}`;
           }).join('')}
         </div>` : ''}
         ${isSelectingAny ? `
