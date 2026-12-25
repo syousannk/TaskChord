@@ -7738,12 +7738,18 @@
     }
     function jumpToSettingsSection(idx) {
       toggleSettingsToc(false);
+      const card = document.getElementById('modal-settings-card');
       const wrap = document.getElementById('settings-sections-wrap');
-      if (!wrap) return;
+      if (!card || !wrap) return;
       const sections = Array.from(wrap.children).filter(el => el.id !== 'settings-search-empty' && el.querySelector('.ios-section-title'));
       const target = sections[idx];
       if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const stickyHeader = card.querySelector('.sticky');
+        const headerH = stickyHeader ? stickyHeader.offsetHeight : 48;
+        const cardRect = card.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const nextTop = card.scrollTop + (targetRect.top - cardRect.top) - headerH - 12;
+        card.scrollTo({ top: Math.max(0, nextTop), behavior: 'smooth' });
       }
     }
     function toggleSettingsSearch(forceState) {
