@@ -1535,11 +1535,17 @@
           <!-- メール＋パスワードフォーム（ログイン専用） -->
           <form onsubmit="event.preventDefault(); window.TodoFirebase?.submitEmailAuth();" class="space-y-3">
             <div class="ios-group">
-              <div class="ios-row">
-                <input id="fb-auth-email" type="email" required autocomplete="email" placeholder="メールアドレス" class="w-full bg-transparent text-[14px] outline-none" />
+              <div class="ios-row gap-1.5">
+                <input id="fb-auth-email" type="email" required autocomplete="email" placeholder="メールアドレス" oninput="syncInputClearBtn('fb-auth-email','fb-auth-email-clear')" class="flex-1 bg-transparent text-[14px] outline-none" />
+                <button id="fb-auth-email-clear" type="button" onclick="clearInputField('fb-auth-email','fb-auth-email-clear')" class="hidden text-tert p-1" aria-label="メールアドレスをクリア">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 12.3a1 1 0 0 1-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 0 1-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 0 1 1.4-1.4l2.3 2.3 2.3-2.3a1 1 0 0 1 1.4 1.4L13.4 12Z"/></svg>
+                </button>
               </div>
-              <div class="ios-row">
-                <input id="fb-auth-password" type="password" required autocomplete="current-password" placeholder="パスワード（6文字以上）" class="w-full bg-transparent text-[14px] outline-none" />
+              <div class="ios-row gap-1.5">
+                <input id="fb-auth-password" type="password" required autocomplete="current-password" placeholder="パスワード（6文字以上）" oninput="syncInputClearBtn('fb-auth-password','fb-auth-password-clear')" class="flex-1 bg-transparent text-[14px] outline-none" />
+                <button id="fb-auth-password-clear" type="button" onclick="clearInputField('fb-auth-password','fb-auth-password-clear')" class="hidden text-tert p-1" aria-label="パスワードをクリア">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 12.3a1 1 0 0 1-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 0 1-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 0 1 1.4-1.4l2.3 2.3 2.3-2.3a1 1 0 0 1 1.4 1.4L13.4 12Z"/></svg>
+                </button>
                 <button type="button" onclick="window.TodoFirebase?.togglePasswordVisibility('fb-auth-password', this)" class="text-tert p-1" aria-label="パスワード表示切替">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
@@ -1659,11 +1665,21 @@
       <div class="p-4 space-y-3">
         <div class="space-y-1.5">
           <label class="text-[11.5px] font-semibold text-sec">表示文字列</label>
-          <input id="memo-link-text" type="text" placeholder="空欄の場合はURLを表示" class="w-full px-3 py-2 rounded-[10px] surface hairline text-[13px] outline-none" />
+          <div class="flex items-center gap-1.5 px-3 py-2 rounded-[10px] surface hairline">
+            <input id="memo-link-text" type="text" placeholder="空欄の場合はURLをそのまま表示" oninput="syncInputClearBtn('memo-link-text','memo-link-text-clear')" class="flex-1 bg-transparent text-[13px] outline-none" />
+            <button id="memo-link-text-clear" type="button" onclick="clearInputField('memo-link-text','memo-link-text-clear')" class="hidden text-tert p-0.5" aria-label="表示文字列をクリア">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 12.3a1 1 0 0 1-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 0 1-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 0 1 1.4-1.4l2.3 2.3 2.3-2.3a1 1 0 0 1 1.4 1.4L13.4 12Z"/></svg>
+            </button>
+          </div>
         </div>
         <div class="space-y-1.5">
-          <label class="text-[11.5px] font-semibold text-sec">URL</label>
-          <input id="memo-link-url" type="url" placeholder="https://example.com" class="w-full px-3 py-2 rounded-[10px] surface hairline text-[13px] outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();applyMemoLinkModal();}" />
+          <label class="text-[11.5px] font-semibold text-sec">リンク先URL</label>
+          <div class="flex items-center gap-1.5 px-3 py-2 rounded-[10px] surface hairline">
+            <input id="memo-link-url" type="url" placeholder="https://example.com" oninput="syncInputClearBtn('memo-link-url','memo-link-url-clear')" class="flex-1 bg-transparent text-[13px] outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();applyMemoLinkModal();}" />
+            <button id="memo-link-url-clear" type="button" onclick="clearInputField('memo-link-url','memo-link-url-clear')" class="hidden text-tert p-0.5" aria-label="URLをクリア">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 12.3a1 1 0 0 1-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 0 1-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 0 1 1.4-1.4l2.3 2.3 2.3-2.3a1 1 0 0 1 1.4 1.4L13.4 12Z"/></svg>
+            </button>
+          </div>
         </div>
         <div id="memo-link-err" class="hidden text-[11.5px] font-medium" style="color: var(--ios-red);"></div>
         <div id="memo-link-existing-actions" class="hidden flex items-center gap-2 pt-1">
@@ -6188,6 +6204,21 @@
       syncRichMemoToolbar(editorId);
     }
 
+    function syncInputClearBtn(inputId, btnId) {
+      const inp = document.getElementById(inputId);
+      const btn = document.getElementById(btnId);
+      if (!inp || !btn) return;
+      btn.classList.toggle('hidden', !inp.value);
+    }
+    function clearInputField(inputId, btnId) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      inp.value = '';
+      syncInputClearBtn(inputId, btnId);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.focus();
+    }
+
     let memoLinkEditCtx = null;
     function openMemoLinkModal(editorId) {
       const editorEl = document.getElementById(editorId);
@@ -6217,6 +6248,8 @@
       const actionsEl = document.getElementById('memo-link-existing-actions');
       if (textInput) textInput.value = initialText;
       if (urlInput) urlInput.value = initialUrl;
+      syncInputClearBtn('memo-link-text', 'memo-link-text-clear');
+      syncInputClearBtn('memo-link-url', 'memo-link-url-clear');
       if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
       if (actionsEl) actionsEl.classList.toggle('hidden', !existingAnchor);
       document.getElementById('modal-memo-link')?.classList.remove('hidden');
