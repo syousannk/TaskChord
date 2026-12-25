@@ -665,7 +665,7 @@
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
               </button>
             </div>
-            <div id="detail-memo-input" contenteditable="true" data-placeholder="メモを入力..." onkeyup="handleRichMemoKeyup(event,'detail-memo-input')" onmouseup="syncRichMemoToolbar('detail-memo-input')" onfocus="syncRichMemoToolbar('detail-memo-input')" onblur="autoLinkRichMemoEditor('detail-memo-input')" onpaste="setTimeout(() => autoLinkRichMemoEditor('detail-memo-input'), 0)" onclick="handleRichMemoClick(event,'detail-memo-input')" class="rich-memo-editor thin-scroll"></div>
+            <div id="detail-memo-input" contenteditable="true" data-placeholder="メモを入力..." onkeyup="handleRichMemoKeyup(event,'detail-memo-input')" onmouseup="syncRichMemoToolbar('detail-memo-input')" onfocus="syncRichMemoToolbar('detail-memo-input')" onblur="autoLinkRichMemoEditor('detail-memo-input')" onpaste="handleRichMemoPaste(event,'detail-memo-input')" onclick="handleRichMemoClick(event,'detail-memo-input')" class="rich-memo-editor thin-scroll"></div>
           </div>
           <!-- 添付ファイルカード -->
           <div id="sched-detail-att-card" class="surface rounded-[14px] p-3 space-y-2">
@@ -1476,7 +1476,7 @@
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
             </button>
           </div>
-          <div id="task-memo-input" contenteditable="true" data-placeholder="タスクのメモを入力..." onkeyup="handleRichMemoKeyup(event,'task-memo-input')" onmouseup="syncRichMemoToolbar('task-memo-input')" onfocus="syncRichMemoToolbar('task-memo-input')" onblur="autoLinkRichMemoEditor('task-memo-input')" onpaste="setTimeout(() => autoLinkRichMemoEditor('task-memo-input'), 0)" onclick="handleRichMemoClick(event,'task-memo-input')" class="rich-memo-editor thin-scroll" style="min-height: 150px;"></div>
+          <div id="task-memo-input" contenteditable="true" data-placeholder="タスクのメモを入力..." onkeyup="handleRichMemoKeyup(event,'task-memo-input')" onmouseup="syncRichMemoToolbar('task-memo-input')" onfocus="syncRichMemoToolbar('task-memo-input')" onblur="autoLinkRichMemoEditor('task-memo-input')" onpaste="handleRichMemoPaste(event,'task-memo-input')" onclick="handleRichMemoClick(event,'task-memo-input')" class="rich-memo-editor thin-scroll" style="min-height: 150px;"></div>
         </div>
       </div>
       <div class="px-4 py-3 surface hairline-t flex items-center gap-2 shrink-0">
@@ -1645,7 +1645,7 @@
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
           </button>
         </div>
-        <div id="draft-memo-textarea" contenteditable="true" data-placeholder="タスクのメモを入力..." onkeyup="handleRichMemoKeyup(event,'draft-memo-textarea')" onmouseup="syncRichMemoToolbar('draft-memo-textarea')" onfocus="syncRichMemoToolbar('draft-memo-textarea')" onblur="autoLinkRichMemoEditor('draft-memo-textarea')" onpaste="setTimeout(() => autoLinkRichMemoEditor('draft-memo-textarea'), 0)" onclick="handleRichMemoClick(event,'draft-memo-textarea')" class="rich-memo-editor surface hairline thin-scroll" style="min-height: 150px;"></div>
+        <div id="draft-memo-textarea" contenteditable="true" data-placeholder="タスクのメモを入力..." onkeyup="handleRichMemoKeyup(event,'draft-memo-textarea')" onmouseup="syncRichMemoToolbar('draft-memo-textarea')" onfocus="syncRichMemoToolbar('draft-memo-textarea')" onblur="autoLinkRichMemoEditor('draft-memo-textarea')" onpaste="handleRichMemoPaste(event,'draft-memo-textarea')" onclick="handleRichMemoClick(event,'draft-memo-textarea')" class="rich-memo-editor surface hairline thin-scroll" style="min-height: 150px;"></div>
         <div class="flex items-center justify-between gap-2 pt-0.5">
           <button type="button" onclick="clearDraftMemoModal()" class="px-3.5 py-2 rounded-[10px] text-[13px] font-semibold" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">クリア</button>
           <button type="button" onclick="saveDraftMemoModal()" class="px-5 py-2 rounded-[10px] text-[13px] font-semibold" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">完了</button>
@@ -6185,6 +6185,22 @@
       });
       if (changed) syncRichMemoToolbar(editorId);
     }
+    function handleRichMemoPaste(e, editorId) {
+      if (!e || !e.clipboardData) {
+        setTimeout(() => autoLinkRichMemoEditor(editorId), 0);
+        return;
+      }
+      const raw = e.clipboardData.getData('text/plain');
+      if (typeof raw === 'string') {
+        e.preventDefault();
+        let cleaned = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        const trimmed = cleaned.trim();
+        if (normalizeMemoHttpUrl(trimmed, false)) cleaned = trimmed;
+        document.execCommand('insertText', false, cleaned);
+        autoLinkRichMemoEditor(editorId);
+        syncRichMemoToolbar(editorId);
+      }
+    }
     function handleRichMemoKeyup(e, editorId) {
       if (e && !e.isComposing && (e.key === ' ' || e.key === 'Enter' || e.key === 'Tab')) {
         autoLinkRichMemoEditor(editorId);
@@ -8843,8 +8859,12 @@
         const remItems = list.filter(e => !moveSet.has(e.id));
         if (mode === 'top') return [...selItems, ...remItems];
         if (mode === 'bottom') return [...remItems, ...selItems];
-        const insIdx = remItems.findIndex(e => e.id === targetId);
-        if (insIdx < 0) return null;
+        const anchorOrigIdx = list.findIndex(e => e.id === targetId);
+        if (anchorOrigIdx < 0) return null;
+        let insIdx = 0;
+        for (let i = 0; i <= anchorOrigIdx; i++) {
+          if (!moveSet.has(list[i].id)) insIdx++;
+        }
         remItems.splice(insIdx, 0, ...selItems);
         return remItems;
       }, msg);
@@ -8932,36 +8952,36 @@
         </div>` : ''}
         ${(!isSearching || filteredEntries.length > 0) ? `
         <div class="surface rounded-[14px] p-3 space-y-1.5">
-          <div class="text-[11px] font-bold text-sec mb-1">表示中のメニュー${isSearching ? '' : (qmSelectedMoveIds.size > 0 ? '（移動先の「ここへ移動」又は先頭・末尾をタップ）' : '（○タップで複数選択移動・ドラッグで並べ替え）')}</div>
-          ${(!isSearching && qmSelectedMoveIds.size > 0) ? `
-          <div class="sticky top-0 z-10 surface rounded-[11px] p-2.5 space-y-2 hairline shadow-sm mb-2">
-            <div class="flex items-center justify-between text-[12px]">
-              <span class="font-bold">${qmSelectedMoveIds.size}件を選択中</span>
-              <button type="button" onclick="clearQmMoveSelectionWeb()" class="text-[11.5px] font-semibold text-sec hover:opacity-75">選択解除</button>
-            </div>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button type="button" onclick="moveSelectedQuickMenuEntriesWeb('top')" class="h-8 rounded-[8px] text-[12px] font-bold hover:opacity-85" style="background:rgba(0,122,255,0.12); color:var(--ios-blue);">↑ 一番上へ</button>
-              <button type="button" onclick="moveSelectedQuickMenuEntriesWeb('bottom')" class="h-8 rounded-[8px] text-[12px] font-bold hover:opacity-85" style="background:rgba(0,122,255,0.12); color:var(--ios-blue);">↓ 一番下へ</button>
-            </div>
-          </div>` : ''}
-          ${filteredEntries.map(({ e, idx }) => {
+          <div class="text-[11px] font-bold text-sec mb-1">表示中のメニュー${isSearching ? '' : (qmSelectedMoveIds.size > 0 ? '（入れたい位置の ↓ アイコン、又は画面下の先頭・末尾をタップ）' : '（○タップで複数選択移動・ドラッグで並べ替え）')}</div>
+          ${filteredEntries.map(({ e, idx }, arrPos) => {
             const meta = e.kind === 'item' ? QUICK_MENU_CATALOG.find(c => c.id === e.itemId) : null;
             const canHalf = !!(meta && meta.supportsHalfWidth);
             const isSelecting = !isSearching && qmSelectedMoveIds.size > 0;
             const isSel = qmSelectedMoveIds.has(e.id);
             const isRecent = qmRecentlyMovedIds.has(e.id);
+            const nextItem = arrPos < filteredEntries.length - 1 ? filteredEntries[arrPos + 1].e : null;
+            const showInsertSlot = isSelecting && nextItem && !(isSel && qmSelectedMoveIds.has(nextItem.id));
             return `<div data-qm-entry-id="${escapeHtml(e.id)}" ${(isSearching || isSelecting) ? '' : `draggable="true" ondragstart="onQmDragStart(event,${idx})" ondragover="onQmDragOver(event)" ondrop="onQmDrop(event,${idx})"`} class="flex items-center gap-2 px-2.5 py-2 rounded-[9px] surface-secondary ${(isSearching || isSelecting) ? '' : 'cursor-grab active:cursor-grabbing'}" style="${isSel ? 'background:rgba(0,122,255,0.10); outline: 1.5px solid var(--ios-blue);' : (isRecent ? 'outline: 2px solid var(--ios-blue);' : '')}">
               ${isSearching ? '' : `<button type="button" onclick="event.stopPropagation();toggleQmSelectForMoveWeb('${escapeHtml(e.id)}')" class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition" style="${isSel ? 'background:var(--ios-blue); color:#fff;' : 'border:1.5px solid var(--text-tertiary); color:transparent;'}" title="${isSel ? '選択解除' : '移動する項目として選択'}"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>`}
               ${isSelecting ? '' : '<span class="text-sec text-[12px]">☰</span>'}
               <span class="flex-1 truncate font-semibold text-[12.5px] ${e.kind === 'sectionHeader' ? 'text-sec' : ''}" style="${isSel ? 'color:var(--ios-blue);' : ''}">${e.kind === 'sectionHeader' ? `セクション：${escapeHtml(e.sectionTitle || '')}` : escapeHtml(meta ? meta.title : e.itemId)}</span>
               ${isSelecting
-                ? (isSel
-                    ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold text-white" style="background:var(--ios-blue);">移動中</span>`
-                    : `<button type="button" onclick="event.stopPropagation();moveSelectedQuickMenuEntriesWeb('before','${escapeHtml(e.id)}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold hover:opacity-85 shrink-0" style="background:rgba(0,122,255,0.14); color:var(--ios-blue);">ここへ移動</button>`)
+                ? (isSel ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold text-white" style="background:var(--ios-blue);">移動中</span>` : '')
                 : `${canHalf ? `<button type="button" onclick="toggleQuickMenuEntryHalfWidthWeb('${escapeHtml(e.id)}')" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold" style="${e.isHalfWidth ? 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);' : 'background:var(--bg-surface); color:var(--text-secondary);'}">${e.isHalfWidth ? '2列' : '1列'}</button>` : ''}
                    <button type="button" onclick="removeQuickMenuEntryWeb('${escapeHtml(e.id)}')" class="w-5 h-5 rounded-full font-bold text-[12px] flex items-center justify-center" style="background:rgba(255,59,48,0.12); color:var(--ios-red);">−</button>`}
-            </div>`;
+            </div>${showInsertSlot ? `<button type="button" onclick="event.stopPropagation();moveSelectedQuickMenuEntriesWeb('after','${escapeHtml(e.id)}')" class="w-full py-0.5 flex items-center gap-2 hover:opacity-80" title="この位置へ移動" aria-label="この位置へ移動"><span class="flex-1 h-[1.5px] rounded-full" style="background:rgba(0,122,255,0.32);"></span><svg class="w-4 h-4 shrink-0" style="color:var(--ios-blue);" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm3.7 10.7-3 3a1 1 0 0 1-1.4 0l-3-3a1 1 0 1 1 1.4-1.4l1.3 1.3V8a1 1 0 0 1 2 0v4.6l1.3-1.3a1 1 0 1 1 1.4 1.4Z"/></svg><span class="flex-1 h-[1.5px] rounded-full" style="background:rgba(0,122,255,0.32);"></span></button>` : ''}`;
           }).join('')}
+        </div>` : ''}
+        ${(!isSearching && qmSelectedMoveIds.size > 0) ? `
+        <div class="sticky bottom-0 z-10 surface rounded-[14px] p-2.5 space-y-2 hairline shadow-md">
+          <div class="flex items-center justify-between text-[12px]">
+            <span class="font-bold">${qmSelectedMoveIds.size}件を選択中</span>
+            <button type="button" onclick="clearQmMoveSelectionWeb()" class="text-[11.5px] font-semibold text-sec hover:opacity-75">選択解除</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" onclick="moveSelectedQuickMenuEntriesWeb('top')" class="h-9 rounded-[9px] text-[12.5px] font-bold hover:opacity-85" style="background:rgba(0,122,255,0.12); color:var(--ios-blue);">↑ 一番上へ</button>
+            <button type="button" onclick="moveSelectedQuickMenuEntriesWeb('bottom')" class="h-9 rounded-[9px] text-[12.5px] font-bold hover:opacity-85" style="background:rgba(0,122,255,0.12); color:var(--ios-blue);">↓ 一番下へ</button>
+          </div>
         </div>` : ''}
         ${!isSearching ? `
         <div class="surface rounded-[14px] p-3 space-y-2">
