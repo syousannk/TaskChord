@@ -6220,28 +6220,20 @@
     }
 
     let memoLinkEditCtx = null;
-    function openMemoLinkModal(editorId) {
-      const editorEl = document.getElementById(editorId);
-      if (!editorEl) return;
-      editorEl.focus();
-      const sel = window.getSelection();
-      const existingAnchor = getActiveAnchorInEditor(editorEl);
-      let savedRange = null;
-      if (sel && sel.rangeCount > 0 && editorEl.contains(sel.getRangeAt(0).commonAncestorContainer)) {
-        savedRange = sel.getRangeAt(0).cloneRange();
-      }
+    let memoLinkPickerCtx = null;
+    function openMemoLinkEditorDirect(editorId, targetAnchor, savedRange) {
       let initialText = '';
       let initialUrl = '';
-      if (existingAnchor) {
-        initialText = existingAnchor.textContent || '';
-        initialUrl = existingAnchor.getAttribute('href') || '';
+      if (targetAnchor) {
+        initialText = targetAnchor.textContent || '';
+        initialUrl = targetAnchor.getAttribute('href') || '';
       } else if (savedRange && !savedRange.collapsed) {
         initialText = savedRange.toString();
         initialUrl = normalizeMemoHttpUrl(initialText, false);
       }
-      memoLinkEditCtx = { editorId, anchorEl: existingAnchor, range: savedRange };
+      memoLinkEditCtx = { editorId, anchorEl: targetAnchor, range: savedRange };
       const titleEl = document.getElementById('memo-link-modal-title');
-      if (titleEl) titleEl.textContent = existingAnchor ? 'リンクを編集' : 'リンクを追加';
+      if (titleEl) titleEl.textContent = targetAnchor ? 'リンクを編集' : 'リンクを追加';
       const textInput = document.getElementById('memo-link-text');
       const urlInput = document.getElementById('memo-link-url');
       const errEl = document.getElementById('memo-link-err');
@@ -6251,9 +6243,86 @@
       syncInputClearBtn('memo-link-text', 'memo-link-text-clear');
       syncInputClearBtn('memo-link-url', 'memo-link-url-clear');
       if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
-      if (actionsEl) actionsEl.classList.toggle('hidden', !existingAnchor);
+      if (actionsEl) actionsEl.classList.toggle('hidden', !targetAnchor);
       document.getElementById('modal-memo-link')?.classList.remove('hidden');
-      setTimeout(() => (existingAnchor ? textInput : urlInput)?.focus(), 40);
+      setTimeout(() => (targetAnchor ? textInput : urlInput)?.focus(), 40);
+    }
+    function closeMemoLinkPickerModal() {
+      memoLinkPickerCtx = null;
+      document.getElementById('modal-memo-link-picker')?.classList.add('hidden');
+    }
+    function pickMemoLinkToEdit(idx) {
+      if (!memoLinkPickerCtx) return;
+      const { editorId, anchors, savedRange } = memoLinkPickerCtx;
+      closeMemoLinkPickerModal();
+      if (idx === -1) {
+        openMemoLinkEditorDirect(editorId, null, savedRange);
+      } else if (anchors[idx]) {
+        openMemoLinkEditorDirect(editorId, anchors[idx], savedRange);
+      }
+    }
+    function openMemoLinkModal(editorId) {
+      const editorEl = document.getElementById(editorId);
+      if (!editorEl) return;
+      autoLinkRichMemoEditor(editorId);
+      editorEl.focus();
+      const sel = window.getSelection();
+      const existingAnchor = getActiveAnchorInEditor(editorEl);
+      let savedRange = null;
+      if (sel && sel.rangeCount > 0 && editorEl.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+        savedRange = sel.getRangeAt(0).cloneRange();
+      }
+      // テキストを選択中でリンク上でない場合は、その選択範囲に新規リンクを追加
+      if (!existingAnchor && savedRange && !savedRange.collapsed) {
+        openMemoLinkEditorDirect(editorId, null, savedRange);
+        return;
+      }
+      const anchors = Array.from(editorEl.querySelectorAll('a')).filter(a => !!normalizeMemoHttpUrl(a.getAttribute('href') || '', false));
+      if (anchors.length === 0) {
+        openMemoLinkEditorDirect(editorId, null, savedRange);
+        return;
+      }
+      if (anchors.length === 1) {
+        openMemoLinkEditorDirect(editorId, anchors[0], savedRange);
+        return;
+      }
+      // 複数URLがある場合は編集するリンクを選択するメニューを表示
+      memoLinkPickerCtx = { editorId, anchors, savedRange };
+      let picker = document.getElementById('modal-memo-link-picker');
+      if (!picker) {
+        picker = document.createElement('div');
+        picker.id = 'modal-memo-link-picker';
+        picker.className = 'fixed inset-0 z-[70] bg-black/50 flex items-center justify-center p-3';
+        picker.onclick = closeMemoLinkPickerModal;
+        document.body.appendChild(picker);
+      }
+      const rowsHtml = anchors.map((a, idx) => {
+        const href = a.getAttribute('href') || '';
+        const text = (a.textContent || '').trim() || href;
+        return `<button type="button" onclick="pickMemoLinkToEdit(${idx})" class="w-full text-left px-3 py-2.5 rounded-[11px] surface hover:opacity-85 flex items-center gap-2.5 hairline">
+          <svg class="w-4 h-4 shrink-0" style="color:var(--ios-blue);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <div class="min-w-0 flex-1">
+            <div class="text-[13px] font-semibold truncate">${escapeHtml(text)}</div>
+            ${text !== href ? `<div class="text-[11px] text-sec truncate">${escapeHtml(href)}</div>` : ''}
+          </div>
+          <span class="text-tert text-[13px]">›</span>
+        </button>`;
+      }).join('');
+      picker.innerHTML = `
+        <div class="surface-grouped rounded-[18px] hairline w-[94vw] max-w-[400px] max-h-[80vh] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
+          <div class="px-4 h-12 surface hairline-b flex items-center justify-between shrink-0">
+            <span class="min-w-[44px]"></span>
+            <span class="font-semibold text-[14.5px]">編集するリンクを選択</span>
+            <button type="button" onclick="closeMemoLinkPickerModal()" class="min-w-[44px] text-right text-[13px] font-semibold" style="color:var(--ios-blue);">閉じる</button>
+          </div>
+          <div class="p-3.5 space-y-2 overflow-y-auto thin-scroll">
+            <div class="text-[11px] font-semibold text-sec px-1">メモ内のリンク（${anchors.length}件）</div>
+            ${rowsHtml}
+            <button type="button" onclick="pickMemoLinkToEdit(-1)" class="w-full py-2.5 rounded-[11px] surface hairline text-[13px] font-semibold mt-1" style="color:var(--ios-blue);">＋ 新しいリンクを追加</button>
+          </div>
+        </div>
+      `;
+      picker.classList.remove('hidden');
     }
     function closeMemoLinkModal() {
       memoLinkEditCtx = null;
