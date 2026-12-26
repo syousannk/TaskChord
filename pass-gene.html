@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>パスワード作成ツール</title>
+
+  <!-- ファビコン（ヘッダー左上のアイコンと同一デザイン） -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171717'/%3E%3Cg transform='translate(6,6) scale(0.8333)' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z'/%3E%3Ccircle cx='16.5' cy='7.5' r='.5' fill='%23ffffff'/%3E%3C/g%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter, Noto Sans JP, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* カスタムレンジスライダー（モノクロデザイン） */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #e5e5e5;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 9999px;
+      background: #171717;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      margin-top: -7px;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #e5e5e5;
+    }
+    input[type="range"]::-moz-range-thumb {
+      height: 20px;
+      width: 20px;
+      border-radius: 9999px;
+      background: #171717;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s ease;
+    }
+
+    /* スクロールバーの最小化（パスワード一覧用） */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #d4d4d4;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #a3a3a3;
+    }
+
+    /* トーストアニメーション */
+    @keyframes slideUpFade {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 12px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+    .toast-enter {
+      animation: slideUpFade 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-neutral-50 text-neutral-900 font-sans antialiased min-h-screen flex flex-col selection:bg-neutral-900 selection:text-white">
+
+  <!-- ヘッダー -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-neutral-200">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-neutral-900 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="key-round" class="w-5 h-5"></i>
+        </div>
+        <h1 class="text-base sm:text-lg font-bold tracking-tight text-neutral-900 leading-tight whitespace-nowrap">パスワード作成</h1>
+      </div>
+
+      <!-- プライバシーバッジ（サーバー送信なしを明示） -->
+      <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-neutral-100 border border-neutral-200 text-xs font-medium text-neutral-700" title="生成されたパスワードはブラウザ内のみで完結し、外部サーバーには一切送信されません。">
+        <i data-lucide="shield-check" class="w-4 h-4 text-neutral-900"></i>
+        <span>サーバー送信なし</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 生成結果セクション（モバイルでは上部、PCでは右側） -->
+      <section class="lg:col-span-5 lg:order-2 space-y-4">
+        <div class="bg-white rounded-2xl border border-neutral-200 shadow-sm overflow-hidden">
+          <!-- カードヘッダー -->
+          <div class="px-4 py-3.5 border-b border-neutral-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 shrink-0">
+              <h2 class="text-sm font-semibold text-neutral-900 whitespace-nowrap">生成されたパスワード</h2>
+              <span id="badge-count" class="px-2 py-0.5 text-xs font-mono font-medium bg-neutral-100 text-neutral-700 rounded-md whitespace-nowrap">1件</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                id="btn-copy-all"
+                type="button"
+                class="hidden items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-neutral-100 text-neutral-800 hover:bg-neutral-200 active:scale-95 transition-all whitespace-nowrap shrink-0"
+                title="すべてのパスワードをコピー"
+              >
+                <i data-lucide="copy-check" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>すべてコピー</span>
+              </button>
+              <button
+                id="btn-regenerate"
+                type="button"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 text-white hover:bg-neutral-800 active:scale-95 transition-all shadow-sm whitespace-nowrap shrink-0"
+              >
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>再生成</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- パスワード一覧コンテナ（全件表示） -->
+          <div id="password-list" class="p-4 space-y-2.5">
+            <!-- JSによって動的に生成されます -->
+          </div>
+
+          <!-- 強度インジケーター（フッター） -->
+          <div class="px-5 py-3.5 bg-neutral-50 border-t border-neutral-100">
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="text-neutral-500 flex items-center gap-1.5">
+                <i data-lucide="lock" class="w-3.5 h-3.5 text-neutral-700"></i>
+                <span>推定強度</span>
+              </span>
+              <div class="flex items-center gap-2">
+                <span id="entropy-bits" class="font-mono text-[11px] text-neutral-500">0 bits</span>
+                <span id="strength-label" class="font-semibold text-neutral-900">-</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 h-1.5">
+              <div id="strength-bar-1" class="rounded-full bg-neutral-200 transition-colors duration-200"></div>
+              <div id="strength-bar-2" class="rounded-full bg-neutral-200 transition-colors duration-200"></div>
+              <div id="strength-bar-3" class="rounded-full bg-neutral-200 transition-colors duration-200"></div>
+              <div id="strength-bar-4" class="rounded-full bg-neutral-200 transition-colors duration-200"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- クライアントサイド説明カード（PC向け補足） -->
+        <div class="hidden lg:flex items-start gap-3 p-4 rounded-2xl bg-neutral-100/70 border border-neutral-200/80 text-xs text-neutral-600 leading-relaxed">
+          <i data-lucide="info" class="w-4 h-4 text-neutral-700 shrink-0 mt-0.5"></i>
+          <p>
+            ブラウザ標準の <code class="font-mono text-neutral-800 bg-neutral-200/70 px-1 py-0.5 rounded">crypto.getRandomValues()</code> を使用して安全に生成しています。通信は一切行われないため、オフライン環境でも安心してご利用いただけます。
+          </p>
+        </div>
+      </section>
+
+      <!-- 詳細設定セクション（モバイルでは下部、PCでは左側） -->
+      <section class="lg:col-span-7 lg:order-1 space-y-5">
+
+        <!-- バリデーション警告メッセージ（インライン） -->
+        <div id="validation-banner" class="hidden items-center gap-2.5 p-3.5 rounded-xl bg-neutral-900 text-white text-xs sm:text-sm shadow-sm">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span id="validation-message">英字・数字・記号のうち、少なくとも1つ以上を有効にしてください。</span>
+        </div>
+
+        <!-- 文字数 & 作成数カード -->
+        <div class="bg-white rounded-2xl border border-neutral-200 shadow-sm divide-y divide-neutral-100">
+          <!-- 文字数設定 -->
+          <div class="p-5 space-y-3.5">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <h3 class="text-sm font-semibold text-neutral-900">文字数</h3>
+                <p class="text-xs text-neutral-500 mt-0.5">1〜64文字。ステッパーやスライダーで変更できます。</p>
+              </div>
+              <!-- ステッパー -->
+              <div class="flex items-center rounded-xl border border-neutral-200 bg-neutral-50 overflow-hidden shrink-0">
+                <button
+                  id="btn-length-minus"
+                  type="button"
+                  aria-label="文字数を減らす"
+                  class="w-10 h-10 flex items-center justify-center text-neutral-700 hover:bg-neutral-200/70 active:bg-neutral-200 transition-colors"
+                >
+                  <i data-lucide="minus" class="w-4 h-4"></i>
+                </button>
+                <div class="w-px h-5 bg-neutral-200"></div>
+                <input
+                  id="input-length"
+                  type="number"
+                  min="1"
+                  max="64"
+                  value="20"
+                  aria-label="文字数"
+                  class="w-12 h-10 text-center font-mono text-sm font-semibold bg-transparent text-neutral-900 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                />
+                <div class="w-px h-5 bg-neutral-200"></div>
+                <button
+                  id="btn-length-plus"
+                  type="button"
+                  aria-label="文字数を増やす"
+                  class="w-10 h-10 flex items-center justify-center text-neutral-700 hover:bg-neutral-200/70 active:bg-neutral-200 transition-colors"
+                >
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 pt-1">
+              <span class="text-xs font-mono text-neutral-400 w-5 text-center">1</span>
+              <input id="slider-length" type="range" min="1" max="64" value="20" class="w-full" aria-label="文字数スライダー" />
+              <span class="text-xs font-mono text-neutral-400 w-5 text-center">64</span>
+            </div>
+          </div>
+
+          <!-- 作成数設定 -->
+          <div class="p-5 space-y-3.5">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <h3 class="text-sm font-semibold text-neutral-900">作成する数</h3>
+                <p class="text-xs text-neutral-500 mt-0.5">1〜50個まで一度にまとめて生成できます。</p>
+              </div>
+              <!-- ステッパー -->
+              <div class="flex items-center rounded-xl border border-neutral-200 bg-neutral-50 overflow-hidden shrink-0">
+                <button
+                  id="btn-count-minus"
+                  type="button"
+                  aria-label="作成数を減らす"
+                  class="w-10 h-10 flex items-center justify-center text-neutral-700 hover:bg-neutral-200/70 active:bg-neutral-200 transition-colors"
+                >
+                  <i data-lucide="minus" class="w-4 h-4"></i>
+                </button>
+                <div class="w-px h-5 bg-neutral-200"></div>
+                <input
+                  id="input-count"
+                  type="number"
+                  min="1"
+                  max="50"
+                  value="1"
+                  aria-label="作成する数"
+                  class="w-12 h-10 text-center font-mono text-sm font-semibold bg-transparent text-neutral-900 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                />
+                <div class="w-px h-5 bg-neutral-200"></div>
+                <button
+                  id="btn-count-plus"
+                  type="button"
+                  aria-label="作成数を増やす"
+                  class="w-10 h-10 flex items-center justify-center text-neutral-700 hover:bg-neutral-200/70 active:bg-neutral-200 transition-colors"
+                >
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- 作成数クイック選択 -->
+            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+              <span class="text-xs text-neutral-400 mr-1">クイック選択:</span>
+              <button type="button" data-quick-count="1" class="quick-count-btn px-3 py-1 rounded-lg text-xs font-mono font-medium border transition-colors">1</button>
+              <button type="button" data-quick-count="5" class="quick-count-btn px-3 py-1 rounded-lg text-xs font-mono font-medium border transition-colors">5</button>
+              <button type="button" data-quick-count="10" class="quick-count-btn px-3 py-1 rounded-lg text-xs font-mono font-medium border transition-colors">10</button>
+              <button type="button" data-quick-count="20" class="quick-count-btn px-3 py-1 rounded-lg text-xs font-mono font-medium border transition-colors">20</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 英字と数字カード -->
+        <div class="bg-white rounded-2xl border border-neutral-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-neutral-50/70 border-b border-neutral-100">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-500">英字と数字</h3>
+          </div>
+
+          <div class="divide-y divide-neutral-100">
+            <!-- 小文字 -->
+            <label class="px-5 py-4 flex items-center justify-between cursor-pointer hover:bg-neutral-50/60 transition-colors select-none">
+              <div class="flex items-center gap-2.5">
+                <span class="text-sm font-medium text-neutral-900">小文字</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-neutral-100 text-neutral-600">a-z</span>
+              </div>
+              <div class="relative inline-flex items-center">
+                <input id="toggle-lower" type="checkbox" checked class="sr-only peer" />
+                <div class="w-12 h-7 bg-neutral-200 rounded-full peer peer-checked:bg-neutral-900 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-6 after:w-6 after:shadow-sm after:transition-all peer-checked:after:translate-x-5"></div>
+              </div>
+            </label>
+
+            <!-- 大文字 -->
+            <label class="px-5 py-4 flex items-center justify-between cursor-pointer hover:bg-neutral-50/60 transition-colors select-none">
+              <div class="flex items-center gap-2.5">
+                <span class="text-sm font-medium text-neutral-900">大文字</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-neutral-100 text-neutral-600">A-Z</span>
+              </div>
+              <div class="relative inline-flex items-center">
+                <input id="toggle-upper" type="checkbox" checked class="sr-only peer" />
+                <div class="w-12 h-7 bg-neutral-200 rounded-full peer peer-checked:bg-neutral-900 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-6 after:w-6 after:shadow-sm after:transition-all peer-checked:after:translate-x-5"></div>
+              </div>
+            </label>
+
+            <!-- 数字 -->
+            <label class="px-5 py-4 flex items-center justify-between cursor-pointer hover:bg-neutral-50/60 transition-colors select-none">
+              <div class="flex items-center gap-2.5">
+                <span class="text-sm font-medium text-neutral-900">数字</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-neutral-100 text-neutral-600">0-9</span>
+              </div>
+              <div class="relative inline-flex items-center">
+                <input id="toggle-number" type="checkbox" checked class="sr-only peer" />
+                <div class="w-12 h-7 bg-neutral-200 rounded-full peer peer-checked:bg-neutral-900 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-6 after:w-6 after:shadow-sm after:transition-all peer-checked:after:translate-x-5"></div>
+              </div>
+            </label>
+
+            <!-- 紛らわしい文字を除外 -->
+            <label class="px-5 py-4 flex items-center justify-between cursor-pointer hover:bg-neutral-50/60 transition-colors select-none">
+              <div>
+                <div class="text-sm font-medium text-neutral-900">紛らわしい文字を除外</div>
+                <div class="text-xs text-neutral-500 mt-0.5 font-mono">I, l, 1, O, 0 を使用しない</div>
+              </div>
+              <div class="relative inline-flex items-center shrink-0 ml-4">
+                <input id="toggle-exclude-ambiguous" type="checkbox" class="sr-only peer" />
+                <div class="w-12 h-7 bg-neutral-200 rounded-full peer peer-checked:bg-neutral-900 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-6 after:w-6 after:shadow-sm after:transition-all peer-checked:after:translate-x-5"></div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 記号の種類カード -->
+        <div class="bg-white rounded-2xl border border-neutral-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-neutral-100 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-semibold text-neutral-900">記号の種類</h3>
+                <p class="text-xs text-neutral-500 mt-1 leading-relaxed">
+                  サイトのパスワード規則に合わせ、使う記号だけをオンにしてください。英字・数字・記号のうち、少なくともどれか（記号は下のいずれか）をオンにする必要があります。
+                </p>
+              </div>
+            </div>
+
+            <!-- 記号マスタースイッチ & 一括操作 -->
+            <div class="pt-2 flex items-center justify-between border-t border-neutral-100">
+              <div class="flex items-center gap-3">
+                <span class="text-sm font-medium text-neutral-900">記号</span>
+                <div id="symbol-bulk-actions" class="flex items-center gap-1.5">
+                  <button id="btn-symbols-all" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium text-neutral-600 bg-neutral-100 hover:bg-neutral-200 transition-colors">
+                    すべて選択
+                  </button>
+                  <button id="btn-symbols-none" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium text-neutral-600 bg-neutral-100 hover:bg-neutral-200 transition-colors">
+                    解除
+                  </button>
+                </div>
+              </div>
+
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input id="toggle-symbol" type="checkbox" checked class="sr-only peer" />
+                <div class="w-12 h-7 bg-neutral-200 rounded-full peer peer-checked:bg-neutral-900 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-6 after:w-6 after:shadow-sm after:transition-all peer-checked:after:translate-x-5"></div>
+              </label>
+            </div>
+          </div>
+
+          <!-- 個別記号選択グリッド -->
+          <div id="symbol-grid" class="p-4 sm:p-5 grid grid-cols-4 gap-2.5 transition-opacity duration-200">
+            <!-- JSによって動的に生成されます -->
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- トースト通知 -->
+  <div id="toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none hidden">
+    <div class="toast-enter flex items-center gap-2 px-4 py-2.5 rounded-full bg-neutral-900 text-white text-xs sm:text-sm font-medium shadow-lg">
+      <i data-lucide="check" class="w-4 h-4"></i>
+      <span id="toast-text">クリップボードにコピーしました</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * パスワード作成ツール ロジック
+     * すべての処理はブラウザ内で完結し、外部へデータを送信しません。
+     */
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 定数・初期設定
+      // ==========================================
+      const CHAR_SETS = {
+        lower: 'abcdefghijklmnopqrstuvwxyz',
+        upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+        number: '0123456789',
+      };
+
+      const AMBIGUOUS_REGEX = /[Il1O0]/g;
+
+      // 添付画像の構成に準拠した記号リスト（ペアの括弧は1ボタンで両方を有効化）
+      const SYMBOL_ITEMS = [
+        { id: 'excl', label: '!', chars: '!', defaultOn: true },
+        { id: 'at', label: '@', chars: '@', defaultOn: true },
+        { id: 'hash', label: '#', chars: '#', defaultOn: true },
+        { id: 'dollar', label: '$', chars: '$', defaultOn: true },
+        { id: 'percent', label: '%', chars: '%', defaultOn: true },
+        { id: 'amp', label: '&', chars: '&', defaultOn: true },
+        { id: 'caret', label: '^', chars: '^', defaultOn: false },
+        { id: 'tilde', label: '~', chars: '~', defaultOn: false },
+        { id: 'paren', label: '()', chars: '()', defaultOn: false },
+        { id: 'bracket', label: '[]', chars: '[]', defaultOn: false },
+        { id: 'brace', label: '{}', chars: '{}', defaultOn: false },
+        { id: 'asterisk', label: '*', chars: '*', defaultOn: true },
+        { id: 'plus', label: '+', chars: '+', defaultOn: false },
+        { id: 'minus', label: '-', chars: '-', defaultOn: true },
+        { id: 'underscore', label: '_', chars: '_', defaultOn: true },
+        { id: 'equal', label: '=', chars: '=', defaultOn: false },
+        { id: 'colon', label: ':', chars: ':', defaultOn: false },
+        { id: 'semicolon', label: ';', chars: ';', defaultOn: false },
+        { id: 'comma', label: ',', chars: ',', defaultOn: false },
+        { id: 'period', label: '.', chars: '.', defaultOn: false },
+        { id: 'question', label: '?', chars: '?', defaultOn: false },
+        { id: 'slash', label: '/', chars: '/', defaultOn: false },
+        { id: 'pipe', label: '|', chars: '|', defaultOn: false },
+        { id: 'backslash', label: '\\', chars: '\\', defaultOn: false },
+      ];
+
+      // アプリケーション状態
+      const state = {
+        length: 20,
+        count: 1,
+        lower: true,
+        upper: true,
+        number: true,
+        symbol: true,
+        excludeAmbiguous: false,
+        selectedSymbols: new Set(SYMBOL_ITEMS.filter((s) => s.defaultOn).map((s) => s.id)),
+        passwords: [],
+      };
+
+      // ==========================================
+      // DOM要素の取得
+      // ==========================================
+      const el = {
+        passwordList: document.getElementById('password-list'),
+        badgeCount: document.getElementById('badge-count'),
+        btnRegenerate: document.getElementById('btn-regenerate'),
+        btnCopyAll: document.getElementById('btn-copy-all'),
+        entropyBits: document.getElementById('entropy-bits'),
+        strengthLabel: document.getElementById('strength-label'),
+        strengthBars: [
+          document.getElementById('strength-bar-1'),
+          document.getElementById('strength-bar-2'),
+          document.getElementById('strength-bar-3'),
+          document.getElementById('strength-bar-4'),
+        ],
+        validationBanner: document.getElementById('validation-banner'),
+        validationMessage: document.getElementById('validation-message'),
+        inputLength: document.getElementById('input-length'),
+        sliderLength: document.getElementById('slider-length'),
+        btnLengthMinus: document.getElementById('btn-length-minus'),
+        btnLengthPlus: document.getElementById('btn-length-plus'),
+        inputCount: document.getElementById('input-count'),
+        btnCountMinus: document.getElementById('btn-count-minus'),
+        btnCountPlus: document.getElementById('btn-count-plus'),
+        quickCountBtns: document.querySelectorAll('.quick-count-btn'),
+        toggleLower: document.getElementById('toggle-lower'),
+        toggleUpper: document.getElementById('toggle-upper'),
+        toggleNumber: document.getElementById('toggle-number'),
+        toggleExcludeAmbiguous: document.getElementById('toggle-exclude-ambiguous'),
+        toggleSymbol: document.getElementById('toggle-symbol'),
+        symbolBulkActions: document.getElementById('symbol-bulk-actions'),
+        btnSymbolsAll: document.getElementById('btn-symbols-all'),
+        btnSymbolsNone: document.getElementById('btn-symbols-none'),
+        symbolGrid: document.getElementById('symbol-grid'),
+        toastContainer: document.getElementById('toast-container'),
+        toastText: document.getElementById('toast-text'),
+      };
+
+      let toastTimer = null;
+
+      // ==========================================
+      // 暗号論的に安全な乱数ユーティリティ
+      // ==========================================
+
+      /**
+       * 0 以上 max 未満の偏りのない安全な整数を返す（リジェクションサンプリング）
+       * @param {number} max 上限（排他的）
+       * @returns {number}
+       */
+      function getSecureRandomInt(max) {
+        if (max <= 0) return 0;
+        const maxUint32 = 0xffffffff;
+        const limit = maxUint32 - ((maxUint32 + 1) % max);
+        const array = new Uint32Array(1);
+        let value;
+        do {
+          window.crypto.getRandomValues(array);
+          value = array[0];
+        } while (value > limit);
+        return value % max;
+      }
+
+      /**
+       * 配列を安全な乱数でシャッフルする（Fisher-Yates）
+       * @param {Array} arr
+       * @returns {Array}
+       */
+      function secureShuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = getSecureRandomInt(i + 1);
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      // ==========================================
+      // パスワード生成ロジック
+      // ==========================================
+
+      /**
+       * 現在の設定から使用可能な文字セット（カテゴリ別・統合）を構築する
+       */
+      function buildActiveCharPools() {
+        const pools = [];
+        const filterAmbiguous = (str) => (state.excludeAmbiguous ? str.replace(AMBIGUOUS_REGEX, '') : str);
+
+        if (state.lower) {
+          const chars = filterAmbiguous(CHAR_SETS.lower);
+          if (chars.length > 0) pools.push(chars);
+        }
+        if (state.upper) {
+          const chars = filterAmbiguous(CHAR_SETS.upper);
+          if (chars.length > 0) pools.push(chars);
+        }
+        if (state.number) {
+          const chars = filterAmbiguous(CHAR_SETS.number);
+          if (chars.length > 0) pools.push(chars);
+        }
+        if (state.symbol && state.selectedSymbols.size > 0) {
+          let symChars = '';
+          SYMBOL_ITEMS.forEach((item) => {
+            if (state.selectedSymbols.has(item.id)) {
+              symChars += item.chars;
+            }
+          });
+          if (symChars.length > 0) pools.push(symChars);
+        }
+
+        const combined = pools.join('');
+        return { pools, combined };
+      }
+
+      /**
+       * 単一のパスワードを生成する
+       * @param {number} length 文字数
+       * @param {string[]} pools カテゴリ別の文字セット
+       * @param {string} combined 全候補文字
+       * @returns {string}
+       */
+      function createSinglePassword(length, pools, combined) {
+        const result = [];
+
+        // 文字数が有効カテゴリ数以上の場合は、各カテゴリから最低1文字を含める
+        if (length >= pools.length) {
+          for (const pool of pools) {
+            result.push(pool[getSecureRandomInt(pool.length)]);
+          }
+        }
+
+        // 残りの文字数を全候補からランダムに補充
+        while (result.length < length) {
+          result.push(combined[getSecureRandomInt(combined.length)]);
+        }
+
+        return secureShuffle(result).join('');
+      }
+
+      /**
+       * 設定に基づいてパスワード群を生成し、UIを更新する
+       */
+      function generatePasswords() {
+        const { pools, combined } = buildActiveCharPools();
+
+        if (combined.length === 0) {
+          showValidationError('英字・数字・記号のうち、少なくとも1つ以上（記号のみの場合は記号ボタンを1つ以上）を有効にしてください。');
+          state.passwords = [];
+          renderPasswordList();
+          updateStrengthIndicator(0, 0);
+          return;
+        }
+
+        hideValidationError();
+
+        const list = [];
+        for (let i = 0; i < state.count; i++) {
+          list.push(createSinglePassword(state.length, pools, combined));
+        }
+        state.passwords = list;
+
+        renderPasswordList();
+        updateStrengthIndicator(state.length, combined.length);
+      }
+
+      // ==========================================
+      // クリップボードコピー & トースト通知
+      // ==========================================
+
+      /**
+       * iFrame環境でも確実に動作するコピー関数（execCommand使用）
+       * @param {string} text コピーする文字列
+       * @returns {boolean} 成功したかどうか
+       */
+      function copyTextToClipboard(text) {
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.top = '-9999px';
+          textarea.style.left = '-9999px';
+          document.body.appendChild(textarea);
+          textarea.select();
+          textarea.setSelectionRange(0, text.length);
+          const successful = document.execCommand('copy');
+          document.body.removeChild(textarea);
+          return successful;
+        } catch (err) {
+          console.error('Copy failed:', err);
+          return false;
+        }
+      }
+
+      /**
+       * トースト通知を表示する
+       * @param {string} message
+       */
+      function showToast(message) {
+        el.toastText.textContent = message;
+        el.toastContainer.classList.remove('hidden');
+
+        // アニメーション再トリガー用
+        const inner = el.toastContainer.firstElementChild;
+        inner.classList.remove('toast-enter');
+        void inner.offsetWidth;
+        inner.classList.add('toast-enter');
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toastContainer.classList.add('hidden');
+        }, 2000);
+      }
+
+      // ==========================================
+      // UIレンダリング関数
+      // ==========================================
+
+      function showValidationError(msg) {
+        el.validationMessage.textContent = msg;
+        el.validationBanner.classList.remove('hidden');
+        el.validationBanner.classList.add('flex');
+      }
+
+      function hideValidationError() {
+        el.validationBanner.classList.add('hidden');
+        el.validationBanner.classList.remove('flex');
+      }
+
+      /**
+       * エントロピー計算と強度バーの更新（モノクロトーン）
+       */
+      function updateStrengthIndicator(length, poolSize) {
+        if (length === 0 || poolSize <= 1) {
+          el.entropyBits.textContent = '0 bits';
+          el.strengthLabel.textContent = '-';
+          el.strengthBars.forEach((bar) => {
+            bar.className = 'rounded-full bg-neutral-200 transition-colors duration-200';
+          });
+          return;
+        }
+
+        const entropy = Math.round(length * Math.log2(poolSize));
+        el.entropyBits.textContent = `${entropy} bits`;
+
+        let level = 1;
+        let label = '弱い';
+        let activeColor = 'bg-neutral-400';
+
+        if (entropy >= 100) {
+          level = 4;
+          label = '非常に強い';
+          activeColor = 'bg-neutral-950';
+        } else if (entropy >= 65) {
+          level = 3;
+          label = '強い';
+          activeColor = 'bg-neutral-800';
+        } else if (entropy >= 40) {
+          level = 2;
+          label = '普通';
+          activeColor = 'bg-neutral-600';
+        }
+
+        el.strengthLabel.textContent = label;
+        el.strengthBars.forEach((bar, idx) => {
+          bar.className = `rounded-full transition-colors duration-200 ${idx < level ? activeColor : 'bg-neutral-200'}`;
+        });
+      }
+
+      /**
+       * 生成されたパスワード一覧をレンダリングする
+       */
+      function renderPasswordList() {
+        el.badgeCount.textContent = `${state.passwords.length}件`;
+
+        // 複数件のときだけ「すべてコピー」ボタンを表示
+        if (state.passwords.length > 1) {
+          el.btnCopyAll.classList.remove('hidden');
+          el.btnCopyAll.classList.add('inline-flex');
+        } else {
+          el.btnCopyAll.classList.add('hidden');
+          el.btnCopyAll.classList.remove('inline-flex');
+        }
+
+        el.passwordList.innerHTML = '';
+
+        if (state.passwords.length === 0) {
+          el.passwordList.innerHTML = `
+            <div class="py-8 text-center text-xs text-neutral-400">
+              使用する文字種を1つ以上選択してください
+            </div>
+          `;
+          return;
+        }
+
+        const isSingle = state.passwords.length === 1;
+
+        state.passwords.forEach((pwd, index) => {
+          const item = document.createElement('div');
+          item.className = `group flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-neutral-50/70 hover:bg-neutral-100/80 hover:border-neutral-300 transition-all ${
+            isSingle ? 'p-4' : 'px-3.5 py-2.5'
+          }`;
+
+          // テキスト表示部（クリックでもコピー可能）
+          const textBtn = document.createElement('button');
+          textBtn.type = 'button';
+          textBtn.className = `flex-1 text-left font-mono break-all text-neutral-900 select-all focus:outline-none ${
+            isSingle ? 'text-base sm:text-lg font-semibold tracking-wide' : 'text-sm font-medium tracking-normal'
+          }`;
+          textBtn.textContent = pwd;
+          textBtn.title = 'クリックしてコピー';
+
+          // コピーボタン
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className =
+            'shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white border border-neutral-200 text-neutral-700 hover:bg-neutral-900 hover:text-white hover:border-neutral-900 active:scale-95 transition-all shadow-2xs';
+          copyBtn.innerHTML = '<i data-lucide="copy" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">コピー</span>';
+          copyBtn.setAttribute('aria-label', `パスワード${index + 1}をコピー`);
+
+          const handleCopy = () => {
+            if (copyTextToClipboard(pwd)) {
+              // ボタンを一時的にチェック状態に変更
+              copyBtn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">完了</span>';
+              copyBtn.classList.add('bg-neutral-900', 'text-white', 'border-neutral-900');
+              copyBtn.classList.remove('bg-white', 'text-neutral-700', 'border-neutral-200');
+              lucide.createIcons({ nodes: [copyBtn] });
+
+              showToast(isSingle ? 'パスワードをコピーしました' : `${index + 1}番目のパスワードをコピーしました`);
+
+              setTimeout(() => {
+                copyBtn.innerHTML = '<i data-lucide="copy" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">コピー</span>';
+                copyBtn.classList.remove('bg-neutral-900', 'text-white', 'border-neutral-900');
+                copyBtn.classList.add('bg-white', 'text-neutral-700', 'border-neutral-200');
+                lucide.createIcons({ nodes: [copyBtn] });
+              }, 1400);
+            }
+          };
+
+          textBtn.addEventListener('click', handleCopy);
+          copyBtn.addEventListener('click', handleCopy);
+
+          item.appendChild(textBtn);
+          item.appendChild(copyBtn);
+          el.passwordList.appendChild(item);
+        });
+
+        lucide.createIcons({ nodes: [el.passwordList] });
+      }
+
+      /**
+       * 記号ボタンのグリッドを描画する
+       */
+      function renderSymbolGrid() {
+        el.symbolGrid.innerHTML = '';
+
+        SYMBOL_ITEMS.forEach((item) => {
+          const isSelected = state.selectedSymbols.has(item.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.symbolId = item.id;
+          btn.textContent = item.label;
+          btn.setAttribute('aria-pressed', String(isSelected));
+          btn.className = `h-12 rounded-xl font-mono text-base font-medium border transition-all active:scale-95 select-none ${
+            isSelected
+              ? 'bg-neutral-900 text-white border-neutral-900 shadow-xs'
+              : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50 hover:border-neutral-300'
+          }`;
+
+          btn.addEventListener('click', () => {
+            if (!state.symbol) return;
+
+            if (state.selectedSymbols.has(item.id)) {
+              state.selectedSymbols.delete(item.id);
+            } else {
+              state.selectedSymbols.add(item.id);
+            }
+            renderSymbolGrid();
+            generatePasswords();
+          });
+
+          el.symbolGrid.appendChild(btn);
+        });
+
+        // 記号マスタースイッチOFF時の視覚的無効化
+        if (state.symbol) {
+          el.symbolGrid.classList.remove('opacity-40', 'pointer-events-none');
+          el.symbolBulkActions.classList.remove('opacity-40', 'pointer-events-none');
+        } else {
+          el.symbolGrid.classList.add('opacity-40', 'pointer-events-none');
+          el.symbolBulkActions.classList.add('opacity-40', 'pointer-events-none');
+        }
+      }
+
+      /**
+       * クイック選択ボタンのアクティブ状態を更新する
+       */
+      function updateQuickCountButtons() {
+        el.quickCountBtns.forEach((btn) => {
+          const val = Number(btn.dataset.quickCount);
+          if (val === state.count) {
+            btn.className = 'quick-count-btn px-3 py-1 rounded-lg text-xs font-mono font-semibold border bg-neutral-900 text-white border-neutral-900 transition-colors';
+          } else {
+            btn.className = 'quick-count-btn px-3 py-1 rounded-lg text-xs font-mono font-medium border bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-100 transition-colors';
+          }
+        });
+      }
+
+      // ==========================================
+      // 値更新ヘルパー
+      // ==========================================
+
+      function setLength(newLen) {
+        const clamped = Math.max(1, Math.min(64, Math.floor(Number(newLen) || 1)));
+        state.length = clamped;
+        el.inputLength.value = clamped;
+        el.sliderLength.value = clamped;
+        generatePasswords();
+      }
+
+      function setCount(newCount) {
+        const clamped = Math.max(1, Math.min(50, Math.floor(Number(newCount) || 1)));
+        state.count = clamped;
+        el.inputCount.value = clamped;
+        updateQuickCountButtons();
+        generatePasswords();
+      }
+
+      // ==========================================
+      // イベントリスナー登録
+      // ==========================================
+
+      // 再生成ボタン
+      el.btnRegenerate.addEventListener('click', () => {
+        generatePasswords();
+        // アイコンを軽く回転させる視覚フィードバック
+        const icon = el.btnRegenerate.querySelector('svg');
+        if (icon) {
+          icon.style.transition = 'transform 0.3s ease';
+          icon.style.transform = 'rotate(180deg)';
+          setTimeout(() => {
+            icon.style.transition = 'none';
+            icon.style.transform = 'rotate(0deg)';
+          }, 300);
+        }
+      });
+
+      // すべてコピーボタン
+      el.btnCopyAll.addEventListener('click', () => {
+        if (state.passwords.length === 0) return;
+        const text = state.passwords.join('\n');
+        if (copyTextToClipboard(text)) {
+          showToast(`${state.passwords.length}件のパスワードをすべてコピーしました`);
+        }
+      });
+
+      // 文字数コントロール
+      el.btnLengthMinus.addEventListener('click', () => setLength(state.length - 1));
+      el.btnLengthPlus.addEventListener('click', () => setLength(state.length + 1));
+      el.sliderLength.addEventListener('input', (e) => setLength(e.target.value));
+      el.inputLength.addEventListener('change', (e) => setLength(e.target.value));
+
+      // 作成数コントロール
+      el.btnCountMinus.addEventListener('click', () => setCount(state.count - 1));
+      el.btnCountPlus.addEventListener('click', () => setCount(state.count + 1));
+      el.inputCount.addEventListener('change', (e) => setCount(e.target.value));
+      el.quickCountBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setCount(btn.dataset.quickCount));
+      });
+
+      // 文字種トグル
+      el.toggleLower.addEventListener('change', (e) => {
+        state.lower = e.target.checked;
+        generatePasswords();
+      });
+      el.toggleUpper.addEventListener('change', (e) => {
+        state.upper = e.target.checked;
+        generatePasswords();
+      });
+      el.toggleNumber.addEventListener('change', (e) => {
+        state.number = e.target.checked;
+        generatePasswords();
+      });
+      el.toggleExcludeAmbiguous.addEventListener('change', (e) => {
+        state.excludeAmbiguous = e.target.checked;
+        generatePasswords();
+      });
+
+      // 記号マスタースイッチ & 一括操作
+      el.toggleSymbol.addEventListener('change', (e) => {
+        state.symbol = e.target.checked;
+        renderSymbolGrid();
+        generatePasswords();
+      });
+
+      el.btnSymbolsAll.addEventListener('click', () => {
+        SYMBOL_ITEMS.forEach((item) => state.selectedSymbols.add(item.id));
+        renderSymbolGrid();
+        generatePasswords();
+      });
+
+      el.btnSymbolsNone.addEventListener('click', () => {
+        state.selectedSymbols.clear();
+        renderSymbolGrid();
+        generatePasswords();
+      });
+
+      // ==========================================
+      // 初期化
+      // ==========================================
+      window.addEventListener('DOMContentLoaded', () => {
+        lucide.createIcons();
+        updateQuickCountButtons();
+        renderSymbolGrid();
+        generatePasswords();
+      });
+    })();
+  </script>
+</body>
+</html>
