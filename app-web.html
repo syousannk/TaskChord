@@ -2420,6 +2420,7 @@
 
     let lastRemoteAppearanceMode = null;
     let lastRemoteSyncedSettings = null;
+    let lastRemoteProfileSettings = null;
     function buildPayload() {
       const settingsObj = {
         darkMode: document.documentElement.classList.contains('dark'),
@@ -2470,7 +2471,9 @@
         settingsObj.syncedSettings = lastRemoteSyncedSettings;
       }
       // 同一アカウント再ログイン時に通知・新規入力方式など全設定をサーバーから復元するためのバックアップ
+      // iOS版専用キー（notificationEnabled / timeReminderEnabled 等）を消さないよう既存のリモートprofileSettingsを保持した上でマージ
       settingsObj.profileSettings = {
+        ...(lastRemoteProfileSettings && typeof lastRemoteProfileSettings === 'object' ? lastRemoteProfileSettings : {}),
         appearance: state.prefs.appearance || 'system',
         syncAppearance: !!state.prefs.syncAppearance,
         syncSettings: !!state.prefs.syncSettings,
@@ -2634,6 +2637,9 @@
               }
             }
           }
+          if (parsed.settings.profileSettings && typeof parsed.settings.profileSettings === 'object') {
+            lastRemoteProfileSettings = { ...parsed.settings.profileSettings };
+          }
           if (!hasRestoredProfileSettingsFromCloud && parsed.settings.profileSettings && typeof parsed.settings.profileSettings === 'object') {
             hasRestoredProfileSettingsFromCloud = true;
             Object.assign(state.prefs, parsed.settings.profileSettings);
@@ -2688,6 +2694,7 @@
       lastRemoteAppearanceMode = null;
       lastRemoteQuickMenuEntries = null;
       lastRemoteSyncedSettings = null;
+      lastRemoteProfileSettings = null;
       try { localStorage.removeItem(LOCAL_STORAGE_KEY); } catch (e) {}
       try { localStorage.removeItem(PREFS_KEY); } catch (e) {}
       updateUndoButtons();
