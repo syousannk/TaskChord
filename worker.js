@@ -169,6 +169,14 @@ export default {
           "Cache-Control": "no-store"
         }
       });
+    } else if (url.pathname === "/app" || url.pathname === "/app/" || url.pathname === "/app.html") {
+      response = new Response(null, {
+        status: 302,
+        headers: {
+          "Location": "/",
+          "Cache-Control": "no-store"
+        }
+      });
     } else if (url.pathname.startsWith("/__/auth/") || url.pathname.startsWith("/__/firebase/")) {
       // 独自ドメイン（taskchord.jp / dev.taskchord.jp）で Google / Apple OAuth 画面を表示するための Firebase Auth リバースプロキシ
       const projectId = env.FIREBASE_PROJECT_ID || "taskchord";
