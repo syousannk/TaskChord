@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toolbox（便利ツール集）| TaskChord</title>
+  <meta name="description" content="ブラウザだけで完結・サーバー送信なしで安全に使える無料便利ツール集。パスワード作成ツールなど、日々の作業を少し快適にするミニツールをまとめています。" />
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter, Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-neutral-50 text-neutral-900 font-sans antialiased min-h-screen flex flex-col selection:bg-neutral-900 selection:text-white">
+
+  <!-- ヘッダー -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-neutral-200">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-neutral-900 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="wrench" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-neutral-900 leading-tight whitespace-nowrap">Toolbox</h1>
+          <p class="text-[11px] text-neutral-500 leading-none hidden sm:block">ブラウザ完結・サーバー送信なしの便利ツール集</p>
+        </div>
+      </div>
+
+      <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-neutral-100 border border-neutral-200 text-xs font-medium text-neutral-700 whitespace-nowrap shrink-0" title="すべてのツールはブラウザ内のみで完結し、入力データや生成結果をサーバーへ送信しません。">
+        <i data-lucide="shield-check" class="w-4 h-4 text-neutral-900"></i>
+        <span>ブラウザ完結</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+    <section class="space-y-2">
+      <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900">便利ツール一覧</h2>
+      <p class="text-sm text-neutral-500 leading-relaxed">
+        登録不要・無料で使えるシンプルな Web ツールをまとめています。すべての処理はお使いの端末のブラウザ内のみで完結します。
+      </p>
+    </section>
+
+    <!-- ツールカード一覧 -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <!-- パスワード作成ツール -->
+      <a href="/toolbox/pass-gene" class="group flex flex-col justify-between p-5 rounded-2xl bg-white border border-neutral-200 hover:border-neutral-400 shadow-sm hover:shadow transition-all">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="w-10 h-10 rounded-xl bg-neutral-900 text-white flex items-center justify-center shadow-sm">
+              <i data-lucide="key-round" class="w-5 h-5"></i>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-neutral-100 border border-neutral-200 text-[10px] font-semibold text-neutral-600">サーバー送信なし</span>
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-base font-bold text-neutral-900">パスワード作成ツール</h3>
+            <p class="text-xs text-neutral-500 leading-relaxed">
+              文字数・文字種・記号を細かく指定して、安全なランダムパスワードを一括生成できます。紛らわしい文字の除外にも対応。
+            </p>
+          </div>
+        </div>
+        <div class="mt-5 pt-3 border-t border-neutral-100 flex items-center justify-between text-xs font-semibold text-neutral-700 group-hover:text-neutral-900">
+          <span>ツールを開く</span>
+          <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-0.5 transition-transform"></i>
+        </div>
+      </a>
+
+      <!-- 今後の追加予定 -->
+      <div class="flex flex-col justify-center items-center text-center p-5 rounded-2xl border border-dashed border-neutral-300 bg-neutral-100/50 text-neutral-400 min-h-[180px]">
+        <i data-lucide="plus-circle" class="w-6 h-6 mb-2"></i>
+        <p class="text-xs font-semibold text-neutral-500">新しいツールを順次追加予定</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- さりげない TaskChord 紹介 & フッター -->
+  <footer class="max-w-5xl w-full mx-auto px-4 sm:px-6 pb-10 pt-2 space-y-4">
+    <a href="/" class="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-neutral-200 hover:border-neutral-300 shadow-sm transition-all">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="../icon-192.png" alt="TaskChord" class="w-9 h-9 rounded-xl shrink-0 border border-neutral-200" />
+        <div class="min-w-0">
+          <p class="text-xs sm:text-sm font-bold text-neutral-900 leading-snug">TaskChord</p>
+          <p class="text-[11px] sm:text-xs text-neutral-500 leading-snug">iPhone × PC で同期する、片手操作ファーストのタスク管理アプリ</p>
+        </div>
+      </div>
+      <span class="inline-flex items-center gap-1 text-xs font-semibold text-neutral-600 group-hover:text-neutral-900 transition-colors shrink-0 whitespace-nowrap sm:pl-3">
+        <span>トップページを見る</span>
+        <i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"></i>
+      </span>
+    </a>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-neutral-500">
+      <span>ブラウザだけで安全に使えるミニツール集</span>
+      <a href="/" class="hover:text-neutral-900 transition-colors">© 2026 TaskChord</a>
+    </div>
+  </footer>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
