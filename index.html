@@ -1801,16 +1801,63 @@
     .platform-legend {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
       margin-right: auto;
       font-size: 11.5px;
       color: var(--sub);
       flex-wrap: wrap;
     }
-    .platform-legend-item {
+    .platform-legend-btn {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--sub);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s, opacity .15s;
+    }
+    .platform-legend-btn:hover { opacity: 0.82; }
+    .platform-legend-btn.active {
+      background: var(--mono-bg);
+      color: var(--mono-fg);
+      border-color: var(--mono-bg);
+    }
+    .platform-legend-btn.active .platform-badge {
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--mono-fg);
+      border-color: transparent;
+    }
+    .acc-section-filters {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .acc-sec-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--sub);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s, opacity .15s;
+    }
+    .acc-sec-chip:hover { opacity: 0.82; }
+    .acc-sec-chip.active {
+      background: var(--mono-bg);
+      color: var(--mono-fg);
+      border-color: var(--mono-bg);
     }
     .acc-feat .desc {
       grid-column: 1 / -1;
@@ -2442,10 +2489,18 @@
         </button>
       </div>
 
+      <div id="feature-section-filters" class="acc-section-filters" aria-label="セクション絞り込み"></div>
+
       <div class="acc-toolbar">
-        <div class="platform-legend" aria-label="対応プラットフォーム凡例">
-          <span class="platform-legend-item"><span class="platform-badge"><i data-lucide="smartphone" style="width:12px;height:12px;"></i></span>アプリ版限定</span>
-          <span class="platform-legend-item"><span class="platform-badge"><i data-lucide="monitor" style="width:12px;height:12px;"></i></span>Web版限定</span>
+        <div class="platform-legend" aria-label="対応プラットフォーム絞り込み">
+          <button type="button" class="platform-legend-btn" data-platform="ios" onclick="toggleFeaturePlatformFilter('ios')" aria-pressed="false">
+            <span class="platform-badge"><i data-lucide="smartphone" style="width:12px;height:12px;"></i></span>
+            <span>アプリ版限定</span>
+          </button>
+          <button type="button" class="platform-legend-btn" data-platform="web" onclick="toggleFeaturePlatformFilter('web')" aria-pressed="false">
+            <span class="platform-badge"><i data-lucide="monitor" style="width:12px;height:12px;"></i></span>
+            <span>Web版限定</span>
+          </button>
         </div>
         <button type="button" class="acc-ctrl-btn" onclick="document.querySelectorAll('#feature-accordions details').forEach(d => d.open = true)">
           <i data-lucide="chevrons-down" style="width:14px;height:14px;"></i>
@@ -3238,10 +3293,62 @@
     })();
 
     // 搭載機能一覧のキーワード絞り込み（該当項目のみ表示し、該当セクションを開いたまま維持）
+    let featurePlatformFilter = '';
+    const featureSelectedSections = new Set();
+
+    function renderFeatureSectionChips() {
+      const container = document.getElementById('feature-section-filters');
+      if (!container) return;
+      const sections = Array.from(document.querySelectorAll('#feature-accordions > details.acc-item'));
+      const isAll = featureSelectedSections.size === 0;
+      let html = `<button type="button" class="acc-sec-chip${isAll ? ' active' : ''}" onclick="toggleFeatureSectionFilter(null)" aria-pressed="${isAll}">すべて</button>`;
+      sections.forEach((sec, idx) => {
+        sec.dataset.secIdx = String(idx);
+        const titleEl = sec.querySelector('.acc-sum-left > span:last-child');
+        const label = (titleEl ? titleEl.textContent : `セクション${idx + 1}`).trim();
+        const active = featureSelectedSections.has(idx);
+        html += `<button type="button" class="acc-sec-chip${active ? ' active' : ''}" onclick="toggleFeatureSectionFilter(${idx})" aria-pressed="${active}">${label}</button>`;
+      });
+      container.innerHTML = html;
+    }
+
+    function toggleFeatureSectionFilter(idx) {
+      const totalSections = document.querySelectorAll('#feature-accordions > details.acc-item').length;
+      if (idx === null) {
+        featureSelectedSections.clear();
+      } else {
+        if (featureSelectedSections.has(idx)) {
+          featureSelectedSections.delete(idx);
+        } else {
+          featureSelectedSections.add(idx);
+        }
+        if (featureSelectedSections.size >= totalSections) {
+          featureSelectedSections.clear();
+        }
+      }
+      renderFeatureSectionChips();
+      const inp = document.getElementById('feature-search-input');
+      filterFeatureList(inp ? inp.value : '');
+    }
+
+    function toggleFeaturePlatformFilter(platform) {
+      featurePlatformFilter = (featurePlatformFilter === platform) ? '' : platform;
+      document.querySelectorAll('.platform-legend-btn').forEach(btn => {
+        const active = btn.getAttribute('data-platform') === featurePlatformFilter;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      const inp = document.getElementById('feature-search-input');
+      filterFeatureList(inp ? inp.value : '');
+    }
+
     function filterFeatureList(rawQuery) {
       const q = (rawQuery || '').trim();
       const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
       const isSearching = tokens.length > 0;
+      const isSectionFiltered = featureSelectedSections.size > 0;
+      const isPlatformFiltered = featurePlatformFilter !== '';
+      const isFiltering = isSearching || isSectionFiltered || isPlatformFiltered;
       const clearBtn = document.getElementById('feature-search-clear');
       const countEl = document.getElementById('feature-search-count');
       const emptyEl = document.getElementById('feature-search-empty');
@@ -3251,38 +3358,47 @@
       let totalMatched = 0;
       let totalAll = 0;
 
-      sections.forEach(sec => {
+      sections.forEach((sec, secIdx) => {
         const cards = Array.from(sec.querySelectorAll('.acc-feat'));
         const badge = sec.querySelector('.acc-count');
         if (badge && !badge.dataset.origLabel) {
           badge.dataset.origLabel = badge.textContent.trim();
         }
-        const sumTitle = (sec.querySelector('summary')?.textContent || '').toLowerCase();
+        const sectionAllowed = !isSectionFiltered || featureSelectedSections.has(secIdx);
         let secMatched = 0;
         cards.forEach(card => {
           totalAll++;
-          const hay = (card.textContent || '').toLowerCase();
-          const hit = !isSearching || tokens.every(t => hay.includes(t));
+          let hit = sectionAllowed;
+          if (hit && isPlatformFiltered) {
+            const wantTitle = featurePlatformFilter === 'ios' ? 'アプリ版限定' : 'Web版限定';
+            hit = !!card.querySelector(`.platform-badge[title="${wantTitle}"]`);
+          }
+          if (hit && isSearching) {
+            const hay = (card.textContent || '').toLowerCase();
+            hit = tokens.every(t => hay.includes(t));
+          }
           card.style.display = hit ? '' : 'none';
           if (hit) {
             secMatched++;
             totalMatched++;
           }
         });
-        sec.style.display = (!isSearching || secMatched > 0) ? '' : 'none';
-        if (isSearching && secMatched > 0) {
+        sec.style.display = (!isFiltering || secMatched > 0) ? '' : 'none';
+        if (isFiltering && secMatched > 0) {
           sec.open = true;
         }
         if (badge) {
-          badge.textContent = isSearching ? `${secMatched}件一致` : (badge.dataset.origLabel || `${cards.length}機能`);
+          badge.textContent = (isSearching || isPlatformFiltered)
+            ? `${secMatched}件一致`
+            : (badge.dataset.origLabel || `${cards.length}機能`);
         }
       });
 
       if (countEl) {
-        countEl.textContent = isSearching ? `${totalMatched} / ${totalAll}件` : '';
+        countEl.textContent = isFiltering ? `${totalMatched} / ${totalAll}件` : '';
       }
       if (emptyEl) {
-        emptyEl.classList.toggle('show', isSearching && totalMatched === 0);
+        emptyEl.classList.toggle('show', isFiltering && totalMatched === 0);
       }
     }
     function clearFeatureSearch() {
@@ -3293,6 +3409,7 @@
       }
       filterFeatureList('');
     }
+    renderFeatureSectionChips();
 
     if (window.lucide) {
       window.lucide.createIcons();
