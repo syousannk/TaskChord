@@ -3977,6 +3977,86 @@
       persistData(); renderAll();
     }
 
+    function indentParentTaskWeb(listId, taskId, currentText, colId, cursorPos) {
+      const list = todoLists().find(l => l.id === listId);
+      const tasks = list?.tasks || [];
+      const tIdx = tasks.findIndex(t => t.id === taskId);
+      if (tIdx <= 0) return;
+      let prevIdx = -1;
+      for (let i = tIdx - 1; i >= 0; i--) {
+        if (!state.prefs.hideCompleted || !tasks[i].done) { prevIdx = i; break; }
+      }
+      if (prevIdx < 0) return;
+      pushHistory();
+      const [removed] = tasks.splice(tIdx, 1);
+      const prevTask = tasks[prevIdx];
+      const newSub = {
+        id: removed.id,
+        text: currentText,
+        memo: removed.memo || '',
+        done: !!removed.done,
+        startDate: removed.startDate || null,
+        startTime: removed.startTime || null,
+        dueDate: removed.dueDate || null,
+        dueTime: removed.dueTime || null,
+        reminderOffsets: removed.reminderOffsets ?? null,
+        reminderTarget: removed.reminderTarget ?? null,
+        recurrence: removed.recurrence || null,
+        attachments: removed.attachments || []
+      };
+      prevTask.subtasksCollapsed = false;
+      prevTask.subtasks = [...(prevTask.subtasks || []), newSub, ...(removed.subtasks || [])];
+      focusTargetAfterRender = {
+        colId: colId || listId,
+        listId,
+        taskId: prevTask.id,
+        subId: newSub.id,
+        cursorPos: typeof cursorPos === 'number' ? cursorPos : (currentText || '').length
+      };
+      pendingFirebasePayload = null;
+      showToast('子タスクに変更しました', 'success', true);
+      persistData(); renderAll();
+    }
+
+    function outdentSubTaskWeb(listId, parentTaskId, subId, currentText, colId, cursorPos) {
+      const list = todoLists().find(l => l.id === listId);
+      const tasks = list?.tasks || [];
+      const pIdx = tasks.findIndex(t => t.id === parentTaskId);
+      if (pIdx < 0) return;
+      const subs = tasks[pIdx].subtasks || [];
+      const sIdx = subs.findIndex(s => s.id === subId);
+      if (sIdx < 0) return;
+      pushHistory();
+      const [sub] = subs.splice(sIdx, 1);
+      const promoted = {
+        id: sub.id,
+        text: currentText,
+        memo: sub.memo || '',
+        done: !!sub.done,
+        startDate: sub.startDate || null,
+        startTime: sub.startTime || null,
+        dueDate: sub.dueDate || null,
+        dueTime: sub.dueTime || null,
+        reminderOffsets: sub.reminderOffsets ?? null,
+        reminderTarget: sub.reminderTarget ?? null,
+        recurrence: sub.recurrence || null,
+        attachments: sub.attachments || [],
+        subtasksCollapsed: false,
+        subtasks: []
+      };
+      tasks.splice(pIdx + 1, 0, promoted);
+      focusTargetAfterRender = {
+        colId: colId || listId,
+        listId,
+        taskId: promoted.id,
+        subId: '',
+        cursorPos: typeof cursorPos === 'number' ? cursorPos : (currentText || '').length
+      };
+      pendingFirebasePayload = null;
+      showToast('親タスクに変更しました', 'success', true);
+      persistData(); renderAll();
+    }
+
     function getSmartEntries(smartId) {
       const res = [];
       for (const list of todoLists()) {
@@ -4543,6 +4623,20 @@
             mergeSubTaskWithPrevious(listId, taskId, subId, ta.value, colId, prevSubId);
           } else {
             mergeParentTaskWithPrevious(listId, taskId, ta.value, colId);
+          }
+        }
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const pos = ta.selectionStart;
+        if (e.shiftKey) {
+          if (subId) {
+            ta.onblur = null;
+            outdentSubTaskWeb(listId, taskId, subId, ta.value, colId, pos);
+          }
+        } else {
+          if (!subId) {
+            ta.onblur = null;
+            indentParentTaskWeb(listId, taskId, ta.value, colId, pos);
           }
         }
       } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
