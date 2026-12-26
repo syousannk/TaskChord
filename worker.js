@@ -181,10 +181,10 @@ export default {
         }
       });
     } else if (url.pathname === WEB_APP_PATH || url.pathname === `${WEB_APP_PATH}/`) {
-      // 本番Web版（推測されにくい専用URL）→ 内部で app.html を配信
+      // 本番Web版（推測されにくい専用URL）→ 内部で app.html を配信（/app 指定で ASSETS の .html→拡張子なし 307 リダイレクトを回避）
       if (env.ASSETS) {
-        const assetUrl = new URL(`/app.html${url.search}`, url.origin);
-        const assetRes = await env.ASSETS.fetch(new Request(assetUrl, request));
+        const assetUrl = new URL(`/app${url.search}`, url.origin);
+        const assetRes = await env.ASSETS.fetch(new Request(assetUrl, { method: "GET", headers: request.headers }));
         const headers = new Headers(assetRes.headers);
         headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
         headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
@@ -209,8 +209,8 @@ export default {
           }
         });
       } else if (env.ASSETS) {
-        const assetUrl = new URL(`/app.html${url.search}`, url.origin);
-        const assetRes = await env.ASSETS.fetch(new Request(assetUrl, request));
+        const assetUrl = new URL(`/app${url.search}`, url.origin);
+        const assetRes = await env.ASSETS.fetch(new Request(assetUrl, { method: "GET", headers: request.headers }));
         const headers = new Headers(assetRes.headers);
         headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
         headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
