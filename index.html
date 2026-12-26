@@ -2377,19 +2377,21 @@
             </div>
           </div>
           <div class="shot-box" style="display:flex;flex-direction:column;gap:8px;">
-            <div class="shot-card">
-              <div class="shot-toolbar" style="align-items:center;">
-                <span class="shot-tb-btn on" style="font-weight:800;">B</span>
-                <span class="shot-tb-btn" style="font-style:italic;font-family:Georgia,serif;">I</span>
-                <span class="shot-tb-btn" style="text-decoration:underline;">U</span>
-                <span class="shot-tb-btn" style="text-decoration:line-through;">S</span>
+            <div class="shot-card" style="display:flex;flex-direction:column;gap:6px;padding:8px 9px;">
+              <div style="display:flex;align-items:center;gap:3px;padding:4px 5px;border-radius:8px;background:var(--surface-2);">
+                <span class="shot-tb-btn on" style="font-weight:800;border-radius:5px;">B</span>
+                <span class="shot-tb-btn" style="font-style:italic;font-family:Georgia,serif;background:var(--surface);border-radius:5px;">I</span>
+                <span class="shot-tb-btn" style="text-decoration:underline;background:var(--surface);border-radius:5px;">U</span>
+                <span class="shot-tb-btn" style="text-decoration:line-through;background:var(--surface);border-radius:5px;">S</span>
                 <span class="shot-tb-sep"></span>
-                <span class="shot-tb-btn"><i data-lucide="list" style="width:11px;height:11px;"></i></span>
-                <span class="shot-tb-btn"><i data-lucide="list-ordered" style="width:11px;height:11px;"></i></span>
+                <span class="shot-tb-btn" style="background:var(--surface);border-radius:5px;"><i data-lucide="list" style="width:11px;height:11px;"></i></span>
+                <span class="shot-tb-btn" style="background:var(--surface);border-radius:5px;"><i data-lucide="list-ordered" style="width:11px;height:11px;"></i></span>
+                <span class="shot-tb-sep"></span>
+                <span class="shot-tb-btn" style="background:var(--surface);border-radius:5px;"><i data-lucide="link" style="width:11px;height:11px;"></i></span>
               </div>
-              <div style="font-size:11px;line-height:1.5;">
+              <div style="background:var(--surface-2);border-radius:8px;padding:7px 9px;font-size:10.5px;line-height:1.55;">
                 <strong>確認ポイント</strong><br />
-                <span style="color:var(--sub);">・表紙デザインの最終確認</span>
+                <span style="color:var(--sub);">・表紙デザイン確認／</span><span style="color:var(--accent);text-decoration:underline;font-weight:600;">参考リンク</span>
               </div>
             </div>
             <div class="shot-card" style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 9px;">
@@ -2498,11 +2500,11 @@
 
               <div class="acc-feat">
                 <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="move"></i></span><div><strong><span>キーボード十字キー・項目移動・インデント</span><span class="platform-badge" title="アプリ版限定"><i data-lucide="smartphone" style="width:12px;height:12px;"></i></span></strong><span class="desc">キーボード上の←↑↓→（長押し連続移動対応）で1文字左右・1行上下・タスク間を移動。∧∨で前後項目へジャンプでき、インデントボタンで親タスク⇔子タスクをワンタップ切替できます（十字キーは設定でオン／オフ可）。</span></div></div>
-                <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;gap:5px;">
-                  <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:var(--surface-2);font-size:10px;font-weight:700;">← ↑ ↓ →</span>
-                  <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:var(--surface-2);font-size:10px;font-weight:700;">∧ ∨</span>
-                  <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:var(--surface-2);"><i data-lucide="indent-decrease" style="width:11px;height:11px;opacity:0.45;"></i><i data-lucide="indent-increase" style="width:11px;height:11px;"></i></span>
-                  <span style="display:inline-flex;align-items:center;padding:3px 6px;border-radius:999px;background:var(--surface-2);"><i data-lucide="chevron-down" style="width:11px;height:11px;"></i></span>
+                <div class="acc-feat-shot" style="display:flex;align-items:center;gap:5px;background:var(--surface-2);padding:5px 7px;">
+                  <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border-radius:7px;background:var(--surface);border:1px solid var(--border);box-shadow:0 1px 2px rgba(0,0,0,0.05);font-size:10px;font-weight:700;"><span>←</span><span>↑</span><span style="opacity:0.28;">↓</span><span>→</span></span>
+                  <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 6px;border-radius:7px;background:var(--surface);border:1px solid var(--border);box-shadow:0 1px 2px rgba(0,0,0,0.05);font-size:10px;font-weight:700;"><span>∧</span><span style="opacity:0.28;">∨</span></span>
+                  <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 6px;border-radius:7px;background:var(--surface);border:1px solid var(--border);box-shadow:0 1px 2px rgba(0,0,0,0.05);"><i data-lucide="indent-decrease" style="width:11px;height:11px;opacity:0.28;"></i><i data-lucide="indent-increase" style="width:11px;height:11px;"></i></span>
+                  <span style="margin-left:auto;display:inline-flex;align-items:center;justify-content:center;padding:4px 6px;border-radius:7px;background:var(--surface);border:1px solid var(--border);box-shadow:0 1px 2px rgba(0,0,0,0.05);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="11" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h8"/><path d="m9 18 3 3 3-3"/></svg></span>
                 </div>
               </div>
 
@@ -2808,18 +2810,20 @@
           <div class="acc-body">
             <div class="acc-grid">
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="file-text"></i></span><div><strong>リッチテキストメモ</strong><span class="desc">太字・斜体・下線・取り消し線・記号リスト・番号リストに対応し、親タスク・子タスクの両方へ記録できます。</span></div></div>
-                <div class="acc-feat-shot">
-                  <div class="shot-toolbar" style="margin-bottom:4px;padding-bottom:4px;align-items:center;">
-                    <span class="shot-tb-btn on" style="font-weight:800;">B</span>
-                    <span class="shot-tb-btn" style="font-style:italic;font-family:Georgia,serif;">I</span>
-                    <span class="shot-tb-btn" style="text-decoration:underline;">U</span>
-                    <span class="shot-tb-btn" style="text-decoration:line-through;">S</span>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="file-text"></i></span><div><strong>リッチテキストメモ</strong><span class="desc">太字・斜体・下線・取り消し線・記号リスト・番号リスト・URL自動リンク＆リンク編集に対応し、親タスク・子タスクの両方へ記録できます。</span></div></div>
+                <div class="acc-feat-shot" style="display:flex;flex-direction:column;gap:5px;">
+                  <div style="display:flex;align-items:center;gap:3px;padding:3px 4px;border-radius:7px;background:var(--surface-2);">
+                    <span class="shot-tb-btn on" style="font-weight:800;border-radius:5px;">B</span>
+                    <span class="shot-tb-btn" style="font-style:italic;font-family:Georgia,serif;background:var(--surface);border-radius:5px;">I</span>
+                    <span class="shot-tb-btn" style="text-decoration:underline;background:var(--surface);border-radius:5px;">U</span>
+                    <span class="shot-tb-btn" style="text-decoration:line-through;background:var(--surface);border-radius:5px;">S</span>
                     <span class="shot-tb-sep"></span>
-                    <span class="shot-tb-btn"><i data-lucide="list" style="width:11px;height:11px;"></i></span>
-                    <span class="shot-tb-btn"><i data-lucide="list-ordered" style="width:11px;height:11px;"></i></span>
+                    <span class="shot-tb-btn" style="background:var(--surface);border-radius:5px;"><i data-lucide="list" style="width:11px;height:11px;"></i></span>
+                    <span class="shot-tb-btn" style="background:var(--surface);border-radius:5px;"><i data-lucide="list-ordered" style="width:11px;height:11px;"></i></span>
+                    <span class="shot-tb-sep"></span>
+                    <span class="shot-tb-btn" style="background:var(--surface);border-radius:5px;"><i data-lucide="link" style="width:11px;height:11px;"></i></span>
                   </div>
-                  <div style="font-size:10px;"><strong>重要ポイント</strong>・箇条書き対応</div>
+                  <div style="background:var(--surface-2);border-radius:7px;padding:5px 8px;font-size:10px;line-height:1.5;"><strong>重要ポイント</strong>・<span style="color:var(--accent);text-decoration:underline;font-weight:600;">参考リンク</span></div>
                 </div>
               </div>
 
@@ -2937,17 +2941,19 @@
           <div class="acc-body">
             <div class="acc-grid">
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="ellipsis"></i></span><div><strong>「⋯」メニューの自由カスタマイズ＆同期</strong><span class="desc">セクション追加、1列／2列表示の切替、虫眼鏡アイコンでの項目検索、通知タイミングのカスタム追加削除、設定画面の全項目からの配置に対応。メニュー構成のiPhone版⇔Web版同期も選べます。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="ellipsis"></i></span><div><strong>「⋯」メニューの自由カスタマイズ＆同期</strong><span class="desc">セクション追加、1列／2列表示の切替、複数選択での一括移動、虫眼鏡アイコンでの項目検索、通知タイミングのカスタム追加削除、設定画面の全項目からの配置に対応。メニュー構成のiPhone版⇔Web版同期も選べます。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;gap:5px;">
-                  <span style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="grip-vertical" style="width:11px;height:11px;color:var(--tert);"></i><strong>外観モード</strong></span>
-                  <span style="display:inline-flex;align-items:center;gap:4px;"><span class="m-badge">2列</span><span class="m-badge">同期オン</span></span>
+                  <span style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="circle-check" style="width:12px;height:12px;color:var(--accent);"></i><strong>外観モード</strong></span>
+                  <span style="display:inline-flex;align-items:center;gap:5px;"><span class="m-badge" style="background:var(--mono-bg);color:var(--mono-fg);">2列</span><i data-lucide="minus-circle" style="width:12px;height:12px;color:#ff3b30;"></i><i data-lucide="menu" style="width:12px;height:12px;color:var(--tert);"></i></span>
                 </div>
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="search"></i></span><div><strong>リアルタイム全文検索＆画面下の設定検索</strong><span class="desc">親タスク・子タスクを横断して即時絞り込み。設定画面では画面下の虫眼鏡ボタンから片手で目的の項目を検索できます。</span></div></div>
-                <div class="acc-feat-shot">
-                  <div class="ios-search" style="height:24px;"><i data-lucide="search" style="width:11px;height:11px;"></i><span>企画書</span></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="search"></i></span><div><strong>リアルタイム全文検索＆設定の目次・検索</strong><span class="desc">親タスク・子タスクを横断して即時絞り込み。設定画面では画面下の目次ボタンで目的セクションへ即移動でき、虫眼鏡ボタンから片手で検索できます。</span></div></div>
+                <div class="acc-feat-shot" style="display:flex;align-items:center;gap:5px;">
+                  <span style="flex:1;height:24px;border-radius:7px;background:var(--surface-2);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;">完了</span>
+                  <span style="width:24px;height:24px;border-radius:7px;background:var(--surface-2);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;"><i data-lucide="list" style="width:11px;height:11px;"></i></span>
+                  <span style="width:24px;height:24px;border-radius:7px;background:var(--surface-2);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;"><i data-lucide="search" style="width:11px;height:11px;"></i></span>
                 </div>
               </div>
 
@@ -2991,9 +2997,9 @@
               </div>
 
               <div class="acc-feat">
-                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="download"></i></span><div><strong>CSVデータ出力（データ持ち出し）</strong><span class="desc">全タブのタスク・子タスク・完了状態・日時・繰り返し・メモをCSVでいつでも書き出せます（試用期間終了後や解約後も閲覧・CSV出力が可能）。</span></div></div>
+                <div class="acc-feat-head"><span class="acc-feat-ic"><i data-lucide="download"></i></span><div><strong>CSV・添付ファイル出力（データ持ち出し）</strong><span class="desc">全タブのタスク・子タスク・完了状態・日時・繰り返し・メモをCSVでいつでも書き出せます。添付ファイルがある場合はフォルダ同梱のZIPでまとめて保存できます（試用期間終了後や解約後も閲覧・出力が可能）。</span></div></div>
                 <div class="acc-feat-shot" style="display:flex;align-items:center;justify-content:space-between;gap:5px;">
-                  <span style="display:inline-flex;align-items:center;gap:4px;font-weight:600;"><i data-lucide="file-spreadsheet" style="width:11px;height:11px;"></i>TaskChord_tasks.csv</span>
+                  <span style="display:inline-flex;align-items:center;gap:4px;font-weight:600;"><i data-lucide="file-archive" style="width:11px;height:11px;"></i>TaskChord_backup.zip</span>
                   <span class="m-badge">CSV出力</span>
                 </div>
               </div>
