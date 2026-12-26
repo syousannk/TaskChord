@@ -7,8 +7,7 @@
     "directory": ".",
     "binding": "ASSETS",
     "html_handling": "drop-trailing-slash",
-    "not_found_handling": "none",
-    "run_worker_first": ["/app", "/app/", "/app.html", "/demo", "/demo/", "/app-7k4m9x2p6v8q3n5r", "/app-7k4m9x2p6v8q3n5r/"]
+    "not_found_handling": "none"
   },
   "env": {
     "dev": {
@@ -18,8 +17,7 @@
         "directory": ".",
         "binding": "ASSETS",
         "html_handling": "drop-trailing-slash",
-        "not_found_handling": "none",
-        "run_worker_first": true
+        "not_found_handling": "none"
       }
     }
   }

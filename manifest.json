@@ -1,7 +1,7 @@
 {
   "name": "TaskChord",
   "short_name": "TaskChord",
-  "start_url": "/",
+  "start_url": "/app",
   "display": "standalone",
   "background_color": "#111111",
   "theme_color": "#111111",

@@ -152,8 +152,6 @@ export default {
       }
     }
 
-    const WEB_APP_PATH = "/app-7k4m9x2p6v8q3n5r";
-
     let response;
     if (url.pathname === "/api/config") {
       const config = {
@@ -171,57 +169,6 @@ export default {
           "Cache-Control": "no-store"
         }
       });
-    } else if (url.pathname === "/app" || url.pathname === "/app/" || url.pathname === "/app.html") {
-      // 旧URL（推測可能な /app・/app.html）への直接アクセスはトップページへ転送
-      response = new Response(null, {
-        status: 302,
-        headers: {
-          "Location": "/",
-          "Cache-Control": "no-store"
-        }
-      });
-    } else if (url.pathname === WEB_APP_PATH || url.pathname === `${WEB_APP_PATH}/`) {
-      // 本番Web版（推測されにくい専用URL）→ 内部で app.html を配信（/app 指定で ASSETS の .html→拡張子なし 307 リダイレクトを回避）
-      if (env.ASSETS) {
-        const assetUrl = new URL(`/app${url.search}`, url.origin);
-        const assetRes = await env.ASSETS.fetch(new Request(assetUrl, { method: "GET", headers: request.headers }));
-        const headers = new Headers(assetRes.headers);
-        headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
-        headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
-        response = new Response(assetRes.body, {
-          status: assetRes.status,
-          statusText: assetRes.statusText,
-          headers
-        });
-      } else {
-        response = new Response("Not Found", { status: 404 });
-      }
-    } else if (url.pathname === "/demo" || url.pathname === "/demo/") {
-      // LP埋め込み用のライブ体験デモ専用ルート（demo=1 のみ許可）
-      if (url.searchParams.get("demo") !== "1") {
-        const demoParams = new URLSearchParams(url.search);
-        demoParams.set("demo", "1");
-        response = new Response(null, {
-          status: 302,
-          headers: {
-            "Location": `/demo?${demoParams.toString()}`,
-            "Cache-Control": "no-store"
-          }
-        });
-      } else if (env.ASSETS) {
-        const assetUrl = new URL(`/app${url.search}`, url.origin);
-        const assetRes = await env.ASSETS.fetch(new Request(assetUrl, { method: "GET", headers: request.headers }));
-        const headers = new Headers(assetRes.headers);
-        headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
-        headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
-        response = new Response(assetRes.body, {
-          status: assetRes.status,
-          statusText: assetRes.statusText,
-          headers
-        });
-      } else {
-        response = new Response("Not Found", { status: 404 });
-      }
     } else if (url.pathname.startsWith("/__/auth/") || url.pathname.startsWith("/__/firebase/")) {
       // 独自ドメイン（taskchord.jp / dev.taskchord.jp）で Google / Apple OAuth 画面を表示するための Firebase Auth リバースプロキシ
       const projectId = env.FIREBASE_PROJECT_ID || "taskchord";
