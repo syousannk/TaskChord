@@ -20,7 +20,15 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('taskchord_lp_theme');
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (dark) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
@@ -105,6 +113,83 @@
     .toast-enter {
       animation: slideUpFade 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+
+    /* ダークモード対応 */
+    html.dark body { background-color: #0a0a0c !important; color: #f4f4f6 !important; }
+    html.dark header { background-color: rgba(20, 20, 24, 0.88) !important; border-color: rgba(255, 255, 255, 0.12) !important; }
+    html.dark .bg-white { background-color: #16161a !important; }
+    html.dark .bg-neutral-50,
+    html.dark .bg-neutral-50\/70 { background-color: #1d1d22 !important; }
+    html.dark .bg-neutral-100,
+    html.dark .bg-neutral-100\/80 { background-color: #232329 !important; }
+    html.dark .bg-neutral-200 { background-color: #2e2e36 !important; }
+    html.dark .hover\:bg-neutral-50:hover,
+    html.dark .hover\:bg-neutral-100:hover,
+    html.dark .hover\:bg-neutral-100\/80:hover,
+    html.dark .hover\:bg-neutral-200:hover { background-color: #2f2f38 !important; }
+    html.dark .border-neutral-100,
+    html.dark .border-neutral-200 { border-color: rgba(255, 255, 255, 0.12) !important; }
+    html.dark .border-neutral-300 { border-color: rgba(255, 255, 255, 0.22) !important; }
+    html.dark .hover\:border-neutral-300:hover { border-color: rgba(255, 255, 255, 0.30) !important; }
+    html.dark .text-neutral-900 { color: #f4f4f6 !important; }
+    html.dark .text-neutral-800,
+    html.dark .text-neutral-700,
+    html.dark .text-neutral-600 { color: #c8c8d0 !important; }
+    html.dark .text-neutral-500,
+    html.dark .text-neutral-400 { color: #8e8e98 !important; }
+    html.dark .group:hover .group-hover\:text-neutral-900 { color: #ffffff !important; }
+    html.dark .group:hover .group-hover\:bg-neutral-200 { background-color: #303038 !important; }
+    html.dark input[type="number"],
+    html.dark input[type="text"] { background-color: #1d1d22 !important; color: #f4f4f6 !important; }
+    html.dark input[type="range"]::-webkit-slider-runnable-track { background: #34343e; }
+    html.dark input[type="range"]::-webkit-slider-thumb { background: #f4f4f6; border-color: #16161a; }
+    html.dark input[type="range"]::-moz-range-track { background: #34343e; }
+    html.dark input[type="range"]::-moz-range-thumb { background: #f4f4f6; border-color: #16161a; }
+    html.dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #3f3f4a; }
+    html.dark .peer:checked + div { background-color: #f4f4f6 !important; }
+    html.dark .peer:checked + div::after { background-color: #111114 !important; }
+    .tc-dl-btn {
+      background-color: #171717;
+      color: #ffffff;
+    }
+    .tc-dl-btn:hover { background-color: #2a2a2e; }
+    .tc-dl-btn img {
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.42);
+    }
+    html.dark .tc-dl-btn {
+      background-color: #171717;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+    }
+    html.dark .tc-dl-btn:hover { background-color: #25252b; }
+    .tc-theme-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      border: 1px solid #e5e5e5;
+      background-color: #ffffff;
+      color: #171717;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+    .tc-theme-btn:hover { background-color: #f5f5f5; }
+    html.dark .tc-theme-btn {
+      border-color: rgba(255, 255, 255, 0.16);
+      background-color: #1e1e24;
+      color: #f4f4f6;
+    }
+    html.dark .tc-theme-btn:hover { background-color: #2a2a32; }
+    .tc-header-sep {
+      width: 1px;
+      height: 20px;
+      background-color: #e5e5e5;
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+    html.dark .tc-header-sep { background-color: rgba(255, 255, 255, 0.18); }
   </style>
 </head>
 <body class="bg-neutral-50 text-neutral-900 font-sans antialiased min-h-screen flex flex-col selection:bg-neutral-900 selection:text-white">
@@ -129,10 +214,14 @@
           <i data-lucide="shield-check" class="w-4 h-4 text-neutral-900"></i>
           <span>サーバー送信なし</span>
         </div>
-        <a href="/#download" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-neutral-100 text-neutral-900 border border-neutral-200 text-xs font-semibold shadow-sm transition-colors whitespace-nowrap shrink-0" title="TaskChord をダウンロード">
-          <img src="../icon-192.png" alt="" class="w-4 h-4 rounded shrink-0" />
+        <span class="tc-header-sep" aria-hidden="true"></span>
+        <a href="/#download" class="tc-dl-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm transition-colors whitespace-nowrap shrink-0" title="TaskChord をダウンロード">
+          <img src="../icon-192.png" alt="" class="w-4 h-4 rounded-[5px] shrink-0" />
           <span>ダウンロード</span>
         </a>
+        <button type="button" id="tb-theme-toggle" class="tc-theme-btn shrink-0" onclick="toggleToolboxTheme()" title="ライト／ダークモード切替" aria-label="ライト／ダークモード切替">
+          <i data-lucide="moon" class="w-4 h-4"></i>
+        </button>
       </div>
     </div>
   </header>
@@ -1019,8 +1108,23 @@
         updateQuickCountButtons();
         renderSymbolGrid();
         generatePasswords();
+        if (typeof syncToolboxThemeIcon === 'function') syncToolboxThemeIcon();
       });
     })();
+
+    function syncToolboxThemeIcon() {
+      var btn = document.getElementById('tb-theme-toggle');
+      if (!btn) return;
+      var isDark = document.documentElement.classList.contains('dark');
+      btn.innerHTML = `<i data-lucide="${isDark ? 'sun' : 'moon'}" class="w-4 h-4"></i>`;
+      if (window.lucide) lucide.createIcons();
+    }
+    function toggleToolboxTheme() {
+      var nextDark = !document.documentElement.classList.contains('dark');
+      document.documentElement.classList.toggle('dark', nextDark);
+      try { localStorage.setItem('taskchord_lp_theme', nextDark ? 'dark' : 'light'); } catch (e) {}
+      syncToolboxThemeIcon();
+    }
   </script>
 </body>
 </html>
