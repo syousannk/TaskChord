@@ -28,7 +28,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
 
 // Apple Developer Program 登録＆App Store Connect 課金設定完了後に true へ切り替えると Web 版の利用ロックが有効になります
-const ENFORCE_SUBSCRIPTION_GATE = false;
+const ENFORCE_SUBSCRIPTION_GATE = true;
 const DEMO_URL_PARAMS = new URLSearchParams(location.search);
 const IS_DEMO_MODE = DEMO_URL_PARAMS.get('demo') === '1';
 const IS_DEMO_IPHONE = IS_DEMO_MODE && DEMO_URL_PARAMS.get('device') === 'iphone';
