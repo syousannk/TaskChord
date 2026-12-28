@@ -2522,7 +2522,7 @@
         quickDateOptions: getQuickDateOptions(),
         notificationTemplates: getNotificationTemplates(),
         showInlineAddTaskBar: state.prefs.showInlineAddTaskBar !== false,
-        fabAddActionMode: state.prefs.fabAddActionMode || 'detailSheet',
+        fabAddActionMode: state.prefs.fabAddActionMode || 'inlineBar',
         webTimeNotifEnabled: !!state.prefs.webTimeNotifEnabled,
         webRemTarget: state.prefs.webRemTarget || 'both',
         webRemOffsets: Array.isArray(state.prefs.webRemOffsets) ? state.prefs.webRemOffsets : [0],
@@ -2664,6 +2664,9 @@
             const ps = parsed.settings.profileSettings;
             // 先にprofileSettingsを復元し、iOS版キー名もWeb版キー名へマッピング
             Object.assign(state.prefs, ps);
+            if (typeof ps.appearanceMode === 'string' && ['system', 'light', 'dark'].includes(ps.appearanceMode) && (state.prefs.syncAppearance || !ps.appearance)) {
+              state.prefs.appearance = ps.appearanceMode;
+            }
             if (typeof ps.globalTaskDensity === 'number') state.prefs.density = Math.max(0, Math.min(100, ps.globalTaskDensity));
             if (typeof ps.globalHideCompleted === 'boolean') state.prefs.hideCompleted = ps.globalHideCompleted;
             if (typeof ps.newTaskInsertPosition === 'string') state.prefs.insertPos = ps.newTaskInsertPosition;
@@ -4137,7 +4140,7 @@
         }
       }
       state.prefs.filteredTabIds = cur;
-      savePrefs();
+      savePrefs(true);
       renderAll();
     }
 
