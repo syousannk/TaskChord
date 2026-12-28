@@ -1354,11 +1354,24 @@
         <span id="list-quick-menu-title" class="font-bold text-[15px] truncate">メニュー</span>
       </div>
       <div id="list-quick-menu-body" class="p-4 space-y-2.5 overflow-y-auto thin-scroll text-[13px]"></div>
-      <div class="px-4 py-2.5 surface hairline-t flex items-center gap-2 shrink-0">
-        <button type="button" onclick="closeListQuickMenu()" class="flex-1 h-10 rounded-[11px] surface-secondary text-[13px] font-bold hover:opacity-85">閉じる</button>
-        <button type="button" onclick="closeListQuickMenu(); openQuickMenuConfigModal();" class="w-10 h-10 rounded-[11px] surface-secondary inline-flex items-center justify-center hover:opacity-85 shrink-0" title="メニュー設定" aria-label="メニュー設定">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
+      <div class="px-4 py-2.5 surface hairline-t space-y-2 shrink-0">
+        <div id="lqm-search-bar" class="hidden flex items-center gap-2">
+          <div class="flex-1 flex items-center gap-1.5 h-9 px-2.5 rounded-[10px] surface-secondary">
+            <svg class="w-3.5 h-3.5 text-sec shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="lqm-search-input" type="text" placeholder="メニュー項目を検索..." oninput="onListQuickMenuSearchInput(this.value)" class="flex-1 min-w-0 bg-transparent text-[13px] outline-none" />
+            <button id="lqm-search-clear" type="button" onclick="clearListQuickMenuSearch()" class="hidden text-sec text-[13px] px-1">×</button>
+          </div>
+          <button type="button" onclick="toggleListQuickMenuSearch(false)" class="text-[12px] font-semibold text-sec shrink-0">キャンセル</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeListQuickMenu()" class="flex-1 h-10 rounded-[11px] surface-secondary text-[13px] font-bold hover:opacity-85">閉じる</button>
+          <button id="lqm-search-toggle-btn" type="button" onclick="toggleListQuickMenuSearch()" class="w-10 h-10 rounded-[11px] surface-secondary inline-flex items-center justify-center hover:opacity-85 shrink-0" title="項目を検索" aria-label="項目を検索">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </button>
+          <button type="button" onclick="closeListQuickMenu(); openQuickMenuConfigModal();" class="w-10 h-10 rounded-[11px] surface-secondary inline-flex items-center justify-center hover:opacity-85 shrink-0" title="メニュー設定" aria-label="メニュー設定">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -8877,8 +8890,11 @@
       }, 'bottom-right');
     }
     let quickMenuCtx = { tabId: '', sortScopeAll: false, showInitialTabPicker: false };
+    let lqmSearchQuery = '';
     function openListQuickMenu(tabId) {
       quickMenuCtx = { tabId: tabId || state.activeTodoId || '', sortScopeAll: false, showInitialTabPicker: false };
+      lqmSearchQuery = '';
+      toggleListQuickMenuSearch(false, true);
       renderListQuickMenu();
       document.getElementById('modal-list-quick-menu')?.classList.remove('hidden');
     }
@@ -8897,7 +8913,44 @@
       showToast(`初期タブを「${label}」に設定しました`, 'success', 'bottom-right');
     }
     function closeListQuickMenu() {
+      lqmSearchQuery = '';
+      toggleListQuickMenuSearch(false, true);
       document.getElementById('modal-list-quick-menu')?.classList.add('hidden');
+    }
+    function toggleListQuickMenuSearch(forceOpen, silent) {
+      const bar = document.getElementById('lqm-search-bar');
+      const btn = document.getElementById('lqm-search-toggle-btn');
+      const inp = document.getElementById('lqm-search-input');
+      const clr = document.getElementById('lqm-search-clear');
+      if (!bar) return;
+      const open = typeof forceOpen === 'boolean' ? forceOpen : bar.classList.contains('hidden');
+      bar.classList.toggle('hidden', !open);
+      if (btn) {
+        btn.style.background = open ? 'var(--mono-btn-bg)' : '';
+        btn.style.color = open ? 'var(--mono-btn-fg)' : '';
+      }
+      if (open) {
+        setTimeout(() => inp?.focus(), 40);
+      } else {
+        lqmSearchQuery = '';
+        if (inp) inp.value = '';
+        if (clr) clr.classList.add('hidden');
+        if (!silent) renderListQuickMenu();
+      }
+    }
+    function onListQuickMenuSearchInput(val) {
+      lqmSearchQuery = val || '';
+      const clr = document.getElementById('lqm-search-clear');
+      if (clr) clr.classList.toggle('hidden', !lqmSearchQuery.trim());
+      renderListQuickMenu();
+    }
+    function clearListQuickMenuSearch() {
+      lqmSearchQuery = '';
+      const inp = document.getElementById('lqm-search-input');
+      if (inp) { inp.value = ''; inp.focus(); }
+      const clr = document.getElementById('lqm-search-clear');
+      if (clr) clr.classList.add('hidden');
+      renderListQuickMenu();
     }
     function setQuickMenuSortScope(isAll) {
       quickMenuCtx.sortScopeAll = !!isAll;
@@ -10023,8 +10076,21 @@
       const isInitTab = state.prefs.initialTabSetting === tabId;
       const ctx = { tabId, smart, list, sortScopeAll, currentSort, sortOpts, activeBtnStyle, inactiveBtnStyle, isKeepDone, isInitTab };
 
-      // Web版ではアプリ専用項目（バッジ・触覚・十字キー等）を三点リーダーメニューに表示しない
-      const entries = getQuickMenuEntriesWeb().filter(e => e.kind === 'sectionHeader' || !IOS_ONLY_MENU_IDS.has(e.itemId));
+      // Web版ではアプリ専用項目（バッジ・触覚・十字キー等）を三点リーダーメニューに表示しない（検索時はセクションも除外）
+      const qTokens = (lqmSearchQuery || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const isSearching = qTokens.length > 0;
+      const entries = getQuickMenuEntriesWeb().filter(e => {
+        if (e.kind === 'sectionHeader') return !isSearching;
+        if (IOS_ONLY_MENU_IDS.has(e.itemId)) return false;
+        if (!isSearching) return true;
+        const meta = QUICK_MENU_CATALOG.find(c => c.id === e.itemId);
+        const hay = `${meta ? meta.title : ''} ${e.itemId || ''}`.toLowerCase();
+        return qTokens.every(t => hay.includes(t));
+      });
+      if (isSearching && !entries.length) {
+        bodyEl.innerHTML = `<div class="py-6 text-center text-[12px] text-sec">「${escapeHtml(lqmSearchQuery.trim())}」に一致する項目がありません</div>`;
+        return;
+      }
       const blocks = [];
       let i = 0;
       while (i < entries.length) {
