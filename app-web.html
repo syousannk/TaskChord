@@ -5605,6 +5605,10 @@
       }
       renderQuickDateConfigList();
     }
+    function clearQdRenameInput() {
+      const inp = document.getElementById('qd-rename-input');
+      if (inp) { inp.value = ''; inp.focus(); }
+    }
     function handleQdRenameKeydown(ev, optId) {
       if (ev.key === 'Enter' && !ev.isComposing) {
         ev.preventDefault();
@@ -5627,7 +5631,7 @@
         <div data-qd-idx="${idx}" draggable="${isRenaming ? 'false' : 'true'}" ondragstart="onQdDragStart(event,${idx})" ondragend="onQdDragEnd(event)" ondragover="onQdDragOver(event,${idx})" ondragleave="onQdDragLeave(event)" ondrop="onQdDrop(event,${idx})" class="ios-row gap-1.5 ${isRenaming ? '' : 'cursor-grab active:cursor-grabbing'}">
           <span class="text-tert text-[13px] select-none shrink-0" title="ドラッグで並べ替え">≡</span>
           ${isRenaming
-            ? `<input id="qd-rename-input" type="text" value="${escapeHtml(o.label)}" onblur="commitRenameQuickDateOptionWeb('${escapeHtml(o.id)}', this.value)" onkeydown="handleQdRenameKeydown(event,'${escapeHtml(o.id)}')" class="w-24 h-7 px-2 rounded-[7px] surface-secondary text-[13px] font-bold outline-none" />`
+            ? `<div class="relative inline-flex items-center"><input id="qd-rename-input" type="text" value="${escapeHtml(o.label)}" onblur="commitRenameQuickDateOptionWeb('${escapeHtml(o.id)}', this.value)" onkeydown="handleQdRenameKeydown(event,'${escapeHtml(o.id)}')" class="w-28 h-7 pl-2 pr-6 rounded-[7px] surface-secondary text-[13px] font-bold outline-none" /><button type="button" onmousedown="event.preventDefault(); clearQdRenameInput()" class="absolute right-1 w-5 h-5 rounded-full flex items-center justify-center text-[12px] font-bold text-sec hover:text-primary" title="入力をクリア">×</button></div>`
             : `<span class="font-bold text-[13px] min-w-[48px] truncate">${escapeHtml(o.label)}</span>`}
           <div class="flex-1"></div>
           <div class="flex items-center gap-0.5 shrink-0 mr-1">
