@@ -1035,6 +1035,13 @@
             <div class="ios-row"><span class="flex items-center">今日のタスク<span class="info-tip-icon" data-tip="今日が開始日・終了日、又は期間内に今日を含むタスクを集めた集約カラム・タブを表示します。">i</span></span><input id="set-smart-today" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
             <div class="ios-row"><span class="flex items-center">「今日のタスク」に期限切れを表示<span class="info-tip-icon" data-tip="オンにすると、「今日のタスク」に期限切れの未完了タスクもあわせて表示します。">i</span></span><input id="set-overdue-in-today" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
             <div class="ios-row"><span class="flex items-center">「今日のタスク」に開始日のみのタスクも表示<span class="info-tip-icon" data-tip="オンにすると、開始日が今日以前で終了日が空欄のタスクも期間中として「今日のタスク」に表示します。">i</span></span><input id="set-start-only-in-today" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" /></div>
+            <div class="ios-row">
+              <span class="flex items-center">タブ上のタスク数表示<span class="info-tip-icon" data-tip="タブに表示するタスク件数を「残タスク/総タスク」または「残タスク」から選べます。">i</span></span>
+              <select id="set-tab-count-mode" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[14px] outline-none text-right">
+                <option value="remainingOverTotal">残タスク/総タスク</option>
+                <option value="remainingOnly">残タスク</option>
+              </select>
+            </div>
             <button type="button" onclick="openTabReorderModal()" class="ios-row w-full text-left">
               <span class="flex items-center">タブの並べ替え<span class="info-tip-icon" data-tip="作成したタブ（カラム）の表示順をドラッグまたは上下ボタンで自由に並べ替えます。">i</span></span>
               <span class="text-tert text-[13px]">›</span>
@@ -1074,9 +1081,12 @@
               <input id="set-subtask-count-visible-only" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
             </div>
             <div class="ios-row flex-col !items-stretch gap-2">
-              <div class="flex justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <span class="flex items-center">文字サイズ・行間（全タブ共通）<span class="info-tip-icon" data-tip="タスク一覧の文字サイズと行間を全タブ一括で設定します。">i</span></span>
-                <span id="set-density-val" class="text-[13px] font-semibold tabular" style="color: var(--ios-blue);">65%</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span id="set-density-val" class="text-[13px] font-semibold tabular" style="color: var(--ios-blue);">65%</span>
+                  <button type="button" id="btn-reset-density" onclick="resetDensityToDefault()" class="px-2 py-0.5 rounded-full text-[11px] font-semibold surface-secondary hover:opacity-80 disabled:opacity-40">既定値に戻す</button>
+                </div>
               </div>
               <input id="set-density" type="range" min="0" max="100" step="1" oninput="updateSettingsFromUI()" class="w-full" style="accent-color: var(--ios-blue);" />
             </div>
@@ -1276,7 +1286,7 @@
           <div class="ios-section-title">データ管理</div>
           <div class="ios-group">
             <button type="button" onclick="exportTasksCSV()" class="ios-row w-full text-left hover:opacity-80">
-              <span>CSVデータを出力</span>
+              <span>CSVデータ出力</span>
               <span class="text-sec text-[12px]">↓</span>
             </button>
           </div>
@@ -1804,7 +1814,7 @@
         </p>
       </div>
       <div class="space-y-2 pt-1">
-        <button type="button" onclick="exportTasksCSV()" class="w-full h-10 rounded-[12px] surface-secondary text-[13px] font-semibold">CSVデータを出力する</button>
+        <button type="button" onclick="exportTasksCSV()" class="w-full h-10 rounded-[12px] surface-secondary text-[13px] font-semibold">CSVデータ出力</button>
         <button type="button" onclick="window.TodoFirebase?.recheckSubscription()" class="w-full h-11 rounded-[12px] font-semibold text-[14px] transition active:opacity-80" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg); border: 1px solid var(--mono-btn-border);">契約状態を再確認する</button>
         <button type="button" onclick="window.TodoFirebase?.logout()" class="w-full h-10 rounded-[12px] surface-secondary text-[13px] font-semibold text-sec">ログアウト</button>
       </div>
@@ -1885,7 +1895,9 @@
         initialTabSetting: '__last_opened__',
         lastOpenedTabId: '',
         showInlineAddTaskBar: true,
-        fabAddActionMode: 'inlineBar'
+        fabAddActionMode: 'inlineBar',
+        tabCountDisplayMode: 'remainingOverTotal',
+        tabOrder: []
       },
       draftNew: {},
       tempInlineAddListIds: {},
@@ -2463,6 +2475,8 @@
           customReminderOffsets: Array.isArray(state.prefs.customReminderOffsets) ? state.prefs.customReminderOffsets : [],
           quickTimePresets: getQuickTimePresetsWeb(),
           timeAdjustDeltas: getTimeAdjustDeltasWeb(),
+          tabCountDisplayMode: state.prefs.tabCountDisplayMode || 'remainingOverTotal',
+          tabOrder: getOrderedAllTabIdsWeb(),
           quickMenuEntries: getQuickMenuEntriesWeb(),
           quickDateOptions: getQuickDateOptions(),
           notificationTemplates: getNotificationTemplates()
@@ -2500,6 +2514,8 @@
         customReminderOffsets: Array.isArray(state.prefs.customReminderOffsets) ? state.prefs.customReminderOffsets : [],
         quickTimePresets: getQuickTimePresetsWeb(),
         timeAdjustDeltas: getTimeAdjustDeltasWeb(),
+        tabCountDisplayMode: state.prefs.tabCountDisplayMode || 'remainingOverTotal',
+        tabOrder: getOrderedAllTabIdsWeb(),
         quickMenuEntries: getQuickMenuEntriesWeb(),
         quickDateOptions: getQuickDateOptions(),
         notificationTemplates: getNotificationTemplates(),
@@ -2626,6 +2642,8 @@
               if (Array.isArray(s.customReminderOffsets) && JSON.stringify(state.prefs.customReminderOffsets || []) !== JSON.stringify(s.customReminderOffsets)) { state.prefs.customReminderOffsets = s.customReminderOffsets; prefsChanged = true; }
               if (Array.isArray(s.quickTimePresets) && s.quickTimePresets.length && JSON.stringify(getQuickTimePresetsWeb()) !== JSON.stringify(s.quickTimePresets)) { state.prefs.quickTimePresets = s.quickTimePresets; prefsChanged = true; }
               if (Array.isArray(s.timeAdjustDeltas) && s.timeAdjustDeltas.length && JSON.stringify(getTimeAdjustDeltasWeb()) !== JSON.stringify(s.timeAdjustDeltas)) { state.prefs.timeAdjustDeltas = s.timeAdjustDeltas; prefsChanged = true; }
+              if (typeof s.tabCountDisplayMode === 'string' && ['remainingOverTotal', 'remainingOnly'].includes(s.tabCountDisplayMode) && (state.prefs.tabCountDisplayMode || 'remainingOverTotal') !== s.tabCountDisplayMode) { state.prefs.tabCountDisplayMode = s.tabCountDisplayMode; prefsChanged = true; }
+              if (Array.isArray(s.tabOrder) && s.tabOrder.length && JSON.stringify(state.prefs.tabOrder || []) !== JSON.stringify(s.tabOrder)) { state.prefs.tabOrder = s.tabOrder; prefsChanged = true; }
               if (Array.isArray(s.quickMenuEntries) && s.quickMenuEntries.length && JSON.stringify(getQuickMenuEntriesWeb()) !== JSON.stringify(s.quickMenuEntries)) { state.prefs.quickMenuEntries = s.quickMenuEntries; prefsChanged = true; }
               if (Array.isArray(s.quickDateOptions) && s.quickDateOptions.length > 0) {
                 const nextStr = JSON.stringify(s.quickDateOptions);
@@ -4119,28 +4137,33 @@
 
       const allPill = `<button type="button" onclick="toggleDesktopTabFilter(null)" class="h-7 px-3 rounded-full text-[12px] font-semibold shrink-0 transition flex items-center gap-1.5" style="${isAll ? 'background: var(--mono-btn-bg); color: var(--mono-btn-fg); border: 1px solid var(--mono-btn-border);' : 'background: var(--bg-surface); border: 1px solid var(--separator); color: var(--text-primary);'}">すべて <span class="tabular opacity-90">(${totalTasks})</span></button>`;
 
-      const smartPills = smarts.map(st => {
-        const sel = activeFilters.includes(st.id);
-        const cnt = getSmartEntries(st.id).length;
-        return `<button type="button" onclick="toggleDesktopTabFilter('${st.id}')" class="h-7 px-2.5 rounded-full text-[12px] font-semibold shrink-0 transition flex items-center gap-1.5" style="${sel ? `background:${st.hex}22; border: 1.5px solid ${st.hex}; color: var(--text-primary);` : 'background: var(--bg-surface); border: 1px solid var(--separator); color: var(--text-primary);'}">
-          <span style="color:${st.hex};">${st.svg}</span>
-          <span>${escapeHtml(st.title)}</span>
-          <span class="px-1.5 py-[1px] rounded-full text-[11px] tabular surface-secondary text-sec">${cnt}</span>
-        </button>`;
+      const orderedVisible = getVisibleOrderedTabEntriesWeb();
+      const tabPillsHtml = orderedVisible.map(entry => {
+        if (entry.kind === 'smart') {
+          const st = entry.data;
+          const sel = activeFilters.includes(st.id);
+          const allE = getSmartEntries(st.id);
+          const doneC = allE.filter(e => e.task.done).length;
+          return `<button type="button" onclick="toggleDesktopTabFilter('${st.id}')" class="h-7 px-2.5 rounded-full text-[12px] font-semibold shrink-0 transition flex items-center gap-1.5" style="${sel ? `background:${st.hex}22; border: 1.5px solid ${st.hex}; color: var(--text-primary);` : 'background: var(--bg-surface); border: 1px solid var(--separator); color: var(--text-primary);'}">
+            <span style="color:${st.hex};">${st.svg}</span>
+            <span>${escapeHtml(st.title)}</span>
+            <span class="px-1.5 py-[1px] rounded-full text-[11px] tabular surface-secondary text-sec">${formatTabCountWeb(doneC, allE.length)}</span>
+          </button>`;
+        } else {
+          const l = entry.data;
+          const sel = activeFilters.includes(l.id);
+          const hex = getColorHex(l.color);
+          const tasks = l.tasks || [];
+          const doneC = tasks.filter(t => t.done).length;
+          return `<button type="button" onclick="toggleDesktopTabFilter('${l.id}')" class="h-7 px-2.5 rounded-full text-[12px] font-semibold shrink-0 transition flex items-center gap-1.5" style="${sel ? `background:${hex}22; border: 1.5px solid ${hex}; color: var(--text-primary);` : 'background: var(--bg-surface); border: 1px solid var(--separator); color: var(--text-primary);'}">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:${hex};"></span>
+            <span>${escapeHtml(l.title)}</span>
+            <span class="px-1.5 py-[1px] rounded-full text-[11px] tabular surface-secondary text-sec">${formatTabCountWeb(doneC, tasks.length)}</span>
+          </button>`;
+        }
       }).join('');
 
-      const listPills = lists.map(l => {
-        const sel = activeFilters.includes(l.id);
-        const hex = getColorHex(l.color);
-        const cnt = (l.tasks || []).length;
-        return `<button type="button" onclick="toggleDesktopTabFilter('${l.id}')" class="h-7 px-2.5 rounded-full text-[12px] font-semibold shrink-0 transition flex items-center gap-1.5" style="${sel ? `background:${hex}22; border: 1.5px solid ${hex}; color: var(--text-primary);` : 'background: var(--bg-surface); border: 1px solid var(--separator); color: var(--text-primary);'}">
-          <span class="w-2 h-2 rounded-full shrink-0" style="background:${hex};"></span>
-          <span>${escapeHtml(l.title)}</span>
-          <span class="px-1.5 py-[1px] rounded-full text-[11px] tabular surface-secondary text-sec">${cnt}</span>
-        </button>`;
-      }).join('');
-
-      bar.innerHTML = allPill + smartPills + listPills;
+      bar.innerHTML = allPill + tabPillsHtml;
     }
 
     function renderAll() {
@@ -4166,19 +4189,15 @@
           savedColScrollTops[el.getAttribute('data-col-scroll-id')] = el.scrollTop;
         });
       }
-      const smarts = enabledSmartTabs();
-      const lists = visibleTodoLists();
-      const validIds = new Set([...smarts.map(s => s.id), ...lists.map(l => l.id)]);
+      const orderedEntries = getVisibleOrderedTabEntriesWeb();
+      const validIds = new Set(orderedEntries.map(e => e.id));
       const activeFilters = (state.prefs.filteredTabIds || []).filter(id => validIds.has(id));
 
       const columnsToRender = isDesktop
-        ? [...smarts.map(s => ({ kind: 'smart', id: s.id, data: s })), ...lists.map(l => ({ kind: 'list', id: l.id, data: l }))]
-            .filter(c => activeFilters.length === 0 || activeFilters.includes(c.id))
+        ? orderedEntries.filter(c => activeFilters.length === 0 || activeFilters.includes(c.id))
         : (() => {
-            const s = smarts.find(x => x.id === state.activeTodoId);
-            if (s) return [{ kind: 'smart', id: s.id, data: s }];
-            const l = lists.find(x => x.id === state.activeTodoId) || lists[0];
-            return l ? [{ kind: 'list', id: l.id, data: l }] : [];
+            const hit = orderedEntries.find(x => x.id === state.activeTodoId) || orderedEntries[0];
+            return hit ? [hit] : [];
           })();
 
       const colWidthStyle = isDesktop ? `width:${colW}px; min-width:${colW}px; flex: 0 0 ${colW}px;` : '';
@@ -4200,7 +4219,7 @@
                 <div class="flex items-center gap-2 min-w-0">
                   <span style="color:${st.hex};">${st.svg}</span>
                   <span class="font-bold text-[17px] truncate" style="color:${st.hex};">${escapeHtml(st.title)}</span>
-                  <span class="text-[12px] font-semibold tabular px-2 py-0.5 rounded-full" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">${doneCount}/${allEntries.length}</span>
+                  <span class="text-[12px] font-semibold tabular px-2 py-0.5 rounded-full" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">${formatTabCountWeb(doneCount, allEntries.length)}</span>
                 </div>
                 <div class="col-header-actions flex items-center gap-1 shrink-0">
                   <select onchange="setSmartSortMode('${st.id}', this.value)" class="text-[11px] font-medium surface rounded-[7px] px-1.5 py-1 outline-none hairline" title="${state.prefs.globalSortEnabled ? '並べ替え（全タブ共通）' : '並べ替え'}">
@@ -4245,7 +4264,7 @@
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="w-3 h-3 rounded-full shrink-0" style="background:${hex};"></span>
                   <span class="font-bold text-[17px] truncate" style="color:${hex};">${escapeHtml(list.title)}</span>
-                  <span class="text-[12px] font-semibold tabular px-2 py-0.5 rounded-full" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">${doneCount}/${(list.tasks || []).length}</span>
+                  <span class="text-[12px] font-semibold tabular px-2 py-0.5 rounded-full" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">${formatTabCountWeb(doneCount, (list.tasks || []).length)}</span>
                 </div>
                 <div class="col-header-actions flex items-center gap-1 shrink-0">
                   <select onchange="setListSortMode('${list.id}', this.value)" class="text-[11px] font-medium surface rounded-[7px] px-1.5 py-1 outline-none hairline" title="${state.prefs.globalSortEnabled ? '並べ替え（全タブ共通）' : '並べ替え'}">
@@ -5069,34 +5088,75 @@
       renderAll();
     }
 
+    function formatTabCountWeb(done, total) {
+      const rem = Math.max(0, (total || 0) - (done || 0));
+      return (state.prefs.tabCountDisplayMode === 'remainingOnly') ? String(rem) : `${rem}/${total || 0}`;
+    }
+    function getOrderedAllTabIdsWeb() {
+      const smartIds = SMART_TABS.map(s => s.id);
+      const userIds = todoLists().filter(l => !l.isArchived).map(l => l.id);
+      const validSet = new Set([...smartIds, ...userIds]);
+      const saved = Array.isArray(state.prefs.tabOrder) ? state.prefs.tabOrder : [];
+      const result = [];
+      const seen = new Set();
+      saved.forEach(id => {
+        if (validSet.has(id) && !seen.has(id)) { result.push(id); seen.add(id); }
+      });
+      smartIds.forEach((id, idx) => {
+        if (!seen.has(id)) {
+          if (saved.length === 0) result.push(id);
+          else result.splice(Math.min(result.length, idx), 0, id);
+          seen.add(id);
+        }
+      });
+      userIds.forEach(id => {
+        if (!seen.has(id)) { result.push(id); seen.add(id); }
+      });
+      return result;
+    }
+    function getVisibleOrderedTabEntriesWeb() {
+      const smartMap = new Map(SMART_TABS.map(s => [s.id, s]));
+      const listMap = new Map(todoLists().filter(l => !l.isArchived).map(l => [l.id, l]));
+      const out = [];
+      getOrderedAllTabIdsWeb().forEach(id => {
+        if (smartMap.has(id) && isSmartTabVisibleWeb(id)) {
+          out.push({ kind: 'smart', id, data: smartMap.get(id) });
+        } else if (listMap.has(id) && !listMap.get(id).isHidden) {
+          out.push({ kind: 'list', id, data: listMap.get(id) });
+        }
+      });
+      return out;
+    }
+
     function renderMobileTabs() {
       const strip = document.getElementById('mobile-tabs-strip');
       if (!strip) return;
-      const smarts = enabledSmartTabs(), lists = visibleTodoLists();
-      strip.innerHTML = [
-        ...smarts.map(st => {
+      const entries = getVisibleOrderedTabEntriesWeb();
+      strip.innerHTML = entries.map(entry => {
+        if (entry.kind === 'smart') {
+          const st = entry.data;
           const active = state.activeTodoId === st.id;
           const cnt = getSmartEntries(st.id), done = cnt.filter(x => x.task.done).length;
           return `<button type="button" data-mobile-tab-id="${st.id}" onclick="selectActiveTab('${st.id}', { persist: false, scroll: true, smooth: true });" class="px-2.5 py-1 rounded-[10px] shrink-0 flex flex-col items-center border-[1.5px] transition ${active ? '' : 'surface-secondary'}" style="background:${active ? st.hex + '26' : ''}; border-color:${active ? st.hex : 'transparent'};">
             <span class="text-[11px] font-semibold flex items-center gap-1"><span style="color:${st.hex};">${st.svg}</span>${escapeHtml(st.title)}</span>
-            <span class="text-[9px] tabular text-sec">${done}/${cnt.length}</span>
+            <span class="text-[9px] tabular text-sec">${formatTabCountWeb(done, cnt.length)}</span>
           </button>`;
-        }),
-        ...lists.map(l => {
+        } else {
+          const l = entry.data;
           const active = state.activeTodoId === l.id;
           const hex = getColorHex(l.color), done = (l.tasks || []).filter(t => t.done).length;
           if (IS_DEMO_IPHONE) {
             return `<button type="button" data-mobile-tab-id="${l.id}" onclick="selectActiveTab('${l.id}', { persist: true, scroll: true, smooth: true });" class="px-2.5 py-1 rounded-[10px] shrink-0 flex flex-col items-center gap-0.5 border-[1.5px] transition surface-secondary" style="border-color:${active ? 'var(--text-primary)' : 'transparent'};">
               <span class="text-[11px] font-semibold flex items-center gap-1 max-w-[100px] truncate"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${hex};"></span>${escapeHtml(l.title)}</span>
-              <span class="text-[9px] font-semibold tabular text-sec px-1.5 rounded-full" style="background:var(--bg-tertiary);">${done}/${(l.tasks || []).length}</span>
+              <span class="text-[9px] font-semibold tabular text-sec px-1.5 rounded-full" style="background:var(--bg-tertiary);">${formatTabCountWeb(done, (l.tasks || []).length)}</span>
             </button>`;
           }
           return `<button type="button" data-mobile-tab-id="${l.id}" onclick="selectActiveTab('${l.id}', { persist: true, scroll: true, smooth: true });" class="px-2.5 py-1 rounded-[10px] shrink-0 flex flex-col items-center border-[1.5px] transition ${active ? '' : 'surface-secondary'}" style="background:${active ? hex + '26' : ''}; border-color:${active ? hex : 'transparent'};">
             <span class="text-[11px] font-semibold flex items-center gap-1 max-w-[100px] truncate"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${hex};"></span>${escapeHtml(l.title)}</span>
-            <span class="text-[9px] tabular text-sec">${done}/${(l.tasks || []).length}</span>
+            <span class="text-[9px] tabular text-sec">${formatTabCountWeb(done, (l.tasks || []).length)}</span>
           </button>`;
-        })
-      ].join('');
+        }
+      }).join('');
     }
 
     // ---- クイック日程ポップオーバー（開始日/終了日切替＋3列グリッド＋カスタム項目対応） ----
@@ -5235,6 +5295,12 @@
       quickPopCtx.dueDate = '';
       renderQuickDatePopoverContent();
     }
+    function clearQuickPopoverSingle(side) {
+      if (!quickPopCtx) return;
+      if (side === 'start') quickPopCtx.startDate = '';
+      else quickPopCtx.dueDate = '';
+      renderQuickDatePopoverContent();
+    }
     function copyQuickPopoverOppositeDate() {
       if (!quickPopCtx) return;
       if (quickPopCtx.isDueSide) {
@@ -5312,14 +5378,20 @@
       pop.innerHTML = `
         <div class="p-1.5 space-y-2" onclick="event.stopPropagation()">
           <div class="grid grid-cols-2 gap-1.5">
-            <button type="button" onclick="event.stopPropagation(); setQuickPopoverSide(false)" class="py-1.5 px-2 rounded-[8px] text-center transition" style="${!isDue ? activeStyle : inactiveStyle}">
-              <div class="text-[11px] font-bold">開始日</div>
-              <div class="text-[10px] opacity-80 tabular truncate">${escapeHtml(fmtJaDate(quickPopCtx.startDate) || '未設定')}</div>
-            </button>
-            <button type="button" onclick="event.stopPropagation(); setQuickPopoverSide(true)" class="py-1.5 px-2 rounded-[8px] text-center transition" style="${isDue ? activeStyle : inactiveStyle}">
-              <div class="text-[11px] font-bold">終了日</div>
-              <div class="text-[10px] opacity-80 tabular truncate">${escapeHtml(fmtJaDate(quickPopCtx.dueDate) || '未設定')}</div>
-            </button>
+            <div class="relative">
+              <button type="button" onclick="event.stopPropagation(); setQuickPopoverSide(false)" class="w-full py-1.5 px-2 rounded-[8px] text-center transition" style="${!isDue ? activeStyle : inactiveStyle}">
+                <div class="text-[11px] font-bold">開始日</div>
+                <div class="text-[10px] opacity-80 tabular truncate">${escapeHtml(fmtJaDate(quickPopCtx.startDate) || '未設定')}</div>
+              </button>
+              ${quickPopCtx.startDate ? `<button type="button" onclick="event.stopPropagation(); clearQuickPopoverSingle('start')" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full flex items-center justify-center text-[12px] font-bold hover:opacity-100 opacity-75" style="color:${!isDue ? 'var(--mono-btn-fg)' : 'var(--text-secondary)'};" title="開始日をクリア">×</button>` : ''}
+            </div>
+            <div class="relative">
+              <button type="button" onclick="event.stopPropagation(); setQuickPopoverSide(true)" class="w-full py-1.5 px-2 rounded-[8px] text-center transition" style="${isDue ? activeStyle : inactiveStyle}">
+                <div class="text-[11px] font-bold">終了日</div>
+                <div class="text-[10px] opacity-80 tabular truncate">${escapeHtml(fmtJaDate(quickPopCtx.dueDate) || '未設定')}</div>
+              </button>
+              ${quickPopCtx.dueDate ? `<button type="button" onclick="event.stopPropagation(); clearQuickPopoverSingle('due')" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full flex items-center justify-center text-[12px] font-bold hover:opacity-100 opacity-75" style="color:${isDue ? 'var(--mono-btn-fg)' : 'var(--text-secondary)'};" title="終了日をクリア">×</button>` : ''}
+            </div>
           </div>
           <div class="grid grid-cols-3 gap-1.5">
             ${opts.length ? opts.map(o => {
@@ -5514,11 +5586,22 @@
         return;
       }
       if (target.label !== trimmed) {
+        const oldLabel = target.label;
         target.label = trimmed;
         state.prefs.quickDateOptions = opts;
         savePrefs();
         if (state.prefs.syncSettings) persistData();
-        showToast(`表示名を「${trimmed}」に変更しました`, 'success', 'bottom-right');
+        showToastWithUndo(`表示名を「${trimmed}」に変更しました`, () => {
+          const curOpts = getQuickDateOptions();
+          const t = curOpts.find(o => o.id === optId);
+          if (t) {
+            t.label = oldLabel;
+            state.prefs.quickDateOptions = curOpts;
+            savePrefs();
+            if (state.prefs.syncSettings) persistData();
+            renderQuickDateConfigList();
+          }
+        }, 'bottom-right');
       }
       renderQuickDateConfigList();
     }
@@ -5662,16 +5745,30 @@
         if (btn) btn.textContent = tplRemInsertBody ? '挿入先: 本文' : '挿入先: タイトル';
       }
     }
+    let notifTplSnapshot = null;
+    let notifTplDebounceTimer = null;
+    function restoreNotifTemplateSnapshotWeb(prev) {
+      if (!prev) return;
+      state.prefs.notificationTemplates = { ...prev };
+      notifTplSnapshot = { ...prev };
+      savePrefs();
+      if (state.prefs.syncSettings) persistData();
+      openNotifTemplateModal();
+    }
     function insertNotifToken(kind, token) {
       const id = kind === 'daily'
         ? (tplDailyInsertBody ? 'tpl-daily-body' : 'tpl-daily-title')
         : (tplRemInsertBody ? 'tpl-rem-body' : 'tpl-rem-title');
       const el = document.getElementById(id);
       if (!el) return;
+      const prev = { ...getNotificationTemplates() };
       el.value = (el.value || '') + token;
-      onNotifTemplateInput();
+      onNotifTemplateInput(true);
+      notifTplSnapshot = { ...getNotificationTemplates() };
+      showToastWithUndo(`「${token}」を挿入しました`, () => restoreNotifTemplateSnapshotWeb(prev), 'bottom-right');
     }
-    function onNotifTemplateInput() {
+    function onNotifTemplateInput(skipDebounceToast) {
+      const prev = notifTplSnapshot ? { ...notifTplSnapshot } : { ...getNotificationTemplates() };
       state.prefs.notificationTemplates = {
         dailyTitle: document.getElementById('tpl-daily-title')?.value || '',
         dailyBody: document.getElementById('tpl-daily-body')?.value || '',
@@ -5681,30 +5778,42 @@
       savePrefs();
       if (state.prefs.syncSettings) persistData();
       renderNotifTemplatePreviews();
+      if (!skipDebounceToast) {
+        if (notifTplDebounceTimer) clearTimeout(notifTplDebounceTimer);
+        notifTplDebounceTimer = setTimeout(() => {
+          const cur = getNotificationTemplates();
+          if (JSON.stringify(cur) !== JSON.stringify(prev)) {
+            notifTplSnapshot = { ...cur };
+            showToastWithUndo('通知内容を更新しました', () => restoreNotifTemplateSnapshotWeb(prev), 'bottom-right');
+          }
+        }, 900);
+      }
     }
     function resetDailyNotifTemplateWeb() {
-      const cur = getNotificationTemplates();
+      const prev = { ...getNotificationTemplates() };
       state.prefs.notificationTemplates = {
-        ...cur,
+        ...prev,
         dailyTitle: DEFAULT_NOTIFICATION_TEMPLATES.dailyTitle,
         dailyBody: DEFAULT_NOTIFICATION_TEMPLATES.dailyBody
       };
       savePrefs();
       if (state.prefs.syncSettings) persistData();
+      notifTplSnapshot = { ...getNotificationTemplates() };
       openNotifTemplateModal();
-      showToast('定時まとめ通知をデフォルトに戻しました', 'success', 'bottom-right');
+      showToastWithUndo('定時まとめ通知をデフォルトに戻しました', () => restoreNotifTemplateSnapshotWeb(prev), 'bottom-right');
     }
     function resetReminderNotifTemplateWeb() {
-      const cur = getNotificationTemplates();
+      const prev = { ...getNotificationTemplates() };
       state.prefs.notificationTemplates = {
-        ...cur,
+        ...prev,
         reminderTitle: DEFAULT_NOTIFICATION_TEMPLATES.reminderTitle,
         reminderBody: DEFAULT_NOTIFICATION_TEMPLATES.reminderBody
       };
       savePrefs();
       if (state.prefs.syncSettings) persistData();
+      notifTplSnapshot = { ...getNotificationTemplates() };
       openNotifTemplateModal();
-      showToast('時間指定通知をデフォルトに戻しました', 'success', 'bottom-right');
+      showToastWithUndo('時間指定通知をデフォルトに戻しました', () => restoreNotifTemplateSnapshotWeb(prev), 'bottom-right');
     }
     function renderNotifTemplatePreviews() {
       const tpl = getNotificationTemplates();
@@ -7797,8 +7906,12 @@
       }
       const subVisOnlyRow = document.getElementById('set-subtask-count-visible-only-row');
       if (subVisOnlyRow) subVisOnlyRow.style.opacity = state.prefs.showSubtaskCount ? '1' : '0.45';
+      const tabCntModeEl = document.getElementById('set-tab-count-mode');
+      if (tabCntModeEl) tabCntModeEl.value = state.prefs.tabCountDisplayMode || 'remainingOverTotal';
       document.getElementById('set-density').value = state.prefs.density;
       document.getElementById('set-density-val').textContent = `${state.prefs.density}%`;
+      const resetDensBtn = document.getElementById('btn-reset-density');
+      if (resetDensBtn) resetDensBtn.disabled = Number(state.prefs.density) === 65;
       const cw = Number(state.prefs.columnWidth) || 345;
       document.getElementById('set-colwidth').value = cw;
       document.getElementById('set-colwidth-val').textContent = `${cw}px`;
@@ -8178,6 +8291,43 @@
         </div>`;
       }).join('');
     }
+    function applyUnifiedTabOrderWeb(newOrder) {
+      const prevOrder = getOrderedAllTabIdsWeb();
+      pushHistory();
+      state.prefs.tabOrder = [...newOrder];
+      const smartIdSet = new Set(SMART_TABS.map(s => s.id));
+      const userOrder = newOrder.filter(id => !smartIdSet.has(id));
+      const orderIdx = new Map(userOrder.map((id, i) => [id, i]));
+      const nonArchived = todoLists().filter(l => !l.isArchived).sort((a, b) => (orderIdx.get(a.id) ?? 9999) - (orderIdx.get(b.id) ?? 9999));
+      const archived = archivedTodoLists();
+      const reordered = [...nonArchived, ...archived];
+      let cursor = 0;
+      state.items = state.items.map(it => (it.type === 'todo' ? reordered[cursor++] : it));
+      savePrefs();
+      persistData();
+      renderAll();
+      renderTabReorderList();
+      showToastWithUndo('タブの並び順を変更しました', () => {
+        state.prefs.tabOrder = prevOrder;
+        handleUndo();
+        savePrefs();
+        renderTabReorderList();
+      }, 'bottom-right');
+    }
+    function reorderUnifiedTabsWeb(fromIdx, toIdx) {
+      const order = getOrderedAllTabIdsWeb();
+      if (fromIdx < 0 || fromIdx >= order.length || toIdx < 0 || toIdx >= order.length || fromIdx === toIdx) return;
+      const next = [...order];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      applyUnifiedTabOrderWeb(next);
+    }
+    function moveUnifiedTabByDeltaWeb(idx, delta) {
+      const order = getOrderedAllTabIdsWeb();
+      const next = idx + delta;
+      if (next < 0 || next >= order.length) return;
+      reorderUnifiedTabsWeb(idx, next);
+    }
     function reorderTodoLists(fromIdx, toIdx) {
       const lists = todoLists();
       if (fromIdx < 0 || fromIdx >= lists.length || toIdx < 0 || toIdx >= lists.length || fromIdx === toIdx) return;
@@ -8220,11 +8370,11 @@
       let insertAt = targetIdx;
       if (tabReorderDragIdx < targetIdx) insertAt -= 1;
       if (after) insertAt += 1;
-      const lists = todoLists();
-      insertAt = Math.max(0, Math.min(lists.length - 1, insertAt));
+      const total = getOrderedAllTabIdsWeb().length;
+      insertAt = Math.max(0, Math.min(total - 1, insertAt));
       const src = tabReorderDragIdx;
       tabReorderDragIdx = null;
-      reorderTodoLists(src, insertAt);
+      reorderUnifiedTabsWeb(src, insertAt);
     }
     function toggleListHiddenWeb(listId) {
       const l = todoLists().find(x => x.id === listId);
@@ -8278,47 +8428,61 @@
     function renderTabReorderList() {
       const box = document.getElementById('tab-reorder-list');
       if (!box) return;
+      const smartMap = new Map(SMART_TABS.map(s => [s.id, s]));
       const lists = todoLists().filter(l => !l.isArchived);
+      const listMap = new Map(lists.map(l => [l.id, l]));
       const archived = archivedTodoLists();
+      const unifiedIds = getOrderedAllTabIdsWeb();
 
-      // 1. 集約タブ
-      const smartRowsHtml = SMART_TABS.map(st => {
-        const visible = isSmartTabVisibleWeb(st.id);
-        const entries = getSmartEntries(st.id);
-        const isActive = state.activeTodoId === st.id;
-        return `
-        <div class="ios-row gap-2">
-          <button type="button" onclick="if(!isSmartTabVisibleWeb('${st.id}')) setSmartTabVisibleWeb('${st.id}', true); closeTabReorderModal(); selectActiveTab('${st.id}', { persist: true, scroll: true, smooth: true });" class="flex items-center gap-2 flex-1 min-w-0 text-left">
-            <span class="shrink-0" style="color:${visible ? st.hex : 'var(--text-tertiary)'};">${st.svg}</span>
-            <span class="font-semibold text-[13px] truncate ${visible ? '' : 'text-tert'}">${escapeHtml(st.title)}</span>
-            ${isActive ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0" style="background:${st.hex}1c; color:${st.hex};">表示中</span>` : ''}
-          </button>
-          <span class="w-10 text-right text-[11px] text-sec tabular shrink-0">${entries.length}件</span>
-          <input type="checkbox" class="ios-switch shrink-0" ${visible ? 'checked' : ''} onchange="setSmartTabVisibleWeb('${st.id}', this.checked)" title="表示・非表示" />
-        </div>`;
-      }).join('');
-
-      // 2. 通常タブ（並べ替え・表示・編集・アーカイブ）
-      const activeRowsHtml = lists.length ? lists.map((l, idx) => {
-        const hex = getColorHex(l.color);
-        const isActive = state.activeTodoId === l.id;
-        return `
-        <div data-tr-idx="${idx}" draggable="true" ondragstart="onTabReorderDragStart(event,${idx})" ondragend="onTabReorderDragEnd(event)" ondragover="onTabReorderDragOver(event,${idx})" ondragleave="onTabReorderDragLeave(event)" ondrop="onTabReorderDrop(event,${idx})" class="ios-row gap-2 cursor-grab active:cursor-grabbing">
-          <span class="text-tert text-[13px] select-none shrink-0" title="ドラッグで並べ替え">≡</span>
-          <button type="button" onclick="if(todoLists().find(x=>x.id==='${l.id}')?.isHidden) toggleListHiddenWeb('${l.id}'); closeTabReorderModal(); selectActiveTab('${l.id}', { persist: true, scroll: true, smooth: true });" class="flex items-center gap-2 flex-1 min-w-0 text-left">
-            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${hex};"></span>
-            <span class="font-semibold text-[13px] truncate ${l.isHidden ? 'text-tert' : ''}">${escapeHtml(l.title)}</span>
-            ${isActive ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0" style="background:${hex}1c; color:${hex};">表示中</span>` : ''}
-          </button>
-          <span class="w-10 text-right text-[11px] text-sec tabular shrink-0">${(l.tasks || []).length}件</span>
-          <button type="button" onclick="closeTabReorderModal(); openListModal('${l.id}');" class="w-7 h-7 rounded-[7px] surface-secondary flex items-center justify-center text-sec hover:text-primary shrink-0" title="タブを編集">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-          </button>
-          <button type="button" onclick="archiveListWeb('${l.id}')" class="w-7 h-7 rounded-[7px] surface-secondary flex items-center justify-center text-sec hover:text-primary shrink-0" title="アーカイブ">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
-          </button>
-          <input type="checkbox" class="ios-switch shrink-0" ${!l.isHidden ? 'checked' : ''} onchange="toggleListHiddenWeb('${l.id}')" title="表示・非表示" />
-        </div>`;
+      // 1. 集約タブ＋通常タブを統一リストで並べ替え（選択中タブもドラッグ＆↑↓対応）
+      const unifiedRowsHtml = unifiedIds.length ? unifiedIds.map((tabId, idx) => {
+        if (smartMap.has(tabId)) {
+          const st = smartMap.get(tabId);
+          const visible = isSmartTabVisibleWeb(st.id);
+          const entries = getSmartEntries(st.id);
+          const isActive = state.activeTodoId === st.id;
+          return `
+          <div data-tr-idx="${idx}" draggable="true" ondragstart="onTabReorderDragStart(event,${idx})" ondragend="onTabReorderDragEnd(event)" ondragover="onTabReorderDragOver(event,${idx})" ondragleave="onTabReorderDragLeave(event)" ondrop="onTabReorderDrop(event,${idx})" class="ios-row gap-2 cursor-grab active:cursor-grabbing">
+            <span class="text-tert text-[13px] select-none shrink-0" title="ドラッグで並べ替え">≡</span>
+            <div role="button" tabindex="0" onclick="if(!isSmartTabVisibleWeb('${st.id}')) setSmartTabVisibleWeb('${st.id}', true); closeTabReorderModal(); selectActiveTab('${st.id}', { persist: true, scroll: true, smooth: true });" class="flex items-center gap-2 flex-1 min-w-0 text-left cursor-pointer">
+              <span class="shrink-0" style="color:${visible ? st.hex : 'var(--text-tertiary)'};">${st.svg}</span>
+              <span class="font-semibold text-[13px] truncate ${visible ? '' : 'text-tert'}">${escapeHtml(st.title)}</span>
+              ${isActive ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0" style="background:${st.hex}1c; color:${st.hex};">表示中</span>` : ''}
+            </div>
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button type="button" onclick="event.stopPropagation(); moveUnifiedTabByDeltaWeb(${idx},-1)" ${idx === 0 ? 'disabled' : ''} class="w-5 h-6 rounded-[5px] surface-secondary text-[10px] font-bold disabled:opacity-25 flex items-center justify-center" title="上へ">↑</button>
+              <button type="button" onclick="event.stopPropagation(); moveUnifiedTabByDeltaWeb(${idx},1)" ${idx === unifiedIds.length - 1 ? 'disabled' : ''} class="w-5 h-6 rounded-[5px] surface-secondary text-[10px] font-bold disabled:opacity-25 flex items-center justify-center" title="下へ">↓</button>
+            </div>
+            <span class="w-10 text-right text-[11px] text-sec tabular shrink-0">${entries.length}件</span>
+            <input type="checkbox" class="ios-switch shrink-0" ${visible ? 'checked' : ''} onchange="setSmartTabVisibleWeb('${st.id}', this.checked)" title="表示・非表示" />
+          </div>`;
+        } else if (listMap.has(tabId)) {
+          const l = listMap.get(tabId);
+          const hex = getColorHex(l.color);
+          const isActive = state.activeTodoId === l.id;
+          return `
+          <div data-tr-idx="${idx}" draggable="true" ondragstart="onTabReorderDragStart(event,${idx})" ondragend="onTabReorderDragEnd(event)" ondragover="onTabReorderDragOver(event,${idx})" ondragleave="onTabReorderDragLeave(event)" ondrop="onTabReorderDrop(event,${idx})" class="ios-row gap-2 cursor-grab active:cursor-grabbing">
+            <span class="text-tert text-[13px] select-none shrink-0" title="ドラッグで並べ替え">≡</span>
+            <div role="button" tabindex="0" onclick="if(todoLists().find(x=>x.id==='${l.id}')?.isHidden) toggleListHiddenWeb('${l.id}'); closeTabReorderModal(); selectActiveTab('${l.id}', { persist: true, scroll: true, smooth: true });" class="flex items-center gap-2 flex-1 min-w-0 text-left cursor-pointer">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${hex};"></span>
+              <span class="font-semibold text-[13px] truncate ${l.isHidden ? 'text-tert' : ''}">${escapeHtml(l.title)}</span>
+              ${isActive ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0" style="background:${hex}1c; color:${hex};">表示中</span>` : ''}
+            </div>
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button type="button" onclick="event.stopPropagation(); moveUnifiedTabByDeltaWeb(${idx},-1)" ${idx === 0 ? 'disabled' : ''} class="w-5 h-6 rounded-[5px] surface-secondary text-[10px] font-bold disabled:opacity-25 flex items-center justify-center" title="上へ">↑</button>
+              <button type="button" onclick="event.stopPropagation(); moveUnifiedTabByDeltaWeb(${idx},1)" ${idx === unifiedIds.length - 1 ? 'disabled' : ''} class="w-5 h-6 rounded-[5px] surface-secondary text-[10px] font-bold disabled:opacity-25 flex items-center justify-center" title="下へ">↓</button>
+            </div>
+            <span class="w-10 text-right text-[11px] text-sec tabular shrink-0">${(l.tasks || []).length}件</span>
+            <button type="button" onclick="event.stopPropagation(); closeTabReorderModal(); openListModal('${l.id}');" class="w-7 h-7 rounded-[7px] surface-secondary flex items-center justify-center text-sec hover:text-primary shrink-0" title="タブを編集">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </button>
+            <button type="button" onclick="event.stopPropagation(); archiveListWeb('${l.id}')" class="w-7 h-7 rounded-[7px] surface-secondary flex items-center justify-center text-sec hover:text-primary shrink-0" title="アーカイブ">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
+            </button>
+            <input type="checkbox" class="ios-switch shrink-0" ${!l.isHidden ? 'checked' : ''} onchange="toggleListHiddenWeb('${l.id}')" title="表示・非表示" />
+          </div>`;
+        }
+        return '';
       }).join('') : `<div class="ios-row justify-center text-sec text-[12px]">タブがありません</div>`;
 
       // 3. 配色ツール
@@ -8356,12 +8520,8 @@
 
       box.innerHTML = `
         <div>
-          <div class="ios-section-title">集約タブ</div>
-          <div class="ios-group">${smartRowsHtml}</div>
-        </div>
-        <div>
-          <div class="ios-section-title">タブの並べ替え・表示（ドラッグで順序変更）</div>
-          <div class="ios-group">${activeRowsHtml}</div>
+          <div class="ios-section-title">タブの並べ替え・表示（ドラッグまたは↑↓・集約タブも移動可）</div>
+          <div class="ios-group">${unifiedRowsHtml}</div>
         </div>
         ${colorToolHtml}
         ${archivedSectionHtml}
@@ -8474,6 +8634,8 @@
       if (Array.isArray(s.customReminderOffsets) && JSON.stringify(state.prefs.customReminderOffsets || []) !== JSON.stringify(s.customReminderOffsets)) return true;
       if (Array.isArray(s.quickTimePresets) && s.quickTimePresets.length && JSON.stringify(getQuickTimePresetsWeb()) !== JSON.stringify(s.quickTimePresets)) return true;
       if (Array.isArray(s.timeAdjustDeltas) && s.timeAdjustDeltas.length && JSON.stringify(getTimeAdjustDeltasWeb()) !== JSON.stringify(s.timeAdjustDeltas)) return true;
+      if (typeof s.tabCountDisplayMode === 'string' && (state.prefs.tabCountDisplayMode || 'remainingOverTotal') !== s.tabCountDisplayMode) return true;
+      if (Array.isArray(s.tabOrder) && s.tabOrder.length && JSON.stringify(state.prefs.tabOrder || []) !== JSON.stringify(s.tabOrder)) return true;
       if (Array.isArray(s.quickMenuEntries) && s.quickMenuEntries.length && JSON.stringify(getQuickMenuEntriesWeb()) !== JSON.stringify(s.quickMenuEntries)) return true;
       if (Array.isArray(s.quickDateOptions) && s.quickDateOptions.length > 0) {
         if (JSON.stringify(getQuickDateOptions()) !== JSON.stringify(s.quickDateOptions)) return true;
@@ -8524,6 +8686,8 @@
           if (Array.isArray(s.customReminderOffsets)) state.prefs.customReminderOffsets = s.customReminderOffsets;
           if (Array.isArray(s.quickTimePresets) && s.quickTimePresets.length) state.prefs.quickTimePresets = s.quickTimePresets;
           if (Array.isArray(s.timeAdjustDeltas) && s.timeAdjustDeltas.length) state.prefs.timeAdjustDeltas = s.timeAdjustDeltas;
+          if (typeof s.tabCountDisplayMode === 'string' && ['remainingOverTotal', 'remainingOnly'].includes(s.tabCountDisplayMode)) state.prefs.tabCountDisplayMode = s.tabCountDisplayMode;
+          if (Array.isArray(s.tabOrder) && s.tabOrder.length) state.prefs.tabOrder = s.tabOrder;
           if (Array.isArray(s.quickMenuEntries) && s.quickMenuEntries.length) state.prefs.quickMenuEntries = s.quickMenuEntries;
           if (Array.isArray(s.quickDateOptions) && s.quickDateOptions.length > 0) state.prefs.quickDateOptions = s.quickDateOptions;
           if (s.notificationTemplates && typeof s.notificationTemplates === 'object') {
@@ -8589,8 +8753,12 @@
       }
       const subVisOnlyRowUi = document.getElementById('set-subtask-count-visible-only-row');
       if (subVisOnlyRowUi) subVisOnlyRowUi.style.opacity = state.prefs.showSubtaskCount ? '1' : '0.45';
+      const tabCntModeSel = document.getElementById('set-tab-count-mode');
+      if (tabCntModeSel) state.prefs.tabCountDisplayMode = tabCntModeSel.value || 'remainingOverTotal';
       state.prefs.density = Number(document.getElementById('set-density').value);
       document.getElementById('set-density-val').textContent = `${state.prefs.density}%`;
+      const resetDensBtn = document.getElementById('btn-reset-density');
+      if (resetDensBtn) resetDensBtn.disabled = Number(state.prefs.density) === 65;
       state.prefs.columnWidth = Number(document.getElementById('set-colwidth').value);
       document.getElementById('set-colwidth-val').textContent = `${state.prefs.columnWidth}px`;
       const keepDoneEl = document.getElementById('set-keep-completed-bottom');
@@ -8605,6 +8773,18 @@
       state.prefs.avoidSimilarColors = document.getElementById('set-avoid-similar').checked;
       todoLists().forEach(l => { l.hideCompleted = state.prefs.hideCompleted; l.taskDensity = state.prefs.density; });
       applyAppearance(); savePrefs(); persistData(); renderAll();
+    }
+    function resetDensityToDefault() {
+      const slider = document.getElementById('set-density');
+      if (slider) slider.value = 65;
+      state.prefs.density = 65;
+      const valEl = document.getElementById('set-density-val');
+      if (valEl) valEl.textContent = '65%';
+      const btn = document.getElementById('btn-reset-density');
+      if (btn) btn.disabled = true;
+      todoLists().forEach(l => { l.taskDensity = 65; });
+      savePrefs(); persistData(); renderAll();
+      showToast('文字サイズを既定値（65%）に戻しました', 'success', 'bottom-right');
     }
     let quickMenuCtx = { tabId: '', sortScopeAll: false };
     function openListQuickMenu(tabId) {
@@ -8687,49 +8867,87 @@
     }
     function addQuickTimePresetWeb(h, m) {
       const str = `${pad2(h)}:${pad2(m)}`;
-      const cur = [...getQuickTimePresetsWeb()];
-      if (cur.includes(str)) { showToast(`${str} はすでに登録されています`, 'info'); return false; }
-      cur.push(str); cur.sort();
+      const prev = [...getQuickTimePresetsWeb()];
+      if (prev.includes(str)) { showToast(`${str} はすでに登録されています`, 'info', 'bottom-right'); return false; }
+      const cur = [...prev, str].sort();
       state.prefs.quickTimePresets = cur;
       savePrefs(); persistData();
-      showToast(`${str} を追加しました`, 'success');
+      showToastWithUndo(`${str} を追加しました`, () => {
+        state.prefs.quickTimePresets = prev;
+        savePrefs(); persistData();
+        renderScheduleModal();
+        renderTimePickerConfigModal();
+      }, 'bottom-right');
       return true;
     }
     function removeQuickTimePresetWeb(str) {
-      state.prefs.quickTimePresets = getQuickTimePresetsWeb().filter(x => x !== str);
+      const prev = [...getQuickTimePresetsWeb()];
+      state.prefs.quickTimePresets = prev.filter(x => x !== str);
       savePrefs(); persistData();
       renderScheduleModal();
       renderTimePickerConfigModal();
+      showToastWithUndo(`「${str}」を削除しました`, () => {
+        state.prefs.quickTimePresets = prev;
+        savePrefs(); persistData();
+        renderScheduleModal();
+        renderTimePickerConfigModal();
+      }, 'bottom-right');
     }
     function resetQuickTimePresetsWeb() {
+      const prev = [...getQuickTimePresetsWeb()];
       state.prefs.quickTimePresets = [...DEFAULT_QUICK_TIME_PRESETS_WEB];
       savePrefs(); persistData();
       renderScheduleModal();
       renderTimePickerConfigModal();
-      showToast('定型時刻をデフォルトに戻しました', 'success');
+      showToastWithUndo('定型時刻をデフォルトに戻しました', () => {
+        state.prefs.quickTimePresets = prev;
+        savePrefs(); persistData();
+        renderScheduleModal();
+        renderTimePickerConfigModal();
+      }, 'bottom-right');
     }
     function addTimeAdjustDeltaWeb(delta) {
       if (!delta || Math.abs(delta) > 720) return false;
-      const cur = [...getTimeAdjustDeltasWeb()];
-      if (cur.includes(delta)) { showToast(`${formatTimeDeltaWeb(delta)} はすでに登録されています`, 'info'); return false; }
-      cur.push(delta); cur.sort((a, b) => a - b);
+      const prev = [...getTimeAdjustDeltasWeb()];
+      const label = formatTimeDeltaWeb(delta);
+      if (prev.includes(delta)) { showToast(`${label} はすでに登録されています`, 'info', 'bottom-right'); return false; }
+      const cur = [...prev, delta].sort((a, b) => a - b);
       state.prefs.timeAdjustDeltas = cur;
       savePrefs(); persistData();
-      showToast(`${formatTimeDeltaWeb(delta)} を追加しました`, 'success');
+      showToastWithUndo(`${label} を追加しました`, () => {
+        state.prefs.timeAdjustDeltas = prev;
+        savePrefs(); persistData();
+        renderScheduleModal();
+        renderTimePickerConfigModal();
+      }, 'bottom-right');
       return true;
     }
     function removeTimeAdjustDeltaWeb(delta) {
-      state.prefs.timeAdjustDeltas = getTimeAdjustDeltasWeb().filter(x => x !== delta);
+      const prev = [...getTimeAdjustDeltasWeb()];
+      const label = formatTimeDeltaWeb(delta);
+      state.prefs.timeAdjustDeltas = prev.filter(x => x !== delta);
       savePrefs(); persistData();
       renderScheduleModal();
       renderTimePickerConfigModal();
+      showToastWithUndo(`「${label}」を削除しました`, () => {
+        state.prefs.timeAdjustDeltas = prev;
+        savePrefs(); persistData();
+        renderScheduleModal();
+        renderTimePickerConfigModal();
+      }, 'bottom-right');
     }
     function resetTimeAdjustDeltasWeb() {
+      const prev = [...getTimeAdjustDeltasWeb()];
       state.prefs.timeAdjustDeltas = [...DEFAULT_TIME_ADJUST_DELTAS_WEB];
       savePrefs(); persistData();
       renderScheduleModal();
       renderTimePickerConfigModal();
-      showToast('微調整ボタンをデフォルトに戻しました', 'success');
+      showToastWithUndo('微調整ボタンをデフォルトに戻しました', () => {
+        state.prefs.timeAdjustDeltas = prev;
+        savePrefs(); persistData();
+        renderScheduleModal();
+        renderTimePickerConfigModal();
+      }, 'bottom-right');
     }
 
     function renderTimeDigitKeypadHtml(scope) {
