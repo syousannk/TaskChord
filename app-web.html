@@ -9797,7 +9797,7 @@
                 <button id="qm-density-reset-btn" type="button" onclick="resetDensityToDefault()" ${d === 65 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded-[5px] text-[10px] font-semibold disabled:opacity-40" style="background:var(--bg-surface);">既定値</button>
               </div>
             </div>
-            <input id="qm-density-slider" type="range" min="0" max="100" value="${d}" onpointerdown="captureQmDensityStart()" onmousedown="captureQmDensityStart()" ontouchstart="captureQmDensityStart()" onfocus="captureQmDensityStart()" oninput="onQmDensityInput(this.value)" onchange="onQmDensityCommit(this.value)" class="w-full" />
+            <input id="qm-density-slider" type="range" min="0" max="100" value="${d}" onpointerdown="captureQmDensityStart()" onmousedown="captureQmDensityStart()" ontouchstart="captureQmDensityStart()" onfocus="captureQmDensityStart()" oninput="onQmDensityInput(this.value)" onchange="onQmDensityCommit(this.value)" class="w-full" style="accent-color: var(--mono-btn-bg);" />
           </div>`;
         }
         case 'addTaskMode': {
