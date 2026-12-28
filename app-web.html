@@ -9248,11 +9248,18 @@
       { id: 'notificationTemplate', title: '通知内容のカスタマイズ', supportsHalfWidth: true },
       { id: 'appBadge', title: 'アプリアイコンのバッジ（iOS）', supportsHalfWidth: true },
       { id: 'appBadgeMode', title: 'バッジに表示する件数（iOS）', supportsHalfWidth: false },
+      { id: 'appBadgeSubtaskCountMode', title: 'バッジ：親に日付がない場合の計上（iOS）', supportsHalfWidth: false },
       { id: 'hapticFeedback', title: '触覚フィードバック（iOS）', supportsHalfWidth: true },
-      { id: 'keyboardDpad', title: 'キーボードの十字キー（iOS）', supportsHalfWidth: true },
+      { id: 'keyboardDpad', title: 'キーボード：十字キー（iOS）', supportsHalfWidth: true },
+      { id: 'keyboardItemNav', title: 'キーボード：上下移動 ∧∨（iOS）', supportsHalfWidth: true },
+      { id: 'keyboardIndent', title: 'キーボード：インデント（iOS）', supportsHalfWidth: true },
+      { id: 'keyboardDismiss', title: 'キーボード：閉じるボタン（iOS）', supportsHalfWidth: true },
       { id: 'smartTabs', title: '集約タブの表示設定', supportsHalfWidth: false },
       { id: 'showOverdueInToday', title: '「今日のタスク」に期限切れを表示', supportsHalfWidth: true },
+      { id: 'includeStartOnlyInToday', title: '「今日のタスク」に開始日のみ表示', supportsHalfWidth: true },
+      { id: 'tabCountDisplayMode', title: 'タブ上のタスク数表示', supportsHalfWidth: false },
       { id: 'showSubtaskCount', title: '子タスクの件数表示', supportsHalfWidth: true },
+      { id: 'subtaskCountVisibleOnly', title: '完了非表示時は未完了子タスク数のみ', supportsHalfWidth: true },
       { id: 'newTaskPosition', title: '新規タスクの追加位置', supportsHalfWidth: false },
       { id: 'calendarTapBehavior', title: 'タスクのカレンダー操作', supportsHalfWidth: false },
       { id: 'parentCompleteSubtask', title: '親タスク完了時の子タスク連動', supportsHalfWidth: false },
@@ -9276,7 +9283,7 @@
       if (!Array.isArray(lastRemoteQuickMenuEntries) || !lastRemoteQuickMenuEntries.length) return false;
       return JSON.stringify(lastRemoteQuickMenuEntries) !== JSON.stringify(getQuickMenuEntriesWeb());
     }
-    const IOS_ONLY_MENU_IDS = new Set(['appBadge', 'appBadgeMode', 'hapticFeedback', 'keyboardDpad']);
+    const IOS_ONLY_MENU_IDS = new Set(['appBadge', 'appBadgeMode', 'appBadgeSubtaskCountMode', 'hapticFeedback', 'keyboardDpad', 'keyboardItemNav', 'keyboardIndent', 'keyboardDismiss']);
     function onToggleQuickMenuSyncWeb(checked) {
       if (checked && hasRemoteQuickMenuConflictWeb()) {
         renderQuickMenuConfigModal();
@@ -9504,10 +9511,10 @@
       { title: '端末間の設定連動', ids: ['syncSettings'] },
       { title: '時間リマインダー', ids: ['timeReminders', 'timeReminderTarget', 'defaultReminderTimings'] },
       { title: '定時まとめ通知', ids: ['dailyNotification', 'dailyNotificationTime', 'dailyNotificationWeekdays', 'dailyNotificationHolidays', 'dailyNotificationTest', 'notificationTemplate'] },
-      { title: 'アプリアイコンのバッジ（iOS）', ids: ['appBadge', 'appBadgeMode'] },
-      { title: 'タブ表示・初期タブ設定', ids: ['smartTabs', 'showOverdueInToday', 'initialTabSetting', 'tabReorder', 'addTab', 'editTab', 'initialTab'] },
-      { title: '外観・表示', ids: ['appearance', 'syncAppearance', 'completedVisibility', 'showSubtaskCount', 'textDensity'] },
-      { title: 'タスク操作', ids: ['newTaskPosition', 'addTaskMode', 'calendarTapBehavior', 'quickDateConfig', 'timePickerConfig', 'keyboardDpad', 'parentCompleteSubtask', 'hapticFeedback', 'deleteCompleted'] },
+      { title: 'アプリアイコンのバッジ（iOS）', ids: ['appBadge', 'appBadgeMode', 'appBadgeSubtaskCountMode'] },
+      { title: 'タブ表示・初期タブ設定', ids: ['smartTabs', 'showOverdueInToday', 'includeStartOnlyInToday', 'tabCountDisplayMode', 'initialTabSetting', 'tabReorder', 'addTab', 'editTab', 'initialTab'] },
+      { title: '外観・表示', ids: ['appearance', 'syncAppearance', 'completedVisibility', 'showSubtaskCount', 'subtaskCountVisibleOnly', 'textDensity'] },
+      { title: 'タスク操作', ids: ['newTaskPosition', 'addTaskMode', 'calendarTapBehavior', 'quickDateConfig', 'timePickerConfig', 'keyboardDpad', 'keyboardItemNav', 'keyboardIndent', 'keyboardDismiss', 'parentCompleteSubtask', 'hapticFeedback', 'deleteCompleted'] },
       { title: 'タスクの並び順', ids: ['sort'] },
       { title: 'タブのカラー', ids: ['tabColors', 'tabColorRules'] }
     ];
@@ -9660,7 +9667,13 @@
         case 'textDensity': {
           const d = Number(state.prefs.density ?? 65);
           return `<div class="p-2.5 rounded-[10px] surface-secondary space-y-1">
-            <div class="flex items-center justify-between text-[11px] font-bold"><span>文字・間隔設定</span><span class="text-sec tabular">${d}%</span></div>
+            <div class="flex items-center justify-between text-[11px] font-bold">
+              <span>文字・間隔設定</span>
+              <div class="flex items-center gap-1.5">
+                <span class="text-sec tabular">${d}%</span>
+                <button type="button" onclick="state.prefs.density=65; todoLists().forEach(l=>l.taskDensity=65); savePrefs(); persistData(); renderAll(); renderListQuickMenu();" ${d === 65 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded-[5px] text-[10px] font-semibold disabled:opacity-40" style="background:var(--bg-surface);">既定値</button>
+              </div>
+            </div>
             <input type="range" min="0" max="100" value="${d}" oninput="state.prefs.density=Number(this.value); todoLists().forEach(l=>l.taskDensity=state.prefs.density); savePrefs(); renderAll(); renderListQuickMenu();" onchange="persistData();" class="w-full" />
           </div>`;
         }
@@ -9706,6 +9719,10 @@
           return toggleTile('外観Web連携', !!state.prefs.syncAppearanceWithCloud, 'state.prefs.syncAppearanceWithCloud=!state.prefs.syncAppearanceWithCloud; savePrefs(); persistData(); renderListQuickMenu();');
         case 'showSubtaskCount':
           return toggleTile('子タスク件数表示', !!state.prefs.showSubtaskCount, 'state.prefs.showSubtaskCount=!state.prefs.showSubtaskCount; savePrefs(); persistData(); renderAll(); renderListQuickMenu();');
+        case 'subtaskCountVisibleOnly': {
+          const parentOn = !!state.prefs.showSubtaskCount;
+          return `<div style="${parentOn ? '' : 'opacity:0.42;pointer-events:none;'}">${toggleTile('未完了子タスク数のみ', !!state.prefs.subtaskCountVisibleOnlyWhenHideCompleted, 'state.prefs.subtaskCountVisibleOnlyWhenHideCompleted=!state.prefs.subtaskCountVisibleOnlyWhenHideCompleted; savePrefs(); persistData(); renderAll(); renderListQuickMenu();')}</div>`;
+        }
         case 'tabColors':
           return `<button type="button" onclick="autoAssignDistinctColors(); renderListQuickMenu();" class="w-full h-9 px-3 rounded-[9px] surface-secondary text-[12px] font-semibold hover:opacity-85 truncate">全タブを自動配色</button>`;
         case 'newTaskPosition': {
@@ -9768,6 +9785,20 @@
         case 'showOverdueInToday': {
           const parentOn = state.prefs.showSmartToday !== false;
           return `<div style="${parentOn ? '' : 'opacity:0.42;pointer-events:none;'}">${toggleTile('今日に期限切れ表示', !!state.prefs.showOverdueInToday, 'state.prefs.showOverdueInToday=!state.prefs.showOverdueInToday; savePrefs(); persistData(); renderAll(); renderListQuickMenu();')}</div>`;
+        }
+        case 'includeStartOnlyInToday': {
+          const parentOn = state.prefs.showSmartToday !== false;
+          return `<div style="${parentOn ? '' : 'opacity:0.42;pointer-events:none;'}">${toggleTile('今日に開始日のみ表示', !!state.prefs.includeStartOnlyInToday, 'state.prefs.includeStartOnlyInToday=!state.prefs.includeStartOnlyInToday; savePrefs(); persistData(); renderAll(); renderListQuickMenu();')}</div>`;
+        }
+        case 'tabCountDisplayMode': {
+          const cur = state.prefs.tabCountDisplayMode || 'remainingOverTotal';
+          return `<div class="p-2.5 rounded-[10px] surface-secondary space-y-1.5">
+            <div class="text-[11px] font-bold text-sec">タブ上のタスク数表示</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="state.prefs.tabCountDisplayMode='remainingOverTotal'; savePrefs(); persistData(); renderAll(); renderListQuickMenu();" class="h-8 rounded-[7px] text-[11.5px] font-semibold" style="${cur === 'remainingOverTotal' ? activeBtnStyle : 'background:var(--bg-surface);'}">残タスク / 総タスク</button>
+              <button type="button" onclick="state.prefs.tabCountDisplayMode='remainingOnly'; savePrefs(); persistData(); renderAll(); renderListQuickMenu();" class="h-8 rounded-[7px] text-[11.5px] font-semibold" style="${cur === 'remainingOnly' ? activeBtnStyle : 'background:var(--bg-surface);'}">残タスクのみ</button>
+            </div>
+          </div>`;
         }
         case 'timeReminders':
           return toggleTile('時間リマインダー', !!state.prefs.webTimeReminderEnabled, "state.prefs.webTimeReminderEnabled=!state.prefs.webTimeReminderEnabled; savePrefs(); persistData(); syncWebNotifSettingsUI(); renderListQuickMenu();");
