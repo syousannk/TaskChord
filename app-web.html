@@ -1088,7 +1088,7 @@
                   <button type="button" id="btn-reset-density" onclick="resetDensityToDefault()" class="px-2 py-0.5 rounded-full text-[11px] font-semibold surface-secondary hover:opacity-80 disabled:opacity-40">既定値に戻す</button>
                 </div>
               </div>
-              <input id="set-density" type="range" min="0" max="100" step="1" oninput="updateSettingsFromUI()" class="w-full" style="accent-color: var(--ios-blue);" />
+              <input id="set-density" type="range" min="0" max="100" step="1" onpointerdown="captureSettingsDensityStart()" onmousedown="captureSettingsDensityStart()" ontouchstart="captureSettingsDensityStart()" onfocus="captureSettingsDensityStart()" oninput="updateSettingsFromUI()" onchange="onSettingsDensityCommit()" class="w-full" style="accent-color: var(--ios-blue);" />
             </div>
           </div>
         </div>
@@ -8808,23 +8808,93 @@
       todoLists().forEach(l => { l.hideCompleted = state.prefs.hideCompleted; l.taskDensity = state.prefs.density; });
       applyAppearance(); savePrefs(); persistData(); renderAll();
     }
-    function resetDensityToDefault() {
+    let settingsDensityDragStart = null;
+    let qmDensityDragStart = null;
+    function applyDensityValueWeb(val, shouldPersist = true) {
+      const n = Math.max(0, Math.min(100, Math.round(Number(val))));
+      state.prefs.density = n;
+      todoLists().forEach(l => { l.taskDensity = n; });
       const slider = document.getElementById('set-density');
-      if (slider) slider.value = 65;
-      state.prefs.density = 65;
+      if (slider) slider.value = n;
       const valEl = document.getElementById('set-density-val');
-      if (valEl) valEl.textContent = '65%';
+      if (valEl) valEl.textContent = `${n}%`;
       const btn = document.getElementById('btn-reset-density');
-      if (btn) btn.disabled = true;
-      todoLists().forEach(l => { l.taskDensity = 65; });
-      savePrefs(); persistData(); renderAll();
-      showToast('文字サイズを既定値（65%）に戻しました', 'success', 'bottom-right');
+      if (btn) btn.disabled = n === 65;
+      const qmVal = document.getElementById('qm-density-val');
+      if (qmVal) qmVal.textContent = `${n}%`;
+      const qmReset = document.getElementById('qm-density-reset-btn');
+      if (qmReset) qmReset.disabled = n === 65;
+      const qmSlider = document.getElementById('qm-density-slider');
+      if (qmSlider && Number(qmSlider.value) !== n) qmSlider.value = n;
+      savePrefs();
+      if (shouldPersist) persistData();
+      renderAll();
+      if (shouldPersist && !document.getElementById('modal-list-quick-menu')?.classList.contains('hidden')) {
+        renderListQuickMenu();
+      }
+      return n;
     }
-    let quickMenuCtx = { tabId: '', sortScopeAll: false };
+    function captureSettingsDensityStart() {
+      if (settingsDensityDragStart === null) {
+        settingsDensityDragStart = Math.round(Number(state.prefs.density ?? 65));
+      }
+    }
+    function onSettingsDensityCommit() {
+      const prev = settingsDensityDragStart;
+      settingsDensityDragStart = null;
+      const cur = Math.round(Number(state.prefs.density ?? 65));
+      if (prev !== null && prev !== cur) {
+        showToastWithUndo(`文字サイズを ${cur}% に変更しました`, () => {
+          applyDensityValueWeb(prev, true);
+        }, 'bottom-right');
+      }
+    }
+    function captureQmDensityStart() {
+      if (qmDensityDragStart === null) {
+        qmDensityDragStart = Math.round(Number(state.prefs.density ?? 65));
+      }
+    }
+    function onQmDensityInput(val) {
+      captureQmDensityStart();
+      applyDensityValueWeb(val, false);
+    }
+    function onQmDensityCommit(val) {
+      const prev = qmDensityDragStart;
+      qmDensityDragStart = null;
+      const cur = applyDensityValueWeb(val, true);
+      if (prev !== null && prev !== cur) {
+        showToastWithUndo(`文字サイズを ${cur}% に変更しました`, () => {
+          applyDensityValueWeb(prev, true);
+        }, 'bottom-right');
+      }
+    }
+    function resetDensityToDefault() {
+      const prev = Math.round(Number(state.prefs.density ?? 65));
+      if (prev === 65) return;
+      applyDensityValueWeb(65, true);
+      showToastWithUndo('文字サイズを既定値（65%）に戻しました', () => {
+        applyDensityValueWeb(prev, true);
+      }, 'bottom-right');
+    }
+    let quickMenuCtx = { tabId: '', sortScopeAll: false, showInitialTabPicker: false };
     function openListQuickMenu(tabId) {
-      quickMenuCtx = { tabId: tabId || state.activeTodoId || '', sortScopeAll: false };
+      quickMenuCtx = { tabId: tabId || state.activeTodoId || '', sortScopeAll: false, showInitialTabPicker: false };
       renderListQuickMenu();
       document.getElementById('modal-list-quick-menu')?.classList.remove('hidden');
+    }
+    function toggleQuickMenuInitialTabPicker() {
+      quickMenuCtx.showInitialTabPicker = !quickMenuCtx.showInitialTabPicker;
+      renderListQuickMenu();
+    }
+    function selectQuickMenuInitialTabSetting(tabId) {
+      state.prefs.initialTabSetting = tabId;
+      savePrefs();
+      persistData();
+      renderListQuickMenu();
+      const label = tabId === '__last_opened__'
+        ? '前回開いていたタブ'
+        : (SMART_TABS.find(s => s.id === tabId)?.title || todoLists().find(l => l.id === tabId)?.title || 'タブ');
+      showToast(`初期タブを「${label}」に設定しました`, 'success', 'bottom-right');
     }
     function closeListQuickMenu() {
       document.getElementById('modal-list-quick-menu')?.classList.add('hidden');
@@ -9665,16 +9735,16 @@
           </div>`;
         }
         case 'textDensity': {
-          const d = Number(state.prefs.density ?? 65);
+          const d = Math.round(Number(state.prefs.density ?? 65));
           return `<div class="p-2.5 rounded-[10px] surface-secondary space-y-1">
             <div class="flex items-center justify-between text-[11px] font-bold">
               <span>文字・間隔設定</span>
               <div class="flex items-center gap-1.5">
-                <span class="text-sec tabular">${d}%</span>
-                <button type="button" onclick="state.prefs.density=65; todoLists().forEach(l=>l.taskDensity=65); savePrefs(); persistData(); renderAll(); renderListQuickMenu();" ${d === 65 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded-[5px] text-[10px] font-semibold disabled:opacity-40" style="background:var(--bg-surface);">既定値</button>
+                <span id="qm-density-val" class="text-sec tabular">${d}%</span>
+                <button id="qm-density-reset-btn" type="button" onclick="resetDensityToDefault()" ${d === 65 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded-[5px] text-[10px] font-semibold disabled:opacity-40" style="background:var(--bg-surface);">既定値</button>
               </div>
             </div>
-            <input type="range" min="0" max="100" value="${d}" oninput="state.prefs.density=Number(this.value); todoLists().forEach(l=>l.taskDensity=state.prefs.density); savePrefs(); renderAll(); renderListQuickMenu();" onchange="persistData();" class="w-full" />
+            <input id="qm-density-slider" type="range" min="0" max="100" value="${d}" onpointerdown="captureQmDensityStart()" onmousedown="captureQmDensityStart()" ontouchstart="captureQmDensityStart()" onfocus="captureQmDensityStart()" oninput="onQmDensityInput(this.value)" onchange="onQmDensityCommit(this.value)" class="w-full" />
           </div>`;
         }
         case 'addTaskMode': {
@@ -9773,13 +9843,45 @@
             </div>
           </div>`;
         case 'initialTabSetting': {
-          const cur = state.prefs.initialTabSetting || '__last__';
-          const opts = [{ id: '__last__', title: '前回開いていたタブ' }, ...SMART_TABS.map(s => ({ id: s.id, title: s.title })), ...todoLists().map(l => ({ id: l.id, title: l.title }))];
-          return `<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-[9px] surface-secondary">
-            <span class="text-[12px] font-semibold">起動時の初期タブ</span>
-            <select onchange="state.prefs.initialTabSetting=this.value; savePrefs(); persistData();" class="bg-transparent text-[12px] text-sec outline-none text-right">
-              ${opts.map(o => `<option value="${escapeHtml(o.id)}" ${cur === o.id ? 'selected' : ''}>${escapeHtml(o.title)}</option>`).join('')}
-            </select>
+          const curRaw = state.prefs.initialTabSetting || '__last_opened__';
+          const cur = (curRaw === '__last__') ? '__last_opened__' : curRaw;
+          const activeLists = todoLists().filter(l => !l.isArchived);
+          const visibleSmarts = SMART_TABS.filter(s => isSmartTabVisibleWeb(s.id));
+          const allOpts = [
+            { id: '__last_opened__', title: '前回開いていたタブ', kind: 'last' },
+            ...visibleSmarts.map(s => ({ id: s.id, title: s.title, kind: 'smart', hex: s.hex, svg: s.svg })),
+            ...activeLists.map(l => ({ id: l.id, title: l.title, kind: 'list', hex: getColorHex(l.color) }))
+          ];
+          const curOpt = allOpts.find(o => o.id === cur) || allOpts[0];
+          const expanded = !!quickMenuCtx.showInitialTabPicker;
+          const chevronSvg = expanded
+            ? `<svg class="w-3.5 h-3.5 text-sec shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>`
+            : `<svg class="w-3.5 h-3.5 text-sec shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
+          const tilesHtml = expanded ? `
+            <div class="p-2 rounded-[10px] surface-secondary grid grid-cols-2 gap-1.5">
+              ${allOpts.map(o => {
+                const selected = o.id === cur;
+                const badge = o.kind === 'last'
+                  ? `<span class="text-[11px] shrink-0">↺</span>`
+                  : (o.kind === 'smart'
+                      ? `<span class="shrink-0" style="color:${selected ? 'var(--mono-btn-fg)' : o.hex};">${o.svg}</span>`
+                      : `<span class="w-2 h-2 rounded-full shrink-0" style="background:${o.hex};"></span>`);
+                return `<button type="button" onclick="selectQuickMenuInitialTabSetting('${escapeHtml(o.id)}')" class="h-8 px-2.5 rounded-[8px] text-[11.5px] font-semibold flex items-center gap-1.5 min-w-0" style="${selected ? activeBtnStyle : 'background:var(--bg-surface);'}">
+                  ${badge}
+                  <span class="truncate flex-1 text-left">${escapeHtml(o.title)}</span>
+                  ${selected ? '<span class="shrink-0 text-[11px]">✓</span>' : ''}
+                </button>`;
+              }).join('')}
+            </div>` : '';
+          return `<div class="space-y-1.5">
+            <button type="button" onclick="toggleQuickMenuInitialTabPicker()" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[9px] surface-secondary hover:opacity-85">
+              <span class="text-[12px] font-semibold shrink-0">起動時の初期タブ</span>
+              <span class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[12px] font-bold truncate">${escapeHtml(curOpt.title)}</span>
+                ${chevronSvg}
+              </span>
+            </button>
+            ${tilesHtml}
           </div>`;
         }
         case 'showOverdueInToday': {
