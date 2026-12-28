@@ -2566,7 +2566,7 @@
         let prefsChanged = false;
         const remoteSettingsTs = Number(parsed.settings.settingsUpdatedAt) || 0;
         const localSettingsTs = Number(state.prefs.settingsUpdatedAt) || 0;
-        const localSettingsNewer = (localSettingsTs > 0 && remoteSettingsTs > 0 && remoteSettingsTs < localSettingsTs);
+        const localSettingsNewer = (hasRestoredProfileSettingsFromCloud && localSettingsTs > 0 && remoteSettingsTs > 0 && remoteSettingsTs < localSettingsTs);
 
         if (typeof parsed.settings.appearanceMode === 'string') {
           lastRemoteAppearanceMode = parsed.settings.appearanceMode;
@@ -2661,7 +2661,22 @@
           }
           if (!hasRestoredProfileSettingsFromCloud && parsed.settings.profileSettings && typeof parsed.settings.profileSettings === 'object') {
             hasRestoredProfileSettingsFromCloud = true;
-            Object.assign(state.prefs, parsed.settings.profileSettings);
+            const ps = parsed.settings.profileSettings;
+            // 先にprofileSettingsを復元し、iOS版キー名もWeb版キー名へマッピング
+            Object.assign(state.prefs, ps);
+            if (typeof ps.globalTaskDensity === 'number') state.prefs.density = Math.max(0, Math.min(100, ps.globalTaskDensity));
+            if (typeof ps.globalHideCompleted === 'boolean') state.prefs.hideCompleted = ps.globalHideCompleted;
+            if (typeof ps.newTaskInsertPosition === 'string') state.prefs.insertPos = ps.newTaskInsertPosition;
+            if (typeof ps.avoidSimilarTabColors === 'boolean') state.prefs.avoidSimilarColors = ps.avoidSimilarTabColors;
+            if (typeof ps.syncQuickMenu === 'boolean') state.prefs.syncQuickMenuWithCloud = ps.syncQuickMenu;
+            // syncedSettingsが有効な場合は共通設定の最新値を確実に優先
+            if (state.prefs.syncSettings && parsed.settings.syncedSettings && typeof parsed.settings.syncedSettings === 'object') {
+              const ss = parsed.settings.syncedSettings;
+              if (typeof ss.globalTaskDensity === 'number') state.prefs.density = Math.max(0, Math.min(100, ss.globalTaskDensity));
+              if (typeof ss.globalHideCompleted === 'boolean') state.prefs.hideCompleted = ss.globalHideCompleted;
+              if (typeof ss.newTaskInsertPosition === 'string') state.prefs.insertPos = ss.newTaskInsertPosition;
+              if (typeof ss.avoidSimilarTabColors === 'boolean') state.prefs.avoidSimilarColors = ss.avoidSimilarTabColors;
+            }
             if (remoteSettingsTs > (Number(state.prefs.settingsUpdatedAt) || 0)) {
               state.prefs.settingsUpdatedAt = remoteSettingsTs;
             }
@@ -2755,7 +2770,7 @@
     function selectActiveTab(tabId, { persist = false, scroll = true, smooth = true } = {}) {
       state.activeTodoId = tabId;
       state.prefs.lastOpenedTabId = tabId;
-      savePrefs();
+      savePrefs(true);
       if (persist) persistData();
       renderAll();
       if (scroll) {
@@ -3502,7 +3517,7 @@
       }
       // 既存の並べ替え設定は保持（タスク名確定後にソート）
       focusTargetAfterRender = { colId: dstList.id, listId: dstList.id, taskId: newTask.id, subId: null, cursorPos: 0 };
-      savePrefs(); persistData(); renderAll();
+      savePrefs(true); persistData(); renderAll();
       showToastWithUndo('タスクを追加しました', handleUndo);
     }
     function insertNewSubTaskAt(dstListId, parentTaskId, insertIdx = null) {
@@ -3687,7 +3702,7 @@
         const [moved] = found.list.tasks.splice(found.idx, 1);
         dstList.tasks.push(moved);
         state.prefs.sortModes[dstList.id] = 'manual';
-        savePrefs(); persistData(); renderAll();
+        savePrefs(true); persistData(); renderAll();
         showToastWithUndo(sameList ? 'タスクを移動しました' : `「${dstList.title}」へ移動しました`, handleUndo);
       } else if (p.kind === 'sub') {
         let srcList = null, srcTask = null, sIdx = -1;
@@ -3712,7 +3727,7 @@
           recurrence: sub.recurrence, subtasksCollapsed: false, subtasks: []
         });
         state.prefs.sortModes[dstList.id] = 'manual';
-        savePrefs(); persistData(); renderAll();
+        savePrefs(true); persistData(); renderAll();
         showToastWithUndo(sameList ? '親タスクとして移動しました' : `「${dstList.title}」へ移動しました`, handleUndo);
       }
     }
@@ -3762,7 +3777,7 @@
           if (zone === 'after') insertIdx += 1;
           dstList.tasks.splice(Math.max(0, insertIdx), 0, moved);
           state.prefs.sortModes[dstList.id] = 'manual';
-          savePrefs(); persistData(); renderAll();
+          savePrefs(true); persistData(); renderAll();
         } else if (p.kind === 'sub') {
           let srcTask = null, sIdx = -1;
           for (const l of todoLists()) {
@@ -3791,7 +3806,7 @@
             recurrence: sub.recurrence, subtasksCollapsed: false, subtasks: []
           });
           state.prefs.sortModes[dstList.id] = 'manual';
-          savePrefs(); persistData(); renderAll();
+          savePrefs(true); persistData(); renderAll();
           showToastWithUndo('親タスクとして移動しました', handleUndo);
         }
         return;
