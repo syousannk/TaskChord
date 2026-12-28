@@ -6320,9 +6320,20 @@
         return el && !el.classList.contains('hidden');
       });
     }
+    function syncDemoIphoneToastPosition(containerEl) {
+      if (!IS_DEMO_IPHONE || !containerEl) return;
+      if (isAnyModalOpenForToast()) {
+        containerEl.style.bottom = '14px';
+        return;
+      }
+      const isSmart = SMART_TABS.some(s => s.id === state.activeTodoId);
+      const isShowingInlineAdd = !isSmart && (state.prefs.showInlineAddTaskBar !== false || !!state.tempInlineAddListIds[state.activeTodoId]);
+      containerEl.style.bottom = isShowingInlineAdd ? '156px' : '66px';
+    }
     function showToastWithUndo(message, onUndo, position = null, type = 'success') {
       const resolvedPos = IS_DEMO_MODE ? 'center' : (position || (isAnyModalOpenForToast() ? 'bottom-right' : 'center'));
       const c = document.getElementById(resolvedPos === 'bottom-right' ? 'toast-container-br' : 'toast-container');
+      syncDemoIphoneToastPosition(c);
       const el = document.createElement('div');
       el.className = 'pointer-events-auto chrome-bar hairline flex items-center gap-2.5 pl-3.5 pr-2 py-1.5 rounded-full text-[12px] font-semibold max-w-[calc(100vw-24px)]';
       el.style.boxShadow = '0 8px 24px rgba(0,0,0,0.22)';
@@ -9899,6 +9910,7 @@
     function showToast(message, type = 'info', position = null) {
       const resolvedPos = IS_DEMO_MODE ? 'center' : (position || (isAnyModalOpenForToast() ? 'bottom-right' : 'center'));
       const c = document.getElementById(resolvedPos === 'bottom-right' ? 'toast-container-br' : 'toast-container');
+      syncDemoIphoneToastPosition(c);
       const el = document.createElement('div');
       el.className = 'chrome-bar hairline flex items-center gap-2 px-3.5 py-2 rounded-full text-[12px] font-semibold max-w-[calc(100vw-24px)] break-words';
       el.style.boxShadow = '0 8px 24px rgba(0,0,0,0.16)';
