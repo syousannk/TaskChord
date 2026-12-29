@@ -223,11 +223,15 @@ function updateSubscriptionUI(sub) {
   }
 
   const shouldReadOnly = !!(ENFORCE_SUBSCRIPTION_GATE && currentUser && !entitled);
+  const prevReadOnly = !!window.__isReadOnlySubscription;
   window.__isReadOnlySubscription = shouldReadOnly;
   document.body.classList.toggle('sub-readonly-active', shouldReadOnly);
   document.getElementById('sub-readonly-banner')?.classList.toggle('hidden', !shouldReadOnly);
   document.body.classList.remove('sub-lock-active');
   if (lockModal) lockModal.classList.add('hidden');
+  if (prevReadOnly !== shouldReadOnly && typeof window.onReadOnlyModeChanged === 'function') {
+    window.onReadOnlyModeChanged();
+  }
 }
 
 async function startSubscriptionSync(user) {
@@ -790,8 +794,13 @@ window.TodoFirebase = {
     if (unsubscribeSub) { unsubscribeSub(); unsubscribeSub = null; }
     updateSubscriptionUI(null);
     window.__isReadOnlySubscription = false;
+    const wasReadOnly = !!window.__isReadOnlySubscription;
+    window.__isReadOnlySubscription = false;
     document.body.classList.remove('sub-lock-active', 'sub-readonly-active');
     document.getElementById('sub-readonly-banner')?.classList.add('hidden');
+    if (wasReadOnly && typeof window.onReadOnlyModeChanged === 'function') {
+      window.onReadOnlyModeChanged();
+    }
     document.getElementById('modal-subscription-lock')?.classList.add('hidden');
     await signOut(auth);
     currentUser = null;
