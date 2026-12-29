@@ -202,6 +202,7 @@
     body.sub-readonly-active #fab-add-btn,
     body.sub-readonly-active .ro-hide,
     body.sub-readonly-active #modal-schedule #sched-clear-all-btn,
+    body.sub-readonly-active #modal-schedule #sched-duplicate-btn,
     body.sub-readonly-active #modal-schedule #sched-add-continue-btn,
     body.sub-readonly-active #modal-schedule #sched-save-btn,
     body.sub-readonly-active #modal-schedule .rich-memo-toolbar,
@@ -214,13 +215,18 @@
     }
     body.sub-readonly-active #modal-schedule #sched-scroll-body input,
     body.sub-readonly-active #modal-schedule #sched-scroll-body select,
-    body.sub-readonly-active #modal-schedule #sched-scroll-body button:not([onclick*="previewAttachment"]):not([onclick*="openAttachmentsModal"]):not([onclick*="openScheduleAttachmentsModal"]) {
+    body.sub-readonly-active #modal-schedule #sched-scroll-body button:not([onclick*="previewAttachment"]):not([onclick*="openAttachmentsModal"]):not([onclick*="openScheduleAttachmentsModal"]),
+    body.sub-readonly-active #modal-schedule #sched-card-start,
+    body.sub-readonly-active #modal-schedule #sched-card-due,
+    body.sub-readonly-active #modal-schedule #sched-quick-grid {
       pointer-events: none !important;
       opacity: 0.65;
     }
     body.sub-readonly-active #modal-schedule #detail-title-input {
       pointer-events: auto !important;
-      opacity: 1 !important;
+      opacity: 0.62 !important;
+      color: var(--text-secondary) !important;
+      cursor: default !important;
     }
     body.sub-readonly-active .task-check-btn,
     body.sub-readonly-active .subtask-check-btn,
@@ -881,7 +887,7 @@
 
       <!-- 下部固定ドック：開始・終了サマリー＋上下7個ずつのクイック設定＋下部アクションバー -->
       <div class="surface hairline-t px-3 pt-2.5 pb-3 space-y-2 shrink-0">
-        <div class="att-upload-row grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-2 gap-2">
           <div id="sched-card-start" onclick="setScheduleSide(false)" class="cursor-pointer rounded-[11px] px-2.5 py-2 border-[1.5px] transition">
             <div class="flex items-center justify-between text-[11px] font-semibold mb-0.5">
               <span class="flex items-center gap-1">開始日時 <span id="sched-badge-start" class="hidden px-1.5 py-[1px] rounded-full text-[9px]" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">編集中</span></span>
@@ -1153,11 +1159,11 @@
                 <option value="detailSheet">+で詳細画面入力</option>
               </select>
             </div>
-            <button type="button" onclick="openQuickDateConfigModal()" class="ios-row w-full text-left">
+            <button type="button" onclick="openQuickDateConfigModal()" class="ro-hide ios-row w-full text-left">
               <span class="flex items-center">クイック日付・日時編集のボタン設定<span class="info-tip-icon" data-tip="クイック日付入力や日時編集画面に表示する項目を選択したり、+2日などのカスタムボタンを追加できます。">i</span></span>
               <span class="text-tert text-[13px]">›</span>
             </button>
-            <button type="button" onclick="openTimePickerConfigModal()" class="ios-row w-full text-left">
+            <button type="button" onclick="openTimePickerConfigModal()" class="ro-hide ios-row w-full text-left">
               <span class="flex items-center">時間入力ボタンの設定<span class="info-tip-icon" data-tip="時間入力UIの定型時刻ボタン（08:00〜18:00等）や微調整ボタン（-15分/+1時間等）を追加・削除できます。">i</span></span>
               <span class="text-tert text-[13px]">›</span>
             </button>
@@ -1165,7 +1171,7 @@
               <span class="flex items-center">メニュー設定<span class="info-tip-icon" data-tip="三点リーダー（⋯）メニューに表示する項目・セクション・1列/2列表示・並び順を自由にカスタマイズできます。">i</span></span>
               <span class="text-tert text-[13px]">›</span>
             </button>
-            <button type="button" onclick="deleteCompletedTasks(null)" class="ios-row w-full text-left font-medium" style="color: var(--ios-red);">
+            <button type="button" onclick="deleteCompletedTasks(null)" class="ro-hide ios-row w-full text-left font-medium" style="color: var(--ios-red);">
               <span>全タブの完了タスクを一括削除</span>
             </button>
           </div>
@@ -1237,7 +1243,7 @@
             <div class="ios-row hairline-soft-t">
               <button type="button" onclick="sendWebTestNotification()" class="text-left font-medium text-[13px]" style="color: var(--ios-blue);">5秒後にテスト通知を送る（ブラウザ）</button>
             </div>
-            <button type="button" onclick="openNotifTemplateModal()" class="ios-row w-full text-left">
+            <button type="button" onclick="openNotifTemplateModal()" class="ro-hide ios-row w-full text-left">
               <span class="flex items-center">通知内容のカスタマイズ<span class="info-tip-icon" data-tip="本日のタスク確認や時間指定リマインダーの通知文言を、変数を使って自由にカスタマイズできます。">i</span></span>
               <span class="text-tert text-[13px]">›</span>
             </button>
@@ -1287,7 +1293,7 @@
               <input id="set-avoid-similar" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
             </div>
             <div class="ios-row">
-              <button type="button" onclick="autoAssignDistinctColors()" class="text-left font-medium flex-1" style="color: var(--ios-blue);">全リストを似た色が並ばないように自動配色</button>
+              <button type="button" onclick="autoAssignDistinctColors()" class="ro-hide text-left font-medium flex-1" style="color: var(--ios-blue);">全リストを似た色が並ばないように自動配色</button>
               <span class="info-tip-icon" data-tip="現在のすべてのリストに対して、隣り合うタブ同士が似た色にならないように自動で再配色します。">i</span>
             </div>
           </div>
@@ -3073,6 +3079,7 @@
       return { taskId: copy.id, subId: '' };
     }
     function duplicateFromScheduleModal() {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       if (!schedCtx || !schedCtx.listId || !schedCtx.taskId) return;
       schedCtx.isCreatingDuplicate = true;
       const list = todoLists().find(l => l.id === schedCtx.listId);
@@ -4497,7 +4504,7 @@
                     ? `background: rgba(255,59,48,0.14); color: var(--ios-red); ${sameSD ? 'border: 1px solid rgba(255,59,48,0.6);' : ''}`
                     : 'background: var(--bg-secondary); color: var(--text-secondary);')
                 : '';
-              const calBtn = (ro && !hasDateOrRec) ? '' : `<button type="button" ${ro ? 'disabled' : `onpointerdown="startTaskCalLongPress(event,'${list.id}','${task.id}','')" onpointerup="cancelTaskCalLongPress()" onpointerleave="cancelTaskCalLongPress()" onpointercancel="cancelTaskCalLongPress()" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','')" oncontextmenu="event.preventDefault(); openAttachmentsModal('${list.id}','${task.id}','')" `}class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${hasDateOrRec ? 'font-semibold' : 'text-tert'} ${ro ? 'cursor-default' : ''}" style="${stStyle}" title="${ro ? '閲覧専用モード' : 'クリックで日程設定／ダブルクリックでメモ編集／長押し・右クリックで添付ファイル'}">
+              const calBtn = (ro && !hasDateOrRec) ? '' : `<button type="button" ${ro ? 'disabled ' : `onpointerdown="startTaskCalLongPress(event,'${list.id}','${task.id}','')" onpointerup="cancelTaskCalLongPress()" onpointerleave="cancelTaskCalLongPress()" onpointercancel="cancelTaskCalLongPress()" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','')" oncontextmenu="event.preventDefault(); openAttachmentsModal('${list.id}','${task.id}','')" `}class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${hasDateOrRec ? 'font-semibold' : 'text-tert'} ${ro ? 'cursor-default' : ''}" style="${stStyle}" title="${ro ? '閲覧専用モード' : 'クリックで日程設定／ダブルクリックでメモ編集／長押し・右クリックで添付ファイル'}">
                 ${sameSD ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 6h18"/><path d="m7 22-4-4 4-4"/><path d="M21 18H3"/></svg>' : ''}
                 ${task.recurrence && task.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
                 ${badge ? escapeHtml(badge) : (task.recurrence && task.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(task.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
@@ -4571,7 +4578,7 @@
                     : '';
                   const sHasDateOrRec = !!(sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none'));
                   if (ro && !sHasDateOrRec) return '';
-                  return `<button type="button" ${ro ? 'disabled' : `onpointerdown="startTaskCalLongPress(event,'${list.id}','${task.id}','${sub.id}')" onpointerup="cancelTaskCalLongPress()" onpointerleave="cancelTaskCalLongPress()" onpointercancel="cancelTaskCalLongPress()" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','${sub.id}')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','${sub.id}')" oncontextmenu="event.preventDefault(); openAttachmentsModal('${list.id}','${task.id}','${sub.id}')" `}class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${sHasDateOrRec ? 'font-semibold' : 'text-tert'} ${ro ? 'cursor-default' : ''}" style="${sStyle}" title="${ro ? '閲覧専用モード' : 'クリックで日程設定／ダブルクリックでメモ編集／長押し・右クリックで添付ファイル'}">
+                  return `<button type="button" ${ro ? 'disabled ' : `onpointerdown="startTaskCalLongPress(event,'${list.id}','${task.id}','${sub.id}')" onpointerup="cancelTaskCalLongPress()" onpointerleave="cancelTaskCalLongPress()" onpointercancel="cancelTaskCalLongPress()" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','${sub.id}')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','${sub.id}')" oncontextmenu="event.preventDefault(); openAttachmentsModal('${list.id}','${task.id}','${sub.id}')" `}class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${sHasDateOrRec ? 'font-semibold' : 'text-tert'} ${ro ? 'cursor-default' : ''}" style="${sStyle}" title="${ro ? '閲覧専用モード' : 'クリックで日程設定／ダブルクリックでメモ編集／長押し・右クリックで添付ファイル'}">
                   ${sSameSD ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 6h18"/><path d="m7 22-4-4 4-4"/><path d="M21 18H3"/></svg>' : ''}
                   ${sub.recurrence && sub.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
                   ${sBadge ? escapeHtml(sBadge) : (sub.recurrence && sub.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(sub.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
@@ -5528,6 +5535,7 @@
 
     // ---- クイック日付・日時編集ボタン設定モーダル ----
     function openQuickDateConfigModal() {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       updateCustomQdPreview();
       renderQuickDateConfigList();
       document.getElementById('modal-quick-date-config')?.classList.remove('hidden');
@@ -5815,6 +5823,7 @@
       };
     }
     function openNotifTemplateModal() {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       const tpl = getNotificationTemplates();
       document.getElementById('tpl-daily-title').value = tpl.dailyTitle;
       document.getElementById('tpl-daily-body').value = tpl.dailyBody;
@@ -7281,6 +7290,7 @@
       document.getElementById('modal-schedule').classList.add('hidden');
     }
     function setScheduleSide(isEnd) {
+      if (isReadOnlySubMode()) return;
       if (!schedCtx) return;
       schedCtx.editingEnd = isEnd;
       if (isEnd && !schedCtx.dueDate) schedCtx.dueDate = schedCtx.startDate || todayIso();
@@ -9397,6 +9407,7 @@
       }
     }
     function openTimePickerConfigModal() {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       renderTimePickerConfigModal();
       document.getElementById('modal-time-picker-config').classList.remove('hidden');
     }
@@ -10166,7 +10177,7 @@
 
       // Web版ではアプリ専用項目（バッジ・触覚・十字キー等）を三点リーダーメニューに表示しない（検索時はセクションも除外、閲覧専用モードではデータ編集系項目も非表示）
       const roBlockedQuickMenuIds = isReadOnlySubMode()
-        ? new Set(['addTab', 'editTab', 'deleteCompleted', 'bulkEdit', 'tabColors'])
+        ? new Set(['addTab', 'editTab', 'deleteCompleted', 'bulkEdit', 'tabColors', 'quickDateConfig', 'timePickerConfig', 'notificationTemplate'])
         : null;
       const qTokens = (lqmSearchQuery || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
       const isSearching = qTokens.length > 0;
