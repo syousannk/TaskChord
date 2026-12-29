@@ -344,7 +344,8 @@
         <h1>${esc(title)}</h1>
         <p class="desc">${esc(desc)}</p>
         <div class="btn-stack">
-          <a href="./app-web" class="btn btn-primary">Web版を開く</a>
+          <a href="taskchord://open" class="btn btn-primary">アプリ版を開く</a>
+          <a href="./app-web" class="btn btn-secondary">Web版を開く</a>
           <a href="./" class="btn btn-secondary">TaskChordトップへ</a>
         </div>
         ${note ? `<p class="note">${esc(note)}</p>` : ''}
@@ -403,8 +404,7 @@
           await applyActionCode(auth, oobCode);
           renderSuccess(
             'メールアドレスの確認が完了しました',
-            'TaskChord のアカウント登録が完了しました。iPhoneアプリ版・Web版のどちらでもそのままご利用いただけます。',
-            'iPhoneアプリで操作されていた場合は、このままアプリ画面へお戻りください。'
+            'TaskChord のアカウント登録が完了しました。iPhoneアプリ版・Web版のどちらでもそのままご利用いただけます。'
           );
         } catch (err) {
           renderError('確認できませんでした', friendlyError(err));
