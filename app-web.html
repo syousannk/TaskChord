@@ -192,18 +192,42 @@
       display: none !important;
     }
     body.sub-readonly-active #btn-bulk-select,
+    body.sub-readonly-active #btn-undo-pc,
+    body.sub-readonly-active #btn-redo-pc,
+    body.sub-readonly-active #btn-undo-sp,
+    body.sub-readonly-active #btn-redo-sp,
+    body.sub-readonly-active #header-add-mode-select,
     body.sub-readonly-active button[onclick="openListModal(null)"],
     body.sub-readonly-active .inline-add-wrap,
-    body.sub-readonly-active #fab-add-btn {
+    body.sub-readonly-active #fab-add-btn,
+    body.sub-readonly-active .ro-hide,
+    body.sub-readonly-active #modal-schedule #sched-clear-all-btn,
+    body.sub-readonly-active #modal-schedule #sched-add-continue-btn,
+    body.sub-readonly-active #modal-schedule #sched-save-btn,
+    body.sub-readonly-active #modal-schedule .rich-memo-toolbar,
+    body.sub-readonly-active #modal-task-memo .rich-memo-toolbar,
+    body.sub-readonly-active #modal-task-memo button[onclick="clearTaskMemoModalInput()"],
+    body.sub-readonly-active #modal-task-memo button[onclick="saveTaskMemoModal()"],
+    body.sub-readonly-active #modal-attachments .att-upload-row,
+    body.sub-readonly-active #modal-attachments .ro-att-edit {
       display: none !important;
+    }
+    body.sub-readonly-active #modal-schedule #sched-scroll-body input,
+    body.sub-readonly-active #modal-schedule #sched-scroll-body select,
+    body.sub-readonly-active #modal-schedule #sched-scroll-body button:not([onclick*="previewAttachment"]):not([onclick*="openAttachmentsModal"]):not([onclick*="openScheduleAttachmentsModal"]) {
+      pointer-events: none !important;
+      opacity: 0.65;
+    }
+    body.sub-readonly-active #modal-schedule #detail-title-input {
+      pointer-events: auto !important;
+      opacity: 1 !important;
     }
     body.sub-readonly-active .task-check-btn,
     body.sub-readonly-active .subtask-check-btn,
     body.sub-readonly-active .task-delete-btn,
     body.sub-readonly-active .subtask-delete-btn,
     body.sub-readonly-active .task-add-sub-btn,
-    body.sub-readonly-active .task-cal-btn,
-    body.sub-readonly-active [contenteditable="true"] {
+    body.sub-readonly-active .task-cal-btn {
       pointer-events: none !important;
       opacity: 0.55;
     }
@@ -857,7 +881,7 @@
 
       <!-- 下部固定ドック：開始・終了サマリー＋上下7個ずつのクイック設定＋下部アクションバー -->
       <div class="surface hairline-t px-3 pt-2.5 pb-3 space-y-2 shrink-0">
-        <div class="grid grid-cols-2 gap-2">
+        <div class="att-upload-row grid grid-cols-2 gap-2">
           <div id="sched-card-start" onclick="setScheduleSide(false)" class="cursor-pointer rounded-[11px] px-2.5 py-2 border-[1.5px] transition">
             <div class="flex items-center justify-between text-[11px] font-semibold mb-0.5">
               <span class="flex items-center gap-1">開始日時 <span id="sched-badge-start" class="hidden px-1.5 py-[1px] rounded-full text-[9px]" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">編集中</span></span>
@@ -902,7 +926,7 @@
         <button type="button" onclick="closeAttachmentsModal()" class="text-[13px] font-semibold text-sec">閉じる</button>
       </div>
       <div class="p-3 overflow-y-auto thin-scroll space-y-3 flex-1">
-        <div class="grid grid-cols-2 gap-2">
+        <div class="att-upload-row grid grid-cols-2 gap-2">
           <label class="cursor-pointer h-10 rounded-[10px] text-[12px] font-semibold flex items-center justify-center gap-1.5" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
             <span>画像を追加</span>
@@ -2372,7 +2396,27 @@
       if (textChg.length) return `「${shortHistoryLabelWeb(textChg[0].text)}」の編集`;
       return 'タスクの移動';
     }
+    function isReadOnlySubMode() {
+      return !IS_DEMO_MODE && !!window.__isReadOnlySubscription;
+    }
+    function notifyReadOnlyBlocked() {
+      showToast('閲覧専用モードのため編集できません（アプリ版からご契約いただけます）', 'info');
+    }
+    window.onReadOnlyModeChanged = function () {
+      if (isReadOnlySubMode()) {
+        ['modal-list', 'modal-bulk-select', 'modal-quick-date-config', 'modal-time-picker-config', 'modal-notif-templates'].forEach(id => {
+          document.getElementById(id)?.classList.add('hidden');
+        });
+        closeQuickDatePopover();
+        state.tempInlineAddListIds = {};
+        focusTargetAfterRender = null;
+      }
+      renderAll();
+      if (!document.getElementById('modal-list-quick-menu')?.classList.contains('hidden')) renderListQuickMenu();
+      if (!document.getElementById('modal-tab-reorder')?.classList.contains('hidden')) renderTabReorderList();
+    };
     function handleUndo() {
+      if (isReadOnlySubMode()) return;
       if (!state.undoStack.length) return;
       const curItems = state.items;
       const prevItems = JSON.parse(state.undoStack.pop());
@@ -2384,6 +2428,7 @@
       showToast(`「${summary}」を元に戻しました`, 'info');
     }
     function handleRedo() {
+      if (isReadOnlySubMode()) return;
       if (!state.redoStack.length) return;
       const curItems = state.items;
       const nextItems = JSON.parse(state.redoStack.pop());
@@ -2893,6 +2938,7 @@
       return { text: String(st || ''), memo: '', startDate: '', startTime: '', dueDate: '', dueTime: '', recurrence: null };
     }
     function addTaskToList(listId) {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       const list = todoLists().find(l => l.id === listId);
       if (!list) return;
       const draft = getDraft(listId);
@@ -2938,6 +2984,7 @@
       showToastWithUndo('タスクを追加しました', handleUndo);
     }
     function toggleTask(listId, taskId) {
+      if (isReadOnlySubMode()) return;
       const list = todoLists().find(l => l.id === listId);
       const task = list?.tasks.find(t => t.id === taskId);
       if (!task) return;
@@ -3142,9 +3189,9 @@
             <img src="data:${escapeHtml(a.mimeType)};base64,${a.dataBase64}" onclick="previewAttachmentImg('${escapeHtml(a.id)}')" class="w-full h-24 object-cover rounded-[8px] cursor-pointer" />
             <div class="flex items-center gap-0.5 mt-1">
               <div class="text-[10px] truncate flex-1 text-center">${escapeHtml(a.name)}</div>
-              <button type="button" onclick="renameAttachmentInModal('${escapeHtml(a.id)}')" class="text-[10px] px-1 text-sec hover:opacity-75 shrink-0" title="名前を変更">✎</button>
+              <button type="button" onclick="renameAttachmentInModal('${escapeHtml(a.id)}')" class="ro-att-edit text-[10px] px-1 text-sec hover:opacity-75 shrink-0" title="名前を変更">✎</button>
             </div>
-            <button type="button" onclick="removeAttachmentFromModal('${escapeHtml(a.id)}')" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center" style="background: var(--ios-red);">×</button>
+            <button type="button" onclick="removeAttachmentFromModal('${escapeHtml(a.id)}')" class="ro-att-edit absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center" style="background: var(--ios-red);">×</button>
           </div>`).join('') + `</div>`;
       }
       if (files.length) {
@@ -3152,9 +3199,9 @@
           files.map(a => `<div class="ios-row gap-2">
             <button type="button" onclick="previewAttachmentFile('${escapeHtml(a.id)}')" class="text-[12px] font-medium truncate flex-1 text-left hover:underline">${escapeHtml(a.name)}</button>
             <span class="text-[10px] text-sec tabular shrink-0">${((a.sizeBytes || 0) / 1024).toFixed(1)}KB</span>
-            <button type="button" onclick="renameAttachmentInModal('${escapeHtml(a.id)}')" class="px-1.5 py-1 rounded-[6px] surface-secondary text-[10px] font-semibold shrink-0" title="ファイル名を変更">名前変更</button>
+            <button type="button" onclick="renameAttachmentInModal('${escapeHtml(a.id)}')" class="ro-att-edit px-1.5 py-1 rounded-[6px] surface-secondary text-[10px] font-semibold shrink-0" title="ファイル名を変更">名前変更</button>
             <a download="${escapeHtml(a.name)}" href="data:${escapeHtml(a.mimeType)};base64,${a.dataBase64}" class="px-2 py-1 rounded-[6px] surface-secondary text-[10px] font-semibold shrink-0">保存</a>
-            <button type="button" onclick="removeAttachmentFromModal('${escapeHtml(a.id)}')" class="text-[12px] font-bold px-1" style="color: var(--ios-red);">×</button>
+            <button type="button" onclick="removeAttachmentFromModal('${escapeHtml(a.id)}')" class="ro-att-edit text-[12px] font-bold px-1" style="color: var(--ios-red);">×</button>
           </div>`).join('') + `</div>`;
       }
       box.innerHTML = html;
@@ -3263,6 +3310,7 @@
       renderAll();
     }
     function renameAttachmentInModal(attId) {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       const arr = getAttModalArray();
       const target = arr.find(x => x.id === attId);
       if (!target) return;
@@ -3284,6 +3332,7 @@
       showToastWithUndo(`「${nextName}」に名前を変更しました`, () => restoreAttachmentArray(prevCopy));
     }
     function removeAttachmentFromModal(attId) {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       const arr = getAttModalArray();
       const idx = arr.findIndex(x => x.id === attId);
       if (idx < 0) return;
@@ -3298,6 +3347,7 @@
       showToastWithUndo(`「${removedName}」を削除しました`, () => restoreAttachmentArray(prevCopy));
     }
     function handleAttachmentFileSelect(ev, isImgMode) {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       const file = ev.target?.files?.[0];
       ev.target.value = '';
       if (!file) return;
@@ -3345,12 +3395,14 @@
       reader.readAsDataURL(file);
     }
     function deleteTask(listId, taskId) {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       const list = todoLists().find(l => l.id === listId);
       if (!list) return;
       pushHistory(); list.tasks = list.tasks.filter(t => t.id !== taskId); persistData(); renderAll();
       showToastWithUndo('タスクを削除しました', handleUndo);
     }
     function deleteCompletedTasks(listId = null) {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       let count = 0;
       for (const l of todoLists()) {
         if (listId && l.id !== listId) continue;
@@ -3394,6 +3446,7 @@
       }
     }
     function addSubTask(listId, taskId, colId) {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       flushActiveInlineEditorBeforeAction();
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
       if (!task) return;
@@ -3405,6 +3458,7 @@
       persistData(); renderAll();
     }
     function promoteSubTaskToParent(listId, taskId, subId, colId) {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       flushActiveInlineEditorBeforeAction();
       const list = todoLists().find(l => l.id === listId);
       const tIdx = list?.tasks.findIndex(t => t.id === taskId);
@@ -3436,6 +3490,7 @@
       showToastWithUndo('親タスクに昇格しました', handleUndo);
     }
     function toggleSubTask(listId, taskId, subId) {
+      if (isReadOnlySubMode()) return;
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
       const sIdx = task?.subtasks?.findIndex(s => s.id === subId);
       if (sIdx == null || sIdx < 0) return;
@@ -3482,6 +3537,7 @@
       persistData(); renderAll();
     }
     function deleteSubTask(listId, taskId, subId) {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
       if (!task) return;
       pushHistory(); task.subtasks = (task.subtasks || []).filter(s => s.id !== subId); persistData(); renderAll();
@@ -3493,6 +3549,7 @@
       task.subtasksCollapsed = !task.subtasksCollapsed; persistData(); renderAll();
     }
     function commitInlineEdit(listId, taskId, subId, value) {
+      if (isReadOnlySubMode()) { renderAll(); return; }
       const list = todoLists().find(l => l.id === listId);
       const task = list?.tasks.find(t => t.id === taskId);
       if (!task) return;
@@ -3598,6 +3655,7 @@
       showToast('タスク追加をキャンセルしました', 'info');
     }
     function onTaskDragStart(ev, payload) {
+      if (isReadOnlySubMode()) { ev.preventDefault(); return; }
       ev.stopPropagation();
       draggingPayload = payload;
       try {
@@ -4318,7 +4376,7 @@
                   filtered.map(task => renderTaskBlock(list, task, fontSize, padY, twoLineMinH, false, list.id)).join('') + `<div class="flex-1 ${bottomGapMinH} transition-colors" ondragover="onListBottomDragOver(event,'${list.id}')" ondragleave="onListBottomDragLeave(event)" ondrop="onListBottomDrop(event,'${list.id}')"></div>`}
               </div>
 
-              ${showInlineBar ? `
+              ${isReadOnlySubMode() ? '' : (showInlineBar ? `
               <!-- 常時カレンダー表示＋クイック設定＋子タスク同時追加フォーム -->
               <div class="p-2.5 hairline-t surface space-y-1.5 shrink-0">
                 <div class="flex items-end gap-1.5">
@@ -4371,7 +4429,7 @@
               <button type="button" draggable="true" ondragstart="onTaskDragStart(event,'fab_new_task')" ondragend="onTaskDragEnd()" onclick="onColumnFabClick('${list.id}')" class="absolute bottom-3.5 right-3.5 w-11 h-11 rounded-full flex items-center justify-center transition active:scale-95 cursor-grab active:cursor-grabbing" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg); box-shadow: 0 6px 18px rgba(0,0,0,0.24);" title="新しいタスクを追加（ドラッグして任意の位置に追加可能）">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
-              `}
+              `)}
             </section>`;
         }
       }).join('');
@@ -4392,13 +4450,14 @@
     }
 
     function renderTaskBlock(list, task, fontSize, padY, twoLineMinH, showListBadge, colId) {
+      const ro = isReadOnlySubMode();
       const targetColId = colId || list.id;
       const hex = getColorHex(list.color);
       const overdue = isOverdue(task.done, task.dueDate, task.dueTime);
       const badge = badgeText(task.startDate, task.startTime, task.dueDate, task.dueTime);
       const subs = state.prefs.hideCompleted ? (task.subtasks || []).filter(s => !s.done) : (task.subtasks || []);
       const subDone = (task.subtasks || []).filter(s => s.done).length;
-      const isFocus = focusTargetAfterRender
+      const isFocus = !ro && focusTargetAfterRender
         && (!focusTargetAfterRender.colId || focusTargetAfterRender.colId === targetColId)
         && focusTargetAfterRender.listId === list.id
         && focusTargetAfterRender.taskId === task.id
@@ -4407,18 +4466,18 @@
       return `
         <div class="hairline-b">
           <div class="flex items-center gap-2 px-3" style="padding-top:${padY}px; padding-bottom:${padY}px;"
-            draggable="true"
+            draggable="${ro ? 'false' : 'true'}"
             ondragstart="onTaskDragStart(event,'parent|${task.id}')"
             ondragend="onTaskDragEnd()"
             ondragover="onParentRowDragOver(event,'${task.id}')"
             ondragleave="onParentRowDragLeave(event)"
             ondrop="onParentRowDrop(event,'${list.id}','${task.id}')">
-            <button type="button" onclick="toggleTask('${list.id}','${task.id}')" oncontextmenu="${(task.subtasks || []).length ? `event.preventDefault(); toggleSubCollapsed('${list.id}','${task.id}')` : ''}" class="shrink-0 flex items-center">${checkboxSvg(task.done, hex, 18)}</button>
+            <button type="button" ${ro ? 'disabled' : `onclick="toggleTask('${list.id}','${task.id}')"`} oncontextmenu="${(task.subtasks || []).length ? `event.preventDefault(); toggleSubCollapsed('${list.id}','${task.id}')` : ''}" class="shrink-0 flex items-center ${ro ? 'opacity-65 cursor-default' : ''}">${checkboxSvg(task.done, hex, 18)}</button>
             <div class="flex-1 min-w-0 flex flex-col justify-center" style="min-height:${twoLineMinH}px;">
               ${showListBadge ? `<div class="flex items-center gap-1 text-[10px] text-sec mb-0.5"><span class="w-1.5 h-1.5 rounded-full" style="background:${hex};"></span><span>${escapeHtml(list.title)}</span></div>` : ''}
               <div class="flex items-center w-full">
                 ${isFocus ? renderInlineTextarea(list.id, task.id, '', task.text, fontSize, targetColId, '') :
-                  `<div onclick="scheduleInlineEditClick(event,this,'${list.id}','${task.id}','',${fontSize},'${targetColId}','')" ondblclick="openTaskDetailOnDblClick(event,'${list.id}','${task.id}','')" class="w-full cursor-text whitespace-pre-wrap break-words leading-[1.32] ${task.text ? (task.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${fontSize}px; ${task.text && !task.done && overdue ? 'color: var(--ios-red);' : ''}">${escapeHtml(task.text || 'タスク名を入力...')}</div>`}
+                  `<div ${ro ? '' : `onclick="scheduleInlineEditClick(event,this,'${list.id}','${task.id}','',${fontSize},'${targetColId}','')" `}ondblclick="openTaskDetailOnDblClick(event,'${list.id}','${task.id}','')" class="w-full ${ro ? 'cursor-default' : 'cursor-text'} whitespace-pre-wrap break-words leading-[1.32] ${task.text ? (task.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${fontSize}px; ${task.text && !task.done && overdue ? 'color: var(--ios-red);' : ''}">${escapeHtml(task.text || 'タスク名を入力...')}</div>`}
               </div>
             </div>
             ${hasVisibleMemoContent(task.memo) ? `
@@ -4438,7 +4497,7 @@
                     ? `background: rgba(255,59,48,0.14); color: var(--ios-red); ${sameSD ? 'border: 1px solid rgba(255,59,48,0.6);' : ''}`
                     : 'background: var(--bg-secondary); color: var(--text-secondary);')
                 : '';
-              const calBtn = `<button type="button" onpointerdown="startTaskCalLongPress(event,'${list.id}','${task.id}','')" onpointerup="cancelTaskCalLongPress()" onpointerleave="cancelTaskCalLongPress()" onpointercancel="cancelTaskCalLongPress()" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','')" oncontextmenu="event.preventDefault(); openAttachmentsModal('${list.id}','${task.id}','')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${hasDateOrRec ? 'font-semibold' : 'text-tert'}" style="${stStyle}" title="クリックで日程設定／ダブルクリックでメモ編集／長押し・右クリックで添付ファイル">
+              const calBtn = (ro && !hasDateOrRec) ? '' : `<button type="button" ${ro ? 'disabled' : `onpointerdown="startTaskCalLongPress(event,'${list.id}','${task.id}','')" onpointerup="cancelTaskCalLongPress()" onpointerleave="cancelTaskCalLongPress()" onpointercancel="cancelTaskCalLongPress()" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','')" oncontextmenu="event.preventDefault(); openAttachmentsModal('${list.id}','${task.id}','')" `}class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${hasDateOrRec ? 'font-semibold' : 'text-tert'} ${ro ? 'cursor-default' : ''}" style="${stStyle}" title="${ro ? '閲覧専用モード' : 'クリックで日程設定／ダブルクリックでメモ編集／長押し・右クリックで添付ファイル'}">
                 ${sameSD ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 6h18"/><path d="m7 22-4-4 4-4"/><path d="M21 18H3"/></svg>' : ''}
                 ${task.recurrence && task.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
                 ${badge ? escapeHtml(badge) : (task.recurrence && task.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(task.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
@@ -4466,8 +4525,8 @@
                 ? `<div class="shrink-0 flex flex-col items-end justify-center gap-[2px]">${calBtn}${subBtn}</div>`
                 : `${subBtn}${calBtn}`;
             })()}
-            <button type="button" onmousedown="event.preventDefault()" onclick="addSubTask('${list.id}','${task.id}','${targetColId}')" class="text-tert px-0.5 shrink-0 inline-flex items-center justify-center" title="子タスク追加"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></svg></button>
-            <button type="button" onclick="deleteTask('${list.id}','${task.id}')" class="text-tert px-0.5 text-xs shrink-0" title="削除">×</button>
+            ${ro ? '' : `<button type="button" onmousedown="event.preventDefault()" onclick="addSubTask('${list.id}','${task.id}','${targetColId}')" class="text-tert px-0.5 shrink-0 inline-flex items-center justify-center" title="子タスク追加"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></svg></button>
+            <button type="button" onclick="deleteTask('${list.id}','${task.id}')" class="text-tert px-0.5 text-xs shrink-0" title="削除">×</button>`}
           </div>
 
           ${!task.subtasksCollapsed && subs.length ? subs.map((sub, sIdx) => {
@@ -4476,24 +4535,24 @@
             const sFont = Math.max(10.5, Number(fontSize) * 0.92).toFixed(1);
             const sMinH = Math.ceil(Number(sFont) * 1.32 * 2 + 2);
             const prevSubId = sIdx > 0 ? subs[sIdx - 1].id : '';
-            const sFocus = focusTargetAfterRender
+            const sFocus = !ro && focusTargetAfterRender
               && (!focusTargetAfterRender.colId || focusTargetAfterRender.colId === targetColId)
               && focusTargetAfterRender.listId === list.id
               && focusTargetAfterRender.taskId === task.id
               && focusTargetAfterRender.subId === sub.id;
             return `
               <div class="flex items-center gap-2 pl-7 pr-3 hairline-soft-t" style="padding-top:${Math.max(1, padY - 1)}px; padding-bottom:${Math.max(1, padY - 1)}px; background: rgba(120,120,128,0.04);"
-                draggable="true"
+                draggable="${ro ? 'false' : 'true'}"
                 ondragstart="onTaskDragStart(event,'sub|${task.id}|${sub.id}')"
                 ondragend="onTaskDragEnd()"
                 ondragover="onSubRowDragOver(event,'${sub.id}')"
                 ondragleave="onSubRowDragLeave(event)"
                 ondrop="onSubRowDrop(event,'${list.id}','${task.id}','${sub.id}')">
                 <span class="text-tert inline-flex items-center shrink-0"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></svg></span>
-                <button type="button" onclick="toggleSubTask('${list.id}','${task.id}','${sub.id}')" class="shrink-0 flex items-center">${checkboxSvg(sub.done, hex, 16)}</button>
+                <button type="button" ${ro ? 'disabled' : `onclick="toggleSubTask('${list.id}','${task.id}','${sub.id}')"`} class="shrink-0 flex items-center ${ro ? 'opacity-65 cursor-default' : ''}">${checkboxSvg(sub.done, hex, 16)}</button>
                 <div class="flex-1 min-w-0 flex items-center" style="min-height:${sMinH}px;">
                   ${sFocus ? renderInlineTextarea(list.id, task.id, sub.id, sub.text, sFont, targetColId, prevSubId) :
-                    `<div onclick="scheduleInlineEditClick(event,this,'${list.id}','${task.id}','${sub.id}',${sFont},'${targetColId}','${prevSubId}')" ondblclick="openTaskDetailOnDblClick(event,'${list.id}','${task.id}','${sub.id}')" class="w-full cursor-text whitespace-pre-wrap break-words leading-[1.32] ${sub.text ? (sub.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${sFont}px; ${sub.text && !sub.done && sOver ? 'color: var(--ios-red);' : ''}">${escapeHtml(sub.text || 'サブタスクを入力...')}</div>`}
+                    `<div ${ro ? '' : `onclick="scheduleInlineEditClick(event,this,'${list.id}','${task.id}','${sub.id}',${sFont},'${targetColId}','${prevSubId}')" `}ondblclick="openTaskDetailOnDblClick(event,'${list.id}','${task.id}','${sub.id}')" class="w-full ${ro ? 'cursor-default' : 'cursor-text'} whitespace-pre-wrap break-words leading-[1.32] ${sub.text ? (sub.done ? 'line-through text-tert' : '') : 'text-tert opacity-60'}" style="font-size:${sFont}px; ${sub.text && !sub.done && sOver ? 'color: var(--ios-red);' : ''}">${escapeHtml(sub.text || 'サブタスクを入力...')}</div>`}
                 </div>
                 ${hasVisibleMemoContent(sub.memo) ? `
                   <button type="button" onclick="openTaskDetailModal('${list.id}','${task.id}','${sub.id}')" class="shrink-0 p-0.5" style="color:${hex};" title="メモを表示・編集">
@@ -4510,14 +4569,16 @@
                         ? `background: rgba(255,59,48,0.14); color: var(--ios-red); ${sSameSD ? 'border: 1px solid rgba(255,59,48,0.6);' : ''}`
                         : 'background: var(--bg-secondary); color: var(--text-secondary);')
                     : '';
-                  return `<button type="button" onpointerdown="startTaskCalLongPress(event,'${list.id}','${task.id}','${sub.id}')" onpointerup="cancelTaskCalLongPress()" onpointerleave="cancelTaskCalLongPress()" onpointercancel="cancelTaskCalLongPress()" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','${sub.id}')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','${sub.id}')" oncontextmenu="event.preventDefault(); openAttachmentsModal('${list.id}','${task.id}','${sub.id}')" class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none') ? 'font-semibold' : 'text-tert'}" style="${sStyle}" title="クリックで日程設定／ダブルクリックでメモ編集／長押し・右クリックで添付ファイル">
+                  const sHasDateOrRec = !!(sBadge || (sub.recurrence && sub.recurrence.frequency !== 'none'));
+                  if (ro && !sHasDateOrRec) return '';
+                  return `<button type="button" ${ro ? 'disabled' : `onpointerdown="startTaskCalLongPress(event,'${list.id}','${task.id}','${sub.id}')" onpointerup="cancelTaskCalLongPress()" onpointerleave="cancelTaskCalLongPress()" onpointercancel="cancelTaskCalLongPress()" onclick="handleTaskCalendarClick(event,'${list.id}','${task.id}','${sub.id}')" ondblclick="handleTaskCalendarDblClick(event,'${list.id}','${task.id}','${sub.id}')" oncontextmenu="event.preventDefault(); openAttachmentsModal('${list.id}','${task.id}','${sub.id}')" `}class="shrink-0 px-1.5 py-0.5 rounded-[6px] text-[10px] tabular flex items-center gap-1 ${sHasDateOrRec ? 'font-semibold' : 'text-tert'} ${ro ? 'cursor-default' : ''}" style="${sStyle}" title="${ro ? '閲覧専用モード' : 'クリックで日程設定／ダブルクリックでメモ編集／長押し・右クリックで添付ファイル'}">
                   ${sSameSD ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 6h18"/><path d="m7 22-4-4 4-4"/><path d="M21 18H3"/></svg>' : ''}
                   ${sub.recurrence && sub.recurrence.frequency !== 'none' ? '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>' : ''}
                   ${sBadge ? escapeHtml(sBadge) : (sub.recurrence && sub.recurrence.frequency !== 'none' ? escapeHtml(recurrenceSummary(sub.recurrence)) : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>')}
                 </button>`;
                 })()}
-                <button type="button" onmousedown="event.preventDefault()" onclick="promoteSubTaskToParent('${list.id}','${task.id}','${sub.id}','${targetColId}')" class="text-tert px-0.5 shrink-0 inline-flex items-center justify-center" title="親タスクに昇格"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14 9 9 4 4 9"/><path d="M20 20h-7a4 4 0 0 1-4-4V4"/></svg></button>
-                <button type="button" onclick="deleteSubTask('${list.id}','${task.id}','${sub.id}')" class="text-tert px-0.5 text-xs shrink-0">×</button>
+                ${ro ? '' : `<button type="button" onmousedown="event.preventDefault()" onclick="promoteSubTaskToParent('${list.id}','${task.id}','${sub.id}','${targetColId}')" class="text-tert px-0.5 shrink-0 inline-flex items-center justify-center" title="親タスクに昇格"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14 9 9 4 4 9"/><path d="M20 20h-7a4 4 0 0 1-4-4V4"/></svg></button>
+                <button type="button" onclick="deleteSubTask('${list.id}','${task.id}','${sub.id}')" class="text-tert px-0.5 text-xs shrink-0">×</button>`}
               </div>`;
           }).join('') : ''}
         </div>`;
@@ -4617,6 +4678,7 @@
       }
     }
     function startInlineEdit(el, listId, taskId, subId, fontSize, colId, prevSubId, clickOffset) {
+      if (isReadOnlySubMode()) return;
       const list = todoLists().find(l => l.id === listId);
       const task = list?.tasks.find(t => t.id === taskId);
       const curText = subId ? (task?.subtasks?.find(s => s.id === subId)?.text || '') : (task?.text || '');
@@ -5216,6 +5278,7 @@
     }
     function handleTaskCalendarClick(ev, listId, taskId, subId) {
       ev.stopPropagation();
+      if (isReadOnlySubMode()) return;
       if (taskCalLongPressFired) {
         taskCalLongPressFired = false;
         return;
@@ -5230,6 +5293,7 @@
     function handleTaskCalendarDblClick(ev, listId, taskId, subId) {
       ev.stopPropagation();
       ev.preventDefault();
+      if (isReadOnlySubMode()) return;
       if (taskCalClickTimer) { clearTimeout(taskCalClickTimer); taskCalClickTimer = null; }
       closeQuickDatePopover();
       openTaskMemoModal(listId, taskId, subId);
@@ -5242,9 +5306,11 @@
       taskMemoCtx = { listId, taskId, subId: subId || '' };
       const titleEl = document.getElementById('task-memo-modal-title');
       if (titleEl) titleEl.textContent = target.text || '(無題)';
+      const memoEl = document.getElementById('task-memo-input');
+      if (memoEl) memoEl.setAttribute('contenteditable', isReadOnlySubMode() ? 'false' : 'true');
       setRichMemoHtml('task-memo-input', target.memo || '');
       document.getElementById('modal-task-memo')?.classList.remove('hidden');
-      setTimeout(() => document.getElementById('task-memo-input')?.focus(), 40);
+      if (!isReadOnlySubMode()) setTimeout(() => document.getElementById('task-memo-input')?.focus(), 40);
     }
     function closeTaskMemoModal() {
       taskMemoCtx = null;
@@ -5255,6 +5321,7 @@
       document.getElementById('task-memo-input')?.focus();
     }
     function saveTaskMemoModal() {
+      if (isReadOnlySubMode()) { closeTaskMemoModal(); return; }
       if (!taskMemoCtx) return;
       const list = todoLists().find(l => l.id === taskMemoCtx.listId);
       const task = list?.tasks?.find(t => t.id === taskMemoCtx.taskId);
@@ -5270,6 +5337,7 @@
     }
     function openQuickDatePopover(ev, listId, taskId, subId) {
       ev.stopPropagation();
+      if (isReadOnlySubMode()) return;
       if (state.prefs.calendarTapBehavior === 'detail') {
         closeQuickDatePopover();
         openScheduleModalForTask(listId, taskId, subId);
@@ -6390,6 +6458,7 @@
     }
     let inlineClickTimer = null;
     function scheduleInlineEditClick(ev, el, listId, taskId, subId, fontSize, colId, prevSubId) {
+      if (isReadOnlySubMode()) return;
       const clickOffset = getClickCharOffsetInElement(el, ev?.clientX, ev?.clientY);
       clearTimeout(inlineClickTimer);
       inlineClickTimer = setTimeout(() => {
@@ -6948,6 +7017,7 @@
       renderAll();
     }
     function onColumnFabClick(listId) {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       if (state.prefs.fabAddActionMode === 'detailSheet') {
         openNewTaskDetailModal(listId);
       } else {
@@ -6975,7 +7045,13 @@
       const t = subId ? task?.subtasks?.find(s => s.id === subId) : task;
       if (!t) return;
       detailCtx = { listId, taskId, subId: subId || '' };
-      document.getElementById('detail-title-input').value = t.text || '';
+      const titleInput = document.getElementById('detail-title-input');
+      if (titleInput) {
+        titleInput.value = t.text || '';
+        titleInput.readOnly = isReadOnlySubMode();
+      }
+      const detailMemoEl = document.getElementById('detail-memo-input');
+      if (detailMemoEl) detailMemoEl.setAttribute('contenteditable', isReadOnlySubMode() ? 'false' : 'true');
       setRichMemoHtml('detail-memo-input', t.memo || '');
       const ym = initCalendarMonthFrom(t.dueDate || t.startDate);
       schedCtx = {
@@ -6996,6 +7072,7 @@
       if (sc) sc.scrollTop = 0;
     }
     function openNewTaskDetailModal(defaultListId) {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       const lists = todoLists();
       if (!lists.length) return;
       const d = state.newTaskDetailDraft || {};
@@ -7122,6 +7199,7 @@
       if (_sc) _sc.scrollTop = 0;
     }
     function openScheduleModalForTask(listId, taskId, subId, forceEditingEnd = null, overrideDates = null) {
+      if (isReadOnlySubMode()) { openTaskDetailModal(listId, taskId, subId); return; }
       const task = todoLists().find(l => l.id === listId)?.tasks.find(t => t.id === taskId);
       const t = subId ? task?.subtasks?.find(s => s.id === subId) : task;
       if (!t) return;
@@ -7224,11 +7302,13 @@
       renderScheduleModal();
     }
     function clearScheduleSide(isEnd) {
+      if (isReadOnlySubMode()) return;
       if (!schedCtx) return;
       if (isEnd) { schedCtx.dueDate = ''; schedCtx.dueTime = ''; } else { schedCtx.startDate = ''; schedCtx.startTime = ''; }
       renderScheduleModal();
     }
     function clearAllSchedule() {
+      if (isReadOnlySubMode()) return;
       if (!schedCtx) return;
       schedCtx.startDate = schedCtx.startTime = schedCtx.dueDate = schedCtx.dueTime = '';
       schedCtx.reminderOffsets = null;
@@ -7521,6 +7601,7 @@
       renderScheduleModal();
     }
     function saveScheduleModal(keepOpen = false) {
+      if (isReadOnlySubMode()) { closeScheduleModal(); return; }
       if (!schedCtx) return;
       const s = schedCtx.startDate, st = s ? schedCtx.startTime : '';
       const d = schedCtx.dueDate, dt = d ? schedCtx.dueTime : '';
@@ -7675,6 +7756,7 @@
 
     // ---- リスト作成・編集・配色 ----
     function openListModal(listId) {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       editingListId = listId;
       const existing = listId ? todoLists().find(l => l.id === listId) : null;
       document.getElementById('list-modal-title').textContent = existing ? 'リストの設定' : '新しいリスト';
@@ -7751,6 +7833,7 @@
       }).join('');
     }
     function saveListModal() {
+      if (isReadOnlySubMode()) { closeListModal(); return; }
       const title = document.getElementById('list-title-input').value.trim();
       if (!title) { showToast('リスト名を入力してください', 'warning'); return; }
       pushHistory();
@@ -7778,6 +7861,7 @@
       persistData(); closeListModal(); renderAll();
     }
     function autoAssignDistinctColors() {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       const lists = todoLists();
       if (lists.length < 2) return;
       const similarThreshold = 145;
@@ -8104,6 +8188,7 @@
       }
     }
     function openBulkSelectModal() {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       bulkSelectedKeys = new Set();
       bulkFilterListId = '__all__';
       bulkDraftSchedule = { startDate: '', startTime: '', dueDate: '', dueTime: '' };
@@ -8431,6 +8516,7 @@
       persistData(); renderAll(); renderTabReorderList();
     }
     function archiveListWeb(listId) {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       const l = todoLists().find(x => x.id === listId);
       if (!l) return;
       pushHistory();
@@ -8439,6 +8525,7 @@
       showToastWithUndo(`「${l.title}」をアーカイブしました`, handleUndo, 'bottom-right');
     }
     function restoreArchivedListWeb(listId) {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       const l = todoLists().find(x => x.id === listId);
       if (!l) return;
       pushHistory();
@@ -8449,6 +8536,7 @@
       showToast(`「${l.title}」を復元しました`, 'success', 'bottom-right');
     }
     function deleteArchivedListWeb(listId) {
+      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       const idx = state.items.findIndex(x => x.type === 'todo' && x.id === listId);
       if (idx < 0) return;
       const name = state.items[idx].title || 'タブ';
@@ -8520,10 +8608,10 @@
               <button type="button" onclick="event.stopPropagation(); moveUnifiedTabByDeltaWeb(${idx},1)" ${idx === unifiedIds.length - 1 ? 'disabled' : ''} class="w-5 h-6 rounded-[5px] surface-secondary text-[10px] font-bold disabled:opacity-25 flex items-center justify-center" title="下へ">↓</button>
             </div>
             <span class="w-10 text-right text-[11px] text-sec tabular shrink-0">${(l.tasks || []).length}件</span>
-            <button type="button" onclick="event.stopPropagation(); closeTabReorderModal(); openListModal('${l.id}');" class="w-7 h-7 rounded-[7px] surface-secondary flex items-center justify-center text-sec hover:text-primary shrink-0" title="タブを編集">
+            <button type="button" onclick="event.stopPropagation(); closeTabReorderModal(); openListModal('${l.id}');" class="ro-hide w-7 h-7 rounded-[7px] surface-secondary flex items-center justify-center text-sec hover:text-primary shrink-0" title="タブを編集">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
             </button>
-            <button type="button" onclick="event.stopPropagation(); archiveListWeb('${l.id}')" class="w-7 h-7 rounded-[7px] surface-secondary flex items-center justify-center text-sec hover:text-primary shrink-0" title="アーカイブ">
+            <button type="button" onclick="event.stopPropagation(); archiveListWeb('${l.id}')" class="ro-hide w-7 h-7 rounded-[7px] surface-secondary flex items-center justify-center text-sec hover:text-primary shrink-0" title="アーカイブ">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
             </button>
             <input type="checkbox" class="ios-switch shrink-0" ${!l.isHidden ? 'checked' : ''} onchange="toggleListHiddenWeb('${l.id}')" title="表示・非表示" />
@@ -10076,12 +10164,16 @@
       const isInitTab = state.prefs.initialTabSetting === tabId;
       const ctx = { tabId, smart, list, sortScopeAll, currentSort, sortOpts, activeBtnStyle, inactiveBtnStyle, isKeepDone, isInitTab };
 
-      // Web版ではアプリ専用項目（バッジ・触覚・十字キー等）を三点リーダーメニューに表示しない（検索時はセクションも除外）
+      // Web版ではアプリ専用項目（バッジ・触覚・十字キー等）を三点リーダーメニューに表示しない（検索時はセクションも除外、閲覧専用モードではデータ編集系項目も非表示）
+      const roBlockedQuickMenuIds = isReadOnlySubMode()
+        ? new Set(['addTab', 'editTab', 'deleteCompleted', 'bulkEdit', 'tabColors'])
+        : null;
       const qTokens = (lqmSearchQuery || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
       const isSearching = qTokens.length > 0;
       const entries = getQuickMenuEntriesWeb().filter(e => {
         if (e.kind === 'sectionHeader') return !isSearching;
         if (IOS_ONLY_MENU_IDS.has(e.itemId)) return false;
+        if (roBlockedQuickMenuIds && roBlockedQuickMenuIds.has(e.itemId)) return false;
         if (!isSearching) return true;
         const meta = QUICK_MENU_CATALOG.find(c => c.id === e.itemId);
         const hay = `${meta ? meta.title : ''} ${e.itemId || ''}`.toLowerCase();
