@@ -213,6 +213,14 @@
     body.sub-readonly-active #modal-attachments .ro-att-edit {
       display: none !important;
     }
+    body.sub-readonly-active #modal-schedule #sched-calendar-card,
+    body.sub-readonly-active #modal-schedule #sched-time-card,
+    body.sub-readonly-active #modal-schedule #sched-rem-card,
+    body.sub-readonly-active #modal-schedule #sched-rec-card {
+      pointer-events: none !important;
+      opacity: 0.62 !important;
+      color: var(--text-secondary) !important;
+    }
     body.sub-readonly-active #modal-schedule #sched-scroll-body input,
     body.sub-readonly-active #modal-schedule #sched-scroll-body select,
     body.sub-readonly-active #modal-schedule #sched-scroll-body button:not([onclick*="previewAttachment"]):not([onclick*="openAttachmentsModal"]):not([onclick*="openScheduleAttachmentsModal"]),
@@ -781,12 +789,12 @@
           </div>
         </div>
 
-        <!-- リマインダー通知設定（既定に従う／開始・終了対象／複数タイミング） -->
-        <div class="surface rounded-[14px] p-3 space-y-2">
+        <!-- 時間リマインダー設定（既定に従う／開始・終了対象／複数タイミング） -->
+        <div id="sched-rem-card" class="surface rounded-[14px] p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[13px] font-semibold flex items-center gap-1.5">
               <svg class="w-3.5 h-3.5 text-sec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-              <span>リマインダー通知</span>
+              <span>時間リマインダー</span>
             </span>
             <select id="sched-rem-target" onchange="updateSchedReminderTarget(this.value)" class="text-[11px] font-semibold surface-secondary rounded-[7px] px-2 py-1 outline-none">
               <option value="">対象: 設定に従う</option>
@@ -810,7 +818,7 @@
         </div>
 
         <!-- 繰り返し設定（なし・日・週・月[末日]・平日[祝日除外]・年・基準日・終了日） -->
-        <div class="surface rounded-[14px] p-3 space-y-2.5">
+        <div id="sched-rec-card" class="surface rounded-[14px] p-3 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-[13px] font-semibold flex items-center gap-1.5">
               <svg class="w-3.5 h-3.5 text-sec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
