@@ -715,7 +715,7 @@
               </button>
             </div>
             <div id="detail-memo-input" contenteditable="true" data-placeholder="メモを入力..." onkeyup="handleRichMemoKeyup(event,'detail-memo-input')" onmouseup="syncRichMemoToolbar('detail-memo-input')" onfocus="syncRichMemoToolbar('detail-memo-input')" onblur="autoLinkRichMemoEditor('detail-memo-input')" onpaste="handleRichMemoPaste(event,'detail-memo-input')" onclick="handleRichMemoClick(event,'detail-memo-input')" class="rich-memo-editor thin-scroll"></div>
-            <div onpointerdown="startDetailMemoResize(event)" class="flex items-center justify-center h-4 cursor-ns-resize select-none touch-none" title="ドラッグでメモ欄の高さを調整">
+            <div id="detail-memo-resize-handle" onpointerdown="startDetailMemoResize(event)" class="flex items-center justify-center h-4 cursor-ns-resize select-none touch-none" title="ドラッグでメモ欄の高さを調整">
               <span class="w-10 h-1 rounded-full" style="background: var(--text-tertiary); opacity: 0.45;"></span>
             </div>
           </div>
@@ -7127,6 +7127,20 @@
       document.getElementById('modal-schedule').classList.remove('hidden');
       const sc = document.getElementById('sched-scroll-body');
       if (sc) sc.scrollTop = 0;
+      requestAnimationFrame(() => {
+        const handle = document.getElementById('detail-memo-resize-handle');
+        const box = document.getElementById('detail-memo-input');
+        if (handle && box) {
+          if (isReadOnlySubMode()) {
+            const overflows = box.scrollHeight > box.clientHeight + 2;
+            handle.classList.toggle('hidden', !overflows);
+            box.style.resize = overflows ? 'vertical' : 'none';
+          } else {
+            handle.classList.remove('hidden');
+            box.style.resize = 'vertical';
+          }
+        }
+      });
     }
     function openNewTaskDetailModal(defaultListId) {
       if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
@@ -7172,6 +7186,20 @@
       document.getElementById('modal-schedule').classList.remove('hidden');
       const sc = document.getElementById('sched-scroll-body');
       if (sc) sc.scrollTop = 0;
+      requestAnimationFrame(() => {
+        const handle = document.getElementById('detail-memo-resize-handle');
+        const box = document.getElementById('detail-memo-input');
+        if (handle && box) {
+          if (isReadOnlySubMode()) {
+            const overflows = box.scrollHeight > box.clientHeight + 2;
+            handle.classList.toggle('hidden', !overflows);
+            box.style.resize = overflows ? 'vertical' : 'none';
+          } else {
+            handle.classList.remove('hidden');
+            box.style.resize = 'vertical';
+          }
+        }
+      });
       setTimeout(() => document.getElementById('detail-title-input')?.focus(), 80);
     }
     function onNewTaskListSelectChange(val) {
@@ -9523,6 +9551,7 @@
       { id: 'keyboardDpad', title: 'キーボード：十字キー（iOS）', supportsHalfWidth: true },
       { id: 'keyboardItemNav', title: 'キーボード：上下移動 ∧∨（iOS）', supportsHalfWidth: true },
       { id: 'keyboardIndent', title: 'キーボード：インデント（iOS）', supportsHalfWidth: true },
+      { id: 'keyboardUndoRedo', title: 'キーボード：元に戻す・やり直す（iOS）', supportsHalfWidth: true },
       { id: 'keyboardDismiss', title: 'キーボード：閉じるボタン（iOS）', supportsHalfWidth: true },
       { id: 'smartTabs', title: '集約タブの表示設定', supportsHalfWidth: false },
       { id: 'showOverdueInToday', title: '「今日のタスク」に期限切れを表示', supportsHalfWidth: true },
@@ -9553,7 +9582,7 @@
       if (!Array.isArray(lastRemoteQuickMenuEntries) || !lastRemoteQuickMenuEntries.length) return false;
       return JSON.stringify(lastRemoteQuickMenuEntries) !== JSON.stringify(getQuickMenuEntriesWeb());
     }
-    const IOS_ONLY_MENU_IDS = new Set(['appBadge', 'appBadgeMode', 'appBadgeSubtaskCountMode', 'hapticFeedback', 'keyboardDpad', 'keyboardItemNav', 'keyboardIndent', 'keyboardDismiss']);
+    const IOS_ONLY_MENU_IDS = new Set(['appBadge', 'appBadgeMode', 'appBadgeSubtaskCountMode', 'hapticFeedback', 'keyboardDpad', 'keyboardItemNav', 'keyboardIndent', 'keyboardUndoRedo', 'keyboardDismiss']);
     function onToggleQuickMenuSyncWeb(checked) {
       if (checked && hasRemoteQuickMenuConflictWeb()) {
         renderQuickMenuConfigModal();
@@ -9784,7 +9813,7 @@
       { title: 'アプリアイコンのバッジ（iOS）', ids: ['appBadge', 'appBadgeMode', 'appBadgeSubtaskCountMode'] },
       { title: 'タブ表示・初期タブ設定', ids: ['smartTabs', 'showOverdueInToday', 'includeStartOnlyInToday', 'tabCountDisplayMode', 'initialTabSetting', 'tabReorder', 'addTab', 'editTab', 'initialTab'] },
       { title: '外観・表示', ids: ['appearance', 'syncAppearance', 'completedVisibility', 'showSubtaskCount', 'subtaskCountVisibleOnly', 'textDensity'] },
-      { title: 'タスク操作', ids: ['newTaskPosition', 'addTaskMode', 'calendarTapBehavior', 'quickDateConfig', 'timePickerConfig', 'keyboardDpad', 'keyboardItemNav', 'keyboardIndent', 'keyboardDismiss', 'parentCompleteSubtask', 'hapticFeedback', 'deleteCompleted'] },
+      { title: 'タスク操作', ids: ['newTaskPosition', 'addTaskMode', 'calendarTapBehavior', 'quickDateConfig', 'timePickerConfig', 'keyboardDpad', 'keyboardItemNav', 'keyboardIndent', 'keyboardUndoRedo', 'keyboardDismiss', 'parentCompleteSubtask', 'hapticFeedback', 'deleteCompleted'] },
       { title: 'タスクの並び順', ids: ['sort'] },
       { title: 'タブのカラー', ids: ['tabColors', 'tabColorRules'] }
     ];
