@@ -272,8 +272,17 @@
     .rich-memo-editor:empty::before {
       content: attr(data-placeholder); color: var(--text-tertiary); pointer-events: none;
     }
-    .rich-memo-editor ul { list-style: disc; padding-left: 1.35em; margin: 2px 0; }
-    .rich-memo-editor ol { list-style: decimal; padding-left: 1.45em; margin: 2px 0; }
+    .rich-memo-editor ul { list-style-type: none; padding-left: 0.78em; margin: 2px 0; }
+    .rich-memo-editor ol { list-style-type: none; padding-left: 1.25em; margin: 2px 0; counter-reset: memo-ol; }
+    .rich-memo-editor ul li, .rich-memo-editor ol li { position: relative; padding-left: 0; }
+    .rich-memo-editor ul li::before { content: "•"; position: absolute; right: 100%; top: 0; }
+    .rich-memo-editor ol li { counter-increment: memo-ol; }
+    .rich-memo-editor ol li::before { content: counter(memo-ol) "."; position: absolute; right: 100%; top: 0; white-space: nowrap; }
+    #detail-memo-input {
+      resize: vertical;
+      min-height: 108px;
+      max-height: 60vh;
+    }
     .rich-memo-editor li { margin: 1px 0; }
     .rich-memo-editor b, .rich-memo-editor strong { font-weight: 700; }
     .rich-memo-editor i, .rich-memo-editor em { font-style: italic; }
@@ -706,6 +715,9 @@
               </button>
             </div>
             <div id="detail-memo-input" contenteditable="true" data-placeholder="メモを入力..." onkeyup="handleRichMemoKeyup(event,'detail-memo-input')" onmouseup="syncRichMemoToolbar('detail-memo-input')" onfocus="syncRichMemoToolbar('detail-memo-input')" onblur="autoLinkRichMemoEditor('detail-memo-input')" onpaste="handleRichMemoPaste(event,'detail-memo-input')" onclick="handleRichMemoClick(event,'detail-memo-input')" class="rich-memo-editor thin-scroll"></div>
+            <div onpointerdown="startDetailMemoResize(event)" class="flex items-center justify-center h-4 cursor-ns-resize select-none touch-none" title="ドラッグでメモ欄の高さを調整">
+              <span class="w-10 h-1 rounded-full" style="background: var(--text-tertiary); opacity: 0.45;"></span>
+            </div>
           </div>
           <!-- 添付ファイルカード -->
           <div id="sched-detail-att-card" class="surface rounded-[14px] p-3 space-y-2">
@@ -4472,7 +4484,11 @@
       const hex = getColorHex(list.color);
       const overdue = isOverdue(task.done, task.dueDate, task.dueTime);
       const badge = badgeText(task.startDate, task.startTime, task.dueDate, task.dueTime);
-      const subs = state.prefs.hideCompleted ? (task.subtasks || []).filter(s => !s.done) : (task.subtasks || []);
+      const baseSubs = state.prefs.hideCompleted ? (task.subtasks || []).filter(s => !s.done) : (task.subtasks || []);
+      const searchQ = (state.searchQuery || '').trim().toLowerCase();
+      const matchingSubs = searchQ ? baseSubs.filter(s => (s.text || '').toLowerCase().includes(searchQ)) : [];
+      const subs = (searchQ && matchingSubs.length) ? matchingSubs : baseSubs;
+      const showSubs = (!task.subtasksCollapsed || (searchQ && matchingSubs.length > 0)) && subs.length > 0;
       const subDone = (task.subtasks || []).filter(s => s.done).length;
       const isFocus = !ro && focusTargetAfterRender
         && (!focusTargetAfterRender.colId || focusTargetAfterRender.colId === targetColId)
@@ -4546,7 +4562,7 @@
             <button type="button" onclick="deleteTask('${list.id}','${task.id}')" class="text-tert px-0.5 text-xs shrink-0" title="削除">×</button>`}
           </div>
 
-          ${!task.subtasksCollapsed && subs.length ? subs.map((sub, sIdx) => {
+          ${showSubs ? subs.map((sub, sIdx) => {
             const sOver = isOverdue(sub.done, sub.dueDate, sub.dueTime);
             const sBadge = badgeText(sub.startDate, sub.startTime, sub.dueDate, sub.dueTime);
             const sFont = Math.max(10.5, Number(fontSize) * 0.92).toFixed(1);
@@ -4716,8 +4732,10 @@
       const q = (state.searchQuery || '').trim().toLowerCase();
       const pushTask = (lId, task) => {
         chain.push({ listId: lId, taskId: task.id, subId: '' });
-        if (!task.subtasksCollapsed) {
-          const subs = state.prefs.hideCompleted ? (task.subtasks || []).filter(s => !s.done) : (task.subtasks || []);
+        const baseSubs = state.prefs.hideCompleted ? (task.subtasks || []).filter(s => !s.done) : (task.subtasks || []);
+        const matchingSubs = q ? baseSubs.filter(s => (s.text || '').toLowerCase().includes(q)) : [];
+        const subs = (q && matchingSubs.length) ? matchingSubs : baseSubs;
+        if (!task.subtasksCollapsed || (q && matchingSubs.length > 0)) {
           subs.forEach(s => chain.push({ listId: lId, taskId: task.id, subId: s.id }));
         }
       };
@@ -7057,6 +7075,26 @@
       if (!sel) return;
       if (state.prefs.showInlineAddTaskBar !== false) sel.value = 'always';
       else sel.value = (state.prefs.fabAddActionMode === 'detailSheet') ? 'fabDetail' : 'fabInline';
+    }
+    function startDetailMemoResize(ev) {
+      const box = document.getElementById('detail-memo-input');
+      if (!box) return;
+      ev.preventDefault();
+      const startY = ev.clientY;
+      const startH = box.getBoundingClientRect().height;
+      const maxH = Math.max(260, Math.round(window.innerHeight * 0.6));
+      const onMove = (e) => {
+        const nextH = Math.max(108, Math.min(maxH, Math.round(startH + (e.clientY - startY))));
+        box.style.height = `${nextH}px`;
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
     }
     function openTaskDetailModal(listId, taskId, subId) {
       const list = todoLists().find(l => l.id === listId);
