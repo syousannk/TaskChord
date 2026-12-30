@@ -438,7 +438,9 @@ async function startFirestoreSync(user) {
 }
 
 async function pushPayloadToFirestore(payloadObj, immediate = false) {
-  if (!currentUser || !db || window.__isReadOnlySubscription) return false;
+  // 閲覧専用モードでも設定変更（外観・文字サイズ・並び順・絞り込み等）はクラウドへ保存し、編集モード切替後も維持する
+  // （タスク・タブ内容の変更は app-web.html 側で完全にブロック済み）
+  if (!currentUser || !db) return false;
   const uid = currentUser.uid;
 
   const execSave = async () => {
