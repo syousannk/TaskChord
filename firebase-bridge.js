@@ -42,6 +42,7 @@ let unsubscribeSub = null;
 let currentSubscription = null;
 let saveDebounceTimer = null;
 let lastUploadedJson = '';
+let hasCompletedInitialSync = false;
 let authModeTab = 'login'; // 'login' | 'signup'
 
 function toast(msg, type = 'info') {
@@ -402,6 +403,8 @@ async function startFirestoreSync(user) {
     unsubscribeDoc();
     unsubscribeDoc = null;
   }
+  clearTimeout(saveDebounceTimer);
+  hasCompletedInitialSync = false;
   // 別アカウントのデータ混在を防ぐため、同期開始前にローカルデータを初期化
   lastUploadedJson = '';
   if (typeof window.__clearLocalTodoData === 'function') {
@@ -412,6 +415,10 @@ async function startFirestoreSync(user) {
     const snap = await getDoc(ref);
     if (snap.exists() && snap.data()?.payloadJson) {
       await applyRemotePayload(snap.data().payloadJson);
+      hasCompletedInitialSync = true;
+    } else if (window.__isReadOnlySubscription) {
+      // 閲覧専用モードではクラウド未作成時にローカル空データで上書きしない
+      hasCompletedInitialSync = true;
     } else if (typeof window.__buildCurrentPayload === 'function') {
       // 初回ログイン時はローカルのTodoデータをFirestoreへ初期保存
       const initialPayload = await extractAndUploadAttachments(user.uid, window.__buildCurrentPayload());
@@ -421,6 +428,7 @@ async function startFirestoreSync(user) {
         payloadJson: jsonStr,
         lastModified: new Date().toISOString()
       }, { merge: true });
+      hasCompletedInitialSync = true;
       toast('ローカルデータをクラウドへ初期同期しました', 'success');
     }
   } catch (e) {
@@ -430,6 +438,7 @@ async function startFirestoreSync(user) {
 
   unsubscribeDoc = onSnapshot(ref, (snap) => {
     if (snap.exists() && snap.data()?.payloadJson) {
+      hasCompletedInitialSync = true;
       applyRemotePayload(snap.data().payloadJson);
     }
   }, (err) => {
@@ -438,13 +447,33 @@ async function startFirestoreSync(user) {
 }
 
 async function pushPayloadToFirestore(payloadObj, immediate = false) {
-  // 閲覧専用モードでも設定変更（外観・文字サイズ・並び順・絞り込み等）はクラウドへ保存し、編集モード切替後も維持する
-  // （タスク・タブ内容の変更は app-web.html 側で完全にブロック済み）
-  if (!currentUser || !db) return false;
+  // 初回クラウド読込完了前はローカルの古い／空データでFirestoreを上書きしないよう完全ブロック
+  if (!currentUser || !db || !hasCompletedInitialSync) return false;
   const uid = currentUser.uid;
 
   const execSave = async () => {
     try {
+      if (!currentUser || currentUser.uid !== uid || !hasCompletedInitialSync) return false;
+      if (window.__isReadOnlySubscription) {
+        // 閲覧専用モードではサーバー側のタスク・タブ（items / customTags）を一切書き換えず、settings のみ安全マージする
+        const snap = await getDoc(getUserDocRef(uid));
+        if (!snap.exists() || !snap.data()?.payloadJson) return false;
+        const serverObj = JSON.parse(snap.data().payloadJson);
+        if (!serverObj || !Array.isArray(serverObj.items)) return false;
+        const mergedObj = {
+          ...serverObj,
+          settings: (payloadObj && typeof payloadObj.settings === 'object') ? payloadObj.settings : (serverObj.settings || {})
+        };
+        const jsonStr = JSON.stringify(mergedObj);
+        if (jsonStr === lastUploadedJson && !immediate) return true;
+        lastUploadedJson = jsonStr;
+        await setDoc(getUserDocRef(uid), {
+          payloadJson: jsonStr,
+          lastModified: new Date().toISOString()
+        }, { merge: true });
+        updateHeaderAccountUI();
+        return true;
+      }
       const strippedObj = await extractAndUploadAttachments(uid, payloadObj);
       const jsonStr = JSON.stringify(strippedObj);
       if (jsonStr === lastUploadedJson && !immediate) return true;
@@ -805,6 +834,8 @@ window.TodoFirebase = {
     }
     document.getElementById('modal-subscription-lock')?.classList.add('hidden');
     await signOut(auth);
+    clearTimeout(saveDebounceTimer);
+    hasCompletedInitialSync = false;
     currentUser = null;
     lastUploadedJson = '';
     if (typeof window.__clearLocalTodoData === 'function') {
@@ -850,6 +881,8 @@ window.TodoFirebase = {
         await deleteDoc(getUserDocRef(currentUser.uid));
       } catch (e) {}
       await deleteUser(currentUser);
+      clearTimeout(saveDebounceTimer);
+      hasCompletedInitialSync = false;
       currentUser = null;
       lastUploadedJson = '';
       if (typeof window.__clearLocalTodoData === 'function') {
@@ -908,6 +941,8 @@ async function initFirebaseBridge() {
         await startSubscriptionSync(user);
         await startFirestoreSync(user);
       } else {
+        clearTimeout(saveDebounceTimer);
+        hasCompletedInitialSync = false;
         if (unsubscribeDoc) {
           unsubscribeDoc();
           unsubscribeDoc = null;
