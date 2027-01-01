@@ -1142,6 +1142,13 @@
               </div>
               <input id="set-density" type="range" min="0" max="100" step="1" onpointerdown="captureSettingsDensityStart()" onmousedown="captureSettingsDensityStart()" ontouchstart="captureSettingsDensityStart()" onfocus="captureSettingsDensityStart()" oninput="updateSettingsFromUI()" onchange="onSettingsDensityCommit()" class="w-full" style="accent-color: var(--ios-blue);" />
             </div>
+            <div class="ios-row">
+              <span class="flex items-center">リストの上下寄せ<span class="info-tip-icon" data-tip="タスク数が画面より少ないときに、リストを上端に詰める（上寄せ）か、下端に詰める（下寄せ）かを選びます。">i</span></span>
+              <select id="set-list-align" onchange="updateSettingsFromUI()" class="bg-transparent text-sec text-[14px] outline-none text-right">
+                <option value="top">上寄せ</option>
+                <option value="bottom">下寄せ</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -1501,16 +1508,21 @@
           <button type="button" onclick="bulkSelectAllVisible(false)" class="h-8 px-2 rounded-[8px] surface-secondary text-[11px] font-semibold whitespace-nowrap">解除</button>
         </div>
         <div id="bulk-tab-chips" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
+        <div id="bulk-scope-chips" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
       </div>
       <div id="bulk-task-list" class="p-3 space-y-3 overflow-y-auto flex-1 text-[13px]"></div>
       <div id="bulk-action-bar" class="px-3 py-2.5 surface hairline-t space-y-2 shrink-0 transition-opacity">
         <div class="flex items-center gap-1.5 flex-wrap">
-          <button type="button" data-bulk-ctrl onclick="bulkSetCompleted(true)" class="h-8 px-3 rounded-[9px] text-[12px] font-semibold disabled:opacity-40" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">完了にする</button>
-          <button type="button" data-bulk-ctrl onclick="bulkSetCompleted(false)" class="h-8 px-3 rounded-[9px] surface-secondary text-[12px] font-semibold disabled:opacity-40">未完了にする</button>
+          <button type="button" data-bulk-copy onclick="bulkCopySelectedHierarchyText()" class="h-8 px-3 rounded-[9px] surface-secondary text-[12px] font-semibold disabled:opacity-40 inline-flex items-center gap-1" title="親タスクと子タスクを階層テキストでコピー">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>コピー</span>
+          </button>
+          <button type="button" data-bulk-ctrl onclick="bulkSetCompleted(true)" class="ro-hide h-8 px-3 rounded-[9px] text-[12px] font-semibold disabled:opacity-40" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg);">完了にする</button>
+          <button type="button" data-bulk-ctrl onclick="bulkSetCompleted(false)" class="ro-hide h-8 px-3 rounded-[9px] surface-secondary text-[12px] font-semibold disabled:opacity-40">未完了にする</button>
           <div class="flex-1"></div>
-          <button type="button" data-bulk-ctrl onclick="bulkDeleteSelected()" class="h-8 px-3 rounded-[9px] text-[12px] font-semibold disabled:opacity-40" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">削除</button>
+          <button type="button" data-bulk-ctrl onclick="bulkDeleteSelected()" class="ro-hide h-8 px-3 rounded-[9px] text-[12px] font-semibold disabled:opacity-40" style="background: rgba(255,59,48,0.12); color: var(--ios-red);">削除</button>
         </div>
-        <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="ro-hide flex items-center gap-1.5 flex-wrap">
           <button id="bulk-start-btn" type="button" data-bulk-ctrl onclick="openScheduleModalForBulk(false)" class="flex-1 min-w-[115px] h-8 px-2.5 rounded-[9px] surface-secondary text-[12px] font-semibold flex items-center gap-1.5 truncate disabled:opacity-40">
             <span class="text-sec shrink-0">開始:</span>
             <span id="bulk-start-label" class="tabular truncate text-tert">未設定</span>
@@ -2567,7 +2579,8 @@
           tabOrder: getOrderedAllTabIdsWeb(),
           quickMenuEntries: getQuickMenuEntriesWeb(),
           quickDateOptions: getQuickDateOptions(),
-          notificationTemplates: getNotificationTemplates()
+          notificationTemplates: getNotificationTemplates(),
+          listVerticalAlignment: state.prefs.listVerticalAlignment === 'bottom' ? 'bottom' : 'top'
         };
       } else if (lastRemoteSyncedSettings) {
         settingsObj.syncedSettings = lastRemoteSyncedSettings;
@@ -2616,7 +2629,8 @@
         webDailyTime: state.prefs.webDailyTime || '08:00',
         webDailyWeekdays: Array.isArray(state.prefs.webDailyWeekdays) ? state.prefs.webDailyWeekdays : [1,2,3,4,5,6,7],
         webDailyExcludeHolidays: !!state.prefs.webDailyExcludeHolidays,
-        columnWidth: Math.max(240, Math.min(560, Number(state.prefs.columnWidth) || 345))
+        columnWidth: Math.max(240, Math.min(560, Number(state.prefs.columnWidth) || 345)),
+        listVerticalAlignment: state.prefs.listVerticalAlignment === 'bottom' ? 'bottom' : 'top'
       };
       return {
         version: 2,
@@ -2739,6 +2753,10 @@
               if (s.notificationTemplates && typeof s.notificationTemplates === 'object') {
                 const nextTpl = { ...DEFAULT_NOTIFICATION_TEMPLATES, ...s.notificationTemplates };
                 if (JSON.stringify(getNotificationTemplates()) !== JSON.stringify(nextTpl)) { state.prefs.notificationTemplates = nextTpl; prefsChanged = true; }
+              }
+              if (typeof s.listVerticalAlignment === 'string' && ['top', 'bottom'].includes(s.listVerticalAlignment) && (state.prefs.listVerticalAlignment || 'top') !== s.listVerticalAlignment) {
+                state.prefs.listVerticalAlignment = s.listVerticalAlignment;
+                prefsChanged = true;
               }
             }
           }
@@ -4320,6 +4338,17 @@
           })();
 
       const colWidthStyle = isDesktop ? `width:${colW}px; min-width:${colW}px; flex: 0 0 ${colW}px;` : '';
+      const isBottomAlign = (state.prefs.listVerticalAlignment === 'bottom');
+      const renderScrollJumpPillHtml = (colId, bottomCls) => `
+        <div data-col-jump-id="${colId}" class="absolute right-3 ${bottomCls} z-20 flex flex-col items-center rounded-full py-0.5 select-none" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg); opacity: 0.92; box-shadow: 0 4px 12px rgba(0,0,0,0.22);">
+          <button type="button" data-jump-dir="top" onclick="scrollColumnToEdge('${colId}','top')" class="w-8 h-8 flex items-center justify-center transition disabled:opacity-25 disabled:cursor-default" title="リストの一番上へ">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+          </button>
+          <span class="w-4 h-[1px]" style="background: currentColor; opacity: 0.24;"></span>
+          <button type="button" data-jump-dir="bottom" onclick="scrollColumnToEdge('${colId}','bottom')" class="w-8 h-8 flex items-center justify-center transition disabled:opacity-25 disabled:cursor-default" title="リストの一番下へ">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>`;
 
       container.innerHTML = columnsToRender.map(col => {
         if (col.kind === 'smart') {
@@ -4333,7 +4362,7 @@
             return (task.text || '').toLowerCase().includes(q) || (list.title || '').toLowerCase().includes(q) || (task.subtasks || []).some(s => (s.text || '').toLowerCase().includes(q));
           }), smartSortMode);
           return `
-            <section data-col-id="${st.id}" class="surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
+            <section data-col-id="${st.id}" class="relative surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
               <div class="px-3.5 flex items-center justify-between gap-2 hairline-b shrink-0 surface" style="min-height:${twoLineMinH + padY * 2}px; padding-top:${padY}px; padding-bottom:${padY}px;">
                 <div class="flex items-center gap-2 min-w-0">
                   <span style="color:${st.hex};">${st.svg}</span>
@@ -4354,10 +4383,11 @@
                   </button>
                 </div>
               </div>
-              <div data-col-scroll-id="${st.id}" class="flex-1 overflow-y-auto thin-scroll">
+              <div data-col-scroll-id="${st.id}" onscroll="updateColumnScrollJumpButtons('${st.id}')" class="flex-1 overflow-y-auto thin-scroll flex flex-col">
                 ${filtered.length === 0 ? `<div class="py-12 text-center text-[12px] text-tert">該当するタスクはありません</div>` :
-                  filtered.map(({ list, task }) => renderTaskBlock(list, task, fontSize, padY, twoLineMinH, true, st.id)).join('')}
+                  (isBottomAlign ? '<div class="flex-1"></div>' : '') + filtered.map(({ list, task }) => renderTaskBlock(list, task, fontSize, padY, twoLineMinH, true, st.id)).join('')}
               </div>
+              ${filtered.length > 0 ? renderScrollJumpPillHtml(st.id, 'bottom-3.5') : ''}
             </section>`;
         } else {
           const list = col.data;
@@ -4375,7 +4405,8 @@
 
           const showInlineBar = state.prefs.showInlineAddTaskBar !== false || !!state.tempInlineAddListIds[list.id];
           const isTempInlineBar = state.prefs.showInlineAddTaskBar === false && !!state.tempInlineAddListIds[list.id];
-          const bottomGapMinH = showInlineBar ? 'min-h-[44px]' : 'min-h-[72px]';
+          const bottomGapMinH = isBottomAlign ? 'min-h-[16px]' : (showInlineBar ? 'min-h-[44px]' : 'min-h-[72px]');
+          const jumpBottomCls = isReadOnlySubMode() ? 'bottom-3.5' : (showInlineBar ? 'bottom-[96px]' : 'bottom-[68px]');
 
           return `
             <section data-col-id="${list.id}" class="relative surface flex flex-col h-full w-full md:shrink-0 md:rounded-[14px] md:hairline overflow-hidden" style="${colWidthStyle}">
@@ -4400,10 +4431,11 @@
                 </div>
               </div>
 
-              <div data-col-scroll-id="${list.id}" class="flex-1 overflow-y-auto thin-scroll flex flex-col">
+              <div data-col-scroll-id="${list.id}" onscroll="updateColumnScrollJumpButtons('${list.id}')" class="flex-1 overflow-y-auto thin-scroll flex flex-col">
                 ${filtered.length === 0 ? `<div class="flex-1 min-h-[160px] flex items-center justify-center p-4 text-center text-[12px] text-tert transition-colors" ondragover="onEmptyListDragOver(event,'${list.id}')" ondragleave="onEmptyListDragLeave(event)" ondrop="onListBottomDrop(event,'${list.id}')">タスクがありません</div>` :
-                  filtered.map(task => renderTaskBlock(list, task, fontSize, padY, twoLineMinH, false, list.id)).join('') + `<div class="flex-1 ${bottomGapMinH} transition-colors" ondragover="onListBottomDragOver(event,'${list.id}')" ondragleave="onListBottomDragLeave(event)" ondrop="onListBottomDrop(event,'${list.id}')"></div>`}
+                  (isBottomAlign ? '<div class="flex-1"></div>' : '') + filtered.map(task => renderTaskBlock(list, task, fontSize, padY, twoLineMinH, false, list.id)).join('') + `<div class="${isBottomAlign ? '' : 'flex-1 '}${bottomGapMinH} transition-colors" ondragover="onListBottomDragOver(event,'${list.id}')" ondragleave="onListBottomDragLeave(event)" ondrop="onListBottomDrop(event,'${list.id}')"></div>`}
               </div>
+              ${filtered.length > 0 ? renderScrollJumpPillHtml(list.id, jumpBottomCls) : ''}
 
               ${isReadOnlySubMode() ? '' : (showInlineBar ? `
               <!-- 常時カレンダー表示＋クイック設定＋子タスク同時追加フォーム -->
@@ -4468,6 +4500,7 @@
         container.querySelectorAll('[data-col-scroll-id]').forEach(el => {
           const cid = el.getAttribute('data-col-scroll-id');
           if (savedColScrollTops[cid] != null) el.scrollTop = savedColScrollTops[cid];
+          updateColumnScrollJumpButtons(cid);
         });
         container.querySelectorAll('textarea[data-draft-parent]').forEach(ta => {
           if (ta.value) autoGrowDraftInput(ta);
@@ -8077,6 +8110,24 @@
         : `<svg class="w-3.5 h-3.5 text-sec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
       if (lb) lb.textContent = h ? '完了非表示' : 'すべて';
     }
+    function updateColumnScrollJumpButtons(colId) {
+      const sc = document.querySelector(`[data-col-scroll-id="${CSS.escape(colId)}"]`);
+      const pill = document.querySelector(`[data-col-jump-id="${CSS.escape(colId)}"]`);
+      if (!sc || !pill) return;
+      const atTop = sc.scrollTop <= 4;
+      const atBottom = (sc.scrollTop + sc.clientHeight) >= (sc.scrollHeight - 4);
+      const topBtn = pill.querySelector('[data-jump-dir="top"]');
+      const botBtn = pill.querySelector('[data-jump-dir="bottom"]');
+      if (topBtn) topBtn.disabled = atTop;
+      if (botBtn) botBtn.disabled = atBottom;
+    }
+    function scrollColumnToEdge(colId, dir) {
+      const sc = document.querySelector(`[data-col-scroll-id="${CSS.escape(colId)}"]`);
+      if (!sc) return;
+      sc.scrollTo({ top: dir === 'top' ? 0 : sc.scrollHeight, behavior: 'smooth' });
+      setTimeout(() => updateColumnScrollJumpButtons(colId), 320);
+    }
+
     function syncSettingsModalUI() {
       document.getElementById('set-sync-settings').checked = !!state.prefs.syncSettings;
       document.getElementById('set-smart-all').checked = state.prefs.showSmartAll;
@@ -8129,6 +8180,8 @@
       document.getElementById('set-density-val').textContent = `${state.prefs.density}%`;
       const resetDensBtn = document.getElementById('btn-reset-density');
       if (resetDensBtn) resetDensBtn.disabled = Number(state.prefs.density) === 65;
+      const alignSel = document.getElementById('set-list-align');
+      if (alignSel) alignSel.value = state.prefs.listVerticalAlignment === 'bottom' ? 'bottom' : 'top';
       const cw = Number(state.prefs.columnWidth) || 345;
       document.getElementById('set-colwidth').value = cw;
       document.getElementById('set-colwidth-val').textContent = `${cw}px`;
@@ -8249,7 +8302,8 @@
 
     // ---- タスク一覧・一括選択・一括操作モーダル ----
     let bulkSelectedKeys = new Set();
-    let bulkFilterListId = '__all__';
+    let bulkFilterListId = '__current__';
+    let bulkScopeFilter = 'all'; // 'all' | 'incomplete' | 'overdue' | 'today'
     let bulkDraftSchedule = { startDate: '', startTime: '', dueDate: '', dueTime: '' };
     function renderBulkScheduleButtons() {
       const sLbl = document.getElementById('bulk-start-label');
@@ -8274,9 +8328,9 @@
       }
     }
     function openBulkSelectModal() {
-      if (isReadOnlySubMode()) { notifyReadOnlyBlocked(); return; }
       bulkSelectedKeys = new Set();
-      bulkFilterListId = '__all__';
+      bulkFilterListId = state.activeTodoId && todoLists().some(l => l.id === state.activeTodoId) ? state.activeTodoId : '__all__';
+      bulkScopeFilter = 'all';
       bulkDraftSchedule = { startDate: '', startTime: '', dueDate: '', dueTime: '' };
       const inp = document.getElementById('bulk-search-input');
       if (inp) inp.value = '';
@@ -8291,17 +8345,52 @@
       bulkFilterListId = tabId;
       renderBulkSelectList();
     }
+    function setBulkScopeFilter(scope) {
+      bulkScopeFilter = scope || 'all';
+      renderBulkSelectList();
+    }
     function getBulkFilteredEntries() {
       const q = (document.getElementById('bulk-search-input')?.value || '').trim().toLowerCase();
       const lists = todoLists().filter(l => bulkFilterListId === '__all__' || l.id === bulkFilterListId);
+      const overdueIdSet = bulkScopeFilter === 'overdue' ? new Set(getSmartEntries('__smart_overdue__').map(e => `${e.list.id}::${e.task.id}`)) : null;
+      const todayIdSet = bulkScopeFilter === 'today' ? new Set(getSmartEntries('__smart_today__').map(e => `${e.list.id}::${e.task.id}`)) : null;
       const entries = [];
       lists.forEach(l => {
         (l.tasks || []).forEach(t => {
-          if (q && !(t.text || '').toLowerCase().includes(q) && !(l.title || '').toLowerCase().includes(q)) return;
-          entries.push({ key: `${l.id}::${t.id}`, list: l, task: t });
+          const key = `${l.id}::${t.id}`;
+          if (bulkScopeFilter === 'incomplete' && t.done) return;
+          if (bulkScopeFilter === 'overdue' && !overdueIdSet.has(key)) return;
+          if (bulkScopeFilter === 'today' && !todayIdSet.has(key)) return;
+          if (q && !(t.text || '').toLowerCase().includes(q) && !(l.title || '').toLowerCase().includes(q) && !(t.subtasks || []).some(s => (s.text || '').toLowerCase().includes(q))) return;
+          entries.push({ key, list: l, task: t });
         });
       });
       return entries;
+    }
+    async function bulkCopySelectedHierarchyText() {
+      const entries = getBulkFilteredEntries().filter(e => bulkSelectedKeys.has(e.key));
+      if (!entries.length) return;
+      const lines = [];
+      entries.forEach(({ task }) => {
+        const p = (task.text || '').trim();
+        if (p) lines.push(p);
+        (task.subtasks || []).forEach(sub => {
+          const s = (sub.text || '').trim();
+          if (s) lines.push(`  ${s}`);
+        });
+      });
+      const text = lines.join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      showToast(`${entries.length}件のタスクをテキストコピーしました`, 'success', 'bottom-right');
     }
     function toggleBulkKey(key) {
       if (bulkSelectedKeys.has(key)) bulkSelectedKeys.delete(key); else bulkSelectedKeys.add(key);
@@ -8449,11 +8538,18 @@
     function renderBulkSelectList() {
       const lists = todoLists();
       const chipsEl = document.getElementById('bulk-tab-chips');
+      const activeSt = 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);';
+      const inactiveSt = 'background:var(--bg-secondary); color:var(--text-secondary);';
       if (chipsEl) {
-        const activeSt = 'background:var(--mono-btn-bg); color:var(--mono-btn-fg);';
-        const inactiveSt = 'background:var(--bg-secondary); color:var(--text-secondary);';
         chipsEl.innerHTML = `<button type="button" onclick="setBulkFilterTab('__all__')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0" style="${bulkFilterListId === '__all__' ? activeSt : inactiveSt}">全タブ</button>`
           + lists.map(l => `<button type="button" onclick="setBulkFilterTab('${l.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 flex items-center gap-1" style="${bulkFilterListId === l.id ? activeSt : inactiveSt}"><span class="w-2 h-2 rounded-full" style="background:${getColorHex(l.color)};"></span>${escapeHtml(l.title)}</button>`).join('');
+      }
+      const scopeChipsEl = document.getElementById('bulk-scope-chips');
+      if (scopeChipsEl) {
+        const scopes = [['all', '全タスク'], ['incomplete', '未完了のみ'], ['overdue', '期限切れ'], ['today', '今日']];
+        scopeChipsEl.innerHTML = scopes.map(([k, lbl]) =>
+          `<button type="button" onclick="setBulkScopeFilter('${k}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0" style="${bulkScopeFilter === k ? activeSt : inactiveSt}">${lbl}</button>`
+        ).join('');
       }
       const moveSel = document.getElementById('bulk-move-target');
       if (moveSel) {
@@ -8470,6 +8566,9 @@
       const bar = document.getElementById('bulk-action-bar');
       if (bar) {
         bar.querySelectorAll('[data-bulk-ctrl]').forEach(el => {
+          el.disabled = !hasSelection || isReadOnlySubMode();
+        });
+        bar.querySelectorAll('[data-bulk-copy]').forEach(el => {
           el.disabled = !hasSelection;
         });
       }
@@ -8914,6 +9013,9 @@
           if (s.notificationTemplates && typeof s.notificationTemplates === 'object') {
             state.prefs.notificationTemplates = { ...DEFAULT_NOTIFICATION_TEMPLATES, ...s.notificationTemplates };
           }
+          if (typeof s.listVerticalAlignment === 'string' && ['top', 'bottom'].includes(s.listVerticalAlignment)) {
+            state.prefs.listVerticalAlignment = s.listVerticalAlignment;
+          }
         }
         state.prefs.syncSettings = true;
         state.prefs.syncAppearance = true;
@@ -8980,6 +9082,8 @@
       document.getElementById('set-density-val').textContent = `${state.prefs.density}%`;
       const resetDensBtn = document.getElementById('btn-reset-density');
       if (resetDensBtn) resetDensBtn.disabled = Number(state.prefs.density) === 65;
+      const alignSel = document.getElementById('set-list-align');
+      if (alignSel) state.prefs.listVerticalAlignment = alignSel.value === 'bottom' ? 'bottom' : 'top';
       state.prefs.columnWidth = Number(document.getElementById('set-colwidth').value);
       document.getElementById('set-colwidth-val').textContent = `${state.prefs.columnWidth}px`;
       const keepDoneEl = document.getElementById('set-keep-completed-bottom');
@@ -9564,7 +9668,8 @@
       { id: 'parentCompleteSubtask', title: '親タスク完了時の子タスク連動', supportsHalfWidth: false },
       { id: 'tabColors', title: '全タブを自動配色', supportsHalfWidth: true },
       { id: 'tabColorRules', title: 'タブ色の自動配色ルール', supportsHalfWidth: false },
-      { id: 'initialTabSetting', title: '起動時の初期タブ', supportsHalfWidth: false }
+      { id: 'initialTabSetting', title: '起動時の初期タブ', supportsHalfWidth: false },
+      { id: 'listVerticalAlignment', title: 'リストの上下寄せ', supportsHalfWidth: false }
     ];
     const DEFAULT_QUICK_MENU_ENTRIES_WEB = [
       { id: 'item_sort', kind: 'item', itemId: 'sort', isHalfWidth: false },
@@ -9812,7 +9917,7 @@
       { title: '定時まとめ通知', ids: ['dailyNotification', 'dailyNotificationTime', 'dailyNotificationWeekdays', 'dailyNotificationHolidays', 'dailyNotificationTest', 'notificationTemplate'] },
       { title: 'アプリアイコンのバッジ（iOS）', ids: ['appBadge', 'appBadgeMode', 'appBadgeSubtaskCountMode'] },
       { title: 'タブ表示・初期タブ設定', ids: ['smartTabs', 'showOverdueInToday', 'includeStartOnlyInToday', 'tabCountDisplayMode', 'initialTabSetting', 'tabReorder', 'addTab', 'editTab', 'initialTab'] },
-      { title: '外観・表示', ids: ['appearance', 'syncAppearance', 'completedVisibility', 'showSubtaskCount', 'subtaskCountVisibleOnly', 'textDensity'] },
+      { title: '外観・表示', ids: ['appearance', 'syncAppearance', 'completedVisibility', 'showSubtaskCount', 'subtaskCountVisibleOnly', 'textDensity', 'listVerticalAlignment'] },
       { title: 'タスク操作', ids: ['newTaskPosition', 'addTaskMode', 'calendarTapBehavior', 'quickDateConfig', 'timePickerConfig', 'keyboardDpad', 'keyboardItemNav', 'keyboardIndent', 'keyboardUndoRedo', 'keyboardDismiss', 'parentCompleteSubtask', 'hapticFeedback', 'deleteCompleted'] },
       { title: 'タスクの並び順', ids: ['sort'] },
       { title: 'タブのカラー', ids: ['tabColors', 'tabColorRules'] }
@@ -10219,6 +10324,16 @@
           return `<div class="w-full h-9 px-3 rounded-[9px] surface-secondary flex items-center justify-between text-[12px] text-sec"><span class="truncate">触覚フィードバック（iOS専用）</span></div>`;
         case 'keyboardDpad':
           return `<div class="w-full h-9 px-3 rounded-[9px] surface-secondary flex items-center justify-between text-[12px] text-sec"><span class="truncate">キーボードの十字キー（iOS専用）</span></div>`;
+        case 'listVerticalAlignment': {
+          const cur = state.prefs.listVerticalAlignment === 'bottom' ? 'bottom' : 'top';
+          return `<div class="p-2.5 rounded-[10px] surface-secondary space-y-1.5">
+            <div class="text-[11px] font-bold text-sec">リストの上下寄せ</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="state.prefs.listVerticalAlignment='top'; savePrefs(); persistData(); renderAll(); renderListQuickMenu();" class="h-8 rounded-[7px] text-[12px] font-semibold" style="${cur === 'top' ? activeBtnStyle : 'background:var(--bg-surface);'}">上寄せ</button>
+              <button type="button" onclick="state.prefs.listVerticalAlignment='bottom'; savePrefs(); persistData(); renderAll(); renderListQuickMenu();" class="h-8 rounded-[7px] text-[12px] font-semibold" style="${cur === 'bottom' ? activeBtnStyle : 'background:var(--bg-surface);'}">下寄せ</button>
+            </div>
+          </div>`;
+        }
         default:
           return '';
       }
@@ -10254,7 +10369,7 @@
 
       // Web版ではアプリ専用項目（バッジ・触覚・十字キー等）を三点リーダーメニューに表示しない（検索時はセクションも除外、閲覧専用モードではデータ編集系項目も非表示）
       const roBlockedQuickMenuIds = isReadOnlySubMode()
-        ? new Set(['addTab', 'editTab', 'deleteCompleted', 'bulkEdit', 'tabColors', 'quickDateConfig', 'timePickerConfig', 'notificationTemplate'])
+        ? new Set(['addTab', 'editTab', 'deleteCompleted', 'tabColors', 'quickDateConfig', 'timePickerConfig', 'notificationTemplate'])
         : null;
       const qTokens = (lqmSearchQuery || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
       const isSearching = qTokens.length > 0;
