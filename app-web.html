@@ -1149,6 +1149,10 @@
                 <option value="bottom">下寄せ</option>
               </select>
             </div>
+            <div class="ios-row">
+              <span class="flex items-center">リストの上下移動ボタンを表示<span class="info-tip-icon" data-tip="タスク一覧の右端に、リストの一番上・一番下へ素早く移動できる上下ボタンを表示します。">i</span></span>
+              <input id="set-show-jump-btns" type="checkbox" class="ios-switch" onchange="updateSettingsFromUI()" />
+            </div>
           </div>
         </div>
 
@@ -2580,7 +2584,8 @@
           quickMenuEntries: getQuickMenuEntriesWeb(),
           quickDateOptions: getQuickDateOptions(),
           notificationTemplates: getNotificationTemplates(),
-          listVerticalAlignment: state.prefs.listVerticalAlignment === 'bottom' ? 'bottom' : 'top'
+          listVerticalAlignment: state.prefs.listVerticalAlignment === 'bottom' ? 'bottom' : 'top',
+          showListScrollJumpButtons: state.prefs.showListScrollJumpButtons !== false
         };
       } else if (lastRemoteSyncedSettings) {
         settingsObj.syncedSettings = lastRemoteSyncedSettings;
@@ -2630,7 +2635,8 @@
         webDailyWeekdays: Array.isArray(state.prefs.webDailyWeekdays) ? state.prefs.webDailyWeekdays : [1,2,3,4,5,6,7],
         webDailyExcludeHolidays: !!state.prefs.webDailyExcludeHolidays,
         columnWidth: Math.max(240, Math.min(560, Number(state.prefs.columnWidth) || 345)),
-        listVerticalAlignment: state.prefs.listVerticalAlignment === 'bottom' ? 'bottom' : 'top'
+        listVerticalAlignment: state.prefs.listVerticalAlignment === 'bottom' ? 'bottom' : 'top',
+        showListScrollJumpButtons: state.prefs.showListScrollJumpButtons !== false
       };
       return {
         version: 2,
@@ -2756,6 +2762,10 @@
               }
               if (typeof s.listVerticalAlignment === 'string' && ['top', 'bottom'].includes(s.listVerticalAlignment) && (state.prefs.listVerticalAlignment || 'top') !== s.listVerticalAlignment) {
                 state.prefs.listVerticalAlignment = s.listVerticalAlignment;
+                prefsChanged = true;
+              }
+              if (typeof s.showListScrollJumpButtons === 'boolean' && (state.prefs.showListScrollJumpButtons !== false) !== s.showListScrollJumpButtons) {
+                state.prefs.showListScrollJumpButtons = s.showListScrollJumpButtons;
                 prefsChanged = true;
               }
             }
@@ -4339,7 +4349,8 @@
 
       const colWidthStyle = isDesktop ? `width:${colW}px; min-width:${colW}px; flex: 0 0 ${colW}px;` : '';
       const isBottomAlign = (state.prefs.listVerticalAlignment === 'bottom');
-      const renderScrollJumpPillHtml = (colId, bottomCls) => `
+      const showJumpBtns = (state.prefs.showListScrollJumpButtons !== false);
+      const renderScrollJumpPillHtml = (colId, bottomCls) => !showJumpBtns ? '' : `
         <div data-col-jump-id="${colId}" class="absolute right-3 ${bottomCls} z-20 flex flex-col items-center rounded-full py-0.5 select-none" style="background: var(--mono-btn-bg); color: var(--mono-btn-fg); opacity: 0.92; box-shadow: 0 4px 12px rgba(0,0,0,0.22);">
           <button type="button" data-jump-dir="top" onclick="scrollColumnToEdge('${colId}','top')" class="w-8 h-8 flex items-center justify-center transition disabled:opacity-25 disabled:cursor-default" title="リストの一番上へ">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
@@ -8182,6 +8193,8 @@
       if (resetDensBtn) resetDensBtn.disabled = Number(state.prefs.density) === 65;
       const alignSel = document.getElementById('set-list-align');
       if (alignSel) alignSel.value = state.prefs.listVerticalAlignment === 'bottom' ? 'bottom' : 'top';
+      const jumpChk = document.getElementById('set-show-jump-btns');
+      if (jumpChk) jumpChk.checked = state.prefs.showListScrollJumpButtons !== false;
       const cw = Number(state.prefs.columnWidth) || 345;
       document.getElementById('set-colwidth').value = cw;
       document.getElementById('set-colwidth-val').textContent = `${cw}px`;
@@ -9016,6 +9029,9 @@
           if (typeof s.listVerticalAlignment === 'string' && ['top', 'bottom'].includes(s.listVerticalAlignment)) {
             state.prefs.listVerticalAlignment = s.listVerticalAlignment;
           }
+          if (typeof s.showListScrollJumpButtons === 'boolean') {
+            state.prefs.showListScrollJumpButtons = s.showListScrollJumpButtons;
+          }
         }
         state.prefs.syncSettings = true;
         state.prefs.syncAppearance = true;
@@ -9084,6 +9100,8 @@
       if (resetDensBtn) resetDensBtn.disabled = Number(state.prefs.density) === 65;
       const alignSel = document.getElementById('set-list-align');
       if (alignSel) state.prefs.listVerticalAlignment = alignSel.value === 'bottom' ? 'bottom' : 'top';
+      const jumpChk = document.getElementById('set-show-jump-btns');
+      if (jumpChk) state.prefs.showListScrollJumpButtons = jumpChk.checked;
       state.prefs.columnWidth = Number(document.getElementById('set-colwidth').value);
       document.getElementById('set-colwidth-val').textContent = `${state.prefs.columnWidth}px`;
       const keepDoneEl = document.getElementById('set-keep-completed-bottom');
@@ -9669,7 +9687,8 @@
       { id: 'tabColors', title: '全タブを自動配色', supportsHalfWidth: true },
       { id: 'tabColorRules', title: 'タブ色の自動配色ルール', supportsHalfWidth: false },
       { id: 'initialTabSetting', title: '起動時の初期タブ', supportsHalfWidth: false },
-      { id: 'listVerticalAlignment', title: 'リストの上下寄せ', supportsHalfWidth: false }
+      { id: 'listVerticalAlignment', title: 'リストの上下寄せ', supportsHalfWidth: false },
+      { id: 'scrollJumpButtons', title: 'リストの上下移動ボタン', supportsHalfWidth: true }
     ];
     const DEFAULT_QUICK_MENU_ENTRIES_WEB = [
       { id: 'item_sort', kind: 'item', itemId: 'sort', isHalfWidth: false },
@@ -9917,7 +9936,7 @@
       { title: '定時まとめ通知', ids: ['dailyNotification', 'dailyNotificationTime', 'dailyNotificationWeekdays', 'dailyNotificationHolidays', 'dailyNotificationTest', 'notificationTemplate'] },
       { title: 'アプリアイコンのバッジ（iOS）', ids: ['appBadge', 'appBadgeMode', 'appBadgeSubtaskCountMode'] },
       { title: 'タブ表示・初期タブ設定', ids: ['smartTabs', 'showOverdueInToday', 'includeStartOnlyInToday', 'tabCountDisplayMode', 'initialTabSetting', 'tabReorder', 'addTab', 'editTab', 'initialTab'] },
-      { title: '外観・表示', ids: ['appearance', 'syncAppearance', 'completedVisibility', 'showSubtaskCount', 'subtaskCountVisibleOnly', 'textDensity', 'listVerticalAlignment'] },
+      { title: '外観・表示', ids: ['appearance', 'syncAppearance', 'completedVisibility', 'showSubtaskCount', 'subtaskCountVisibleOnly', 'textDensity', 'listVerticalAlignment', 'scrollJumpButtons'] },
       { title: 'タスク操作', ids: ['newTaskPosition', 'addTaskMode', 'calendarTapBehavior', 'quickDateConfig', 'timePickerConfig', 'keyboardDpad', 'keyboardItemNav', 'keyboardIndent', 'keyboardUndoRedo', 'keyboardDismiss', 'parentCompleteSubtask', 'hapticFeedback', 'deleteCompleted'] },
       { title: 'タスクの並び順', ids: ['sort'] },
       { title: 'タブのカラー', ids: ['tabColors', 'tabColorRules'] }
@@ -10334,6 +10353,8 @@
             </div>
           </div>`;
         }
+        case 'scrollJumpButtons':
+          return toggleTile('リストの上下移動ボタン', state.prefs.showListScrollJumpButtons !== false, 'state.prefs.showListScrollJumpButtons = !(state.prefs.showListScrollJumpButtons !== false); savePrefs(); persistData(); renderAll(); renderListQuickMenu();');
         default:
           return '';
       }
