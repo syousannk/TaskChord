@@ -1503,7 +1503,10 @@
         <span class="font-semibold text-[15px]">タスク一覧・一括操作</span>
         <button type="button" onclick="closeBulkSelectModal()" class="min-w-[64px] text-right text-[14px] font-semibold" style="color: var(--ios-blue);">閉じる</button>
       </div>
-      <div class="px-3 pt-2.5 pb-2 surface hairline-b space-y-2 shrink-0">
+      <div id="bulk-task-list" class="p-3 space-y-3 overflow-y-auto flex-1 text-[13px]"></div>
+      <div class="px-3 pt-2.5 pb-2 surface hairline-t space-y-2 shrink-0">
+        <div id="bulk-tab-chips" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
+        <div id="bulk-scope-chips" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
         <div class="flex items-center gap-1.5">
           <input id="bulk-search-input" type="text" placeholder="タスクを検索..." oninput="renderBulkSelectList()" class="flex-1 min-w-0 h-8 px-2.5 rounded-[9px] surface-secondary text-[13px] outline-none" />
           <button type="button" onclick="bulkSelectAllVisible(true)" class="h-8 px-2.5 rounded-[8px] surface-secondary text-[11px] font-semibold whitespace-nowrap">全選択</button>
@@ -1511,10 +1514,7 @@
           <button type="button" onclick="bulkSelectByDoneState(true)" class="h-8 px-2 rounded-[8px] surface-secondary text-[11px] font-semibold whitespace-nowrap">完了</button>
           <button type="button" onclick="bulkSelectAllVisible(false)" class="h-8 px-2 rounded-[8px] surface-secondary text-[11px] font-semibold whitespace-nowrap">解除</button>
         </div>
-        <div id="bulk-tab-chips" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
-        <div id="bulk-scope-chips" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
       </div>
-      <div id="bulk-task-list" class="p-3 space-y-3 overflow-y-auto flex-1 text-[13px]"></div>
       <div id="bulk-action-bar" class="px-3 py-2.5 surface hairline-t space-y-2 shrink-0 transition-opacity">
         <div class="flex items-center gap-1.5 flex-wrap">
           <button type="button" data-bulk-copy onclick="bulkCopySelectedHierarchyText()" class="h-8 px-3 rounded-[9px] surface-secondary text-[12px] font-semibold disabled:opacity-40 inline-flex items-center gap-1" title="親タスクと子タスクを階層テキストでコピー">
@@ -8380,6 +8380,26 @@
       });
       return entries;
     }
+    function getFilteredBulkSubtasks(task) {
+      let subs = Array.isArray(task.subtasks) ? [...task.subtasks] : [];
+      if (bulkScopeFilter === 'incomplete') {
+        subs = subs.filter(s => !s.done);
+      } else if (bulkScopeFilter === 'overdue') {
+        subs = subs.filter(s => isOverdue(s.done, s.dueDate, s.dueTime));
+      } else if (bulkScopeFilter === 'today') {
+        subs = subs.filter(s => {
+          const tMatch = isTodayTarget(s.startDate, s.dueDate);
+          const oMatch = state.prefs.showOverdueInToday && isOverdue(s.done, s.dueDate, s.dueTime);
+          return tMatch || oMatch;
+        });
+      }
+      const q = (document.getElementById('bulk-search-input')?.value || '').trim().toLowerCase();
+      if (q) {
+        const matched = subs.filter(s => (s.text || '').toLowerCase().includes(q));
+        if (matched.length) subs = matched;
+      }
+      return subs;
+    }
     async function bulkCopySelectedHierarchyText() {
       const entries = getBulkFilteredEntries().filter(e => bulkSelectedKeys.has(e.key));
       if (!entries.length) return;
@@ -8387,7 +8407,7 @@
       entries.forEach(({ task }) => {
         const p = (task.text || '').trim();
         if (p) lines.push(p);
-        (task.subtasks || []).forEach(sub => {
+        getFilteredBulkSubtasks(task).forEach(sub => {
           const s = (sub.text || '').trim();
           if (s) lines.push(`  ${s}`);
         });
